@@ -1,0 +1,48 @@
+FILES:   backend/.env  AND  backend/.env.example
+PURPOSE: .env.example is the CONTRACT — documents every variable
+         the app understands. .env is your local dev values.
+         .env is git-ignored. .env.example is committed.
+
+STRENGTHS (before):
+  - .env.example already had SWAP_ON_VPS comments — great pattern
+  - Good section organization with comment headers
+  - Feature flags were documented clearly
+  - Database pool tuning comments were helpful
+
+WEAKNESSES (before):
+  - .env had REDIS_PORT=6380 but .env.example said 6379 → PORT DRIFT
+    This would cause silent failures if someone used the example
+  - RAZORPAY keys existed in .env but were MISSING from .env.example
+  - RAZORPAY_WEBHOOK_SECRET was missing from BOTH files
+  - APP_URL was missing from .env (only in .env.example)
+  - MODERATOR_UIDS was missing from .env
+  - ENABLE_GAME_TICK was missing from both files
+  - POSTGRES_* vars were missing from .env (docker-compose needs them)
+  - DATABASE_POOL_MAX/MIN were commented out in .env.example
+    making it unclear they exist
+  - .env.example mixed REQUIRED and OPTIONAL without clear legend
+
+FIXED:
+  1. Unified REDIS_PORT=6379 in both files (was 6380 in .env)
+  2. Added RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+     to BOTH files
+  3. Added APP_URL to .env
+  4. Added MODERATOR_UIDS to .env
+  5. Added ENABLE_GAME_TICK to both files
+  6. Added POSTGRES_USER/PASSWORD/DB to .env
+  7. Uncommented DATABASE_POOL_* in .env with dev-appropriate values
+  8. Added clear LEGEND at top of .env.example
+  9. Added SWAP ON VPS comments where relevant
+  10. .env now has all vars that .env.example documents — no drift
+
+HOW: Manual reconciliation of both files against config/index.ts
+     and envValidator.ts as the source of truth. Going forward,
+     treat config/index.ts as the master — if it's consumed there,
+     it must be in both env files.
+
+LOCALHOST vs VPS STRATEGY:
+  Localhost: uses .env file, REDIS_HOST=127.0.0.1
+  VPS:       set real environment variables (no .env file)
+             OR use a .env.production (never committed)
+  The app itself is identical — only env values change.
+  This is the "12-factor app" approach.

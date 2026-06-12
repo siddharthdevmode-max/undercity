@@ -1,0 +1,40 @@
+FILE:    frontend/vite.config.ts
+PURPOSE: Vite build tool config. Dev server with API proxy,
+         production build with manual chunk splitting for
+         optimal cache performance.
+
+STRENGTHS (before):
+  - Manual chunk strategy was excellent — React/Router/Firebase
+    split correctly for cache efficiency
+  - Hash-based filenames for cache busting was correct
+  - cssCodeSplit and assetsInlineLimit were well tuned
+  - strictPort prevents silent port conflicts
+
+WEAKNESSES (before):
+  - Proxy target hardcoded as http://localhost:80
+    Port 80 = nginx. Nginx is DISABLED in dev by default.
+    Backend runs on localhost:5000. Every API call in dev
+    failed silently with ECONNREFUSED.
+    Fixed: target = http://localhost:VITE_BACKEND_PORT (default 5000)
+  - No proxy error handler — connection failures logged nothing.
+    Dev experience: API calls fail, no console message, no hint.
+    Fixed: proxy.on('error') handler with actionable message.
+  - manualChunks matched /pages/ not /src/pages/
+    Could catch unrelated paths with "pages" in the name.
+    Fixed: match /src/pages/ explicitly.
+  - loadEnv not used — env vars not available inside config.
+    Fixed: use loadEnv(mode, cwd, '') to read .env in config.
+  - No env var documentation in file or .env.example
+    Fixed: frontend/.env.example created, comments in config.
+
+FIXED:
+  1. Proxy target: localhost:VITE_BACKEND_PORT (default 5000)
+  2. Proxy error handlers with actionable console messages
+  3. loadEnv() used so VITE_* vars available in vite config
+  4. manualChunks: /src/pages/ not /pages/
+  5. PATCH added to isMutation list (was missing)
+
+LOCALHOST vs VPS:
+  Dev:  VITE_API_URL unset → "/api" → Vite proxy → :5000
+  Prod: VITE_API_URL="https://yourdomain.com/api" → direct fetch
+  No code change needed. Only .env values differ.

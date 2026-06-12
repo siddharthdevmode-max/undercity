@@ -1,0 +1,24 @@
+FILE:    backend/src/debugBoot.ts
+PURPOSE: Temporary localhost diagnostic runner to trap silent
+         process.exit() calls and reveal boot-time failures.
+
+WHY CREATED:
+  - src/run.ts and src/server.ts were exiting before port 5000
+    opened, but without visible logs.
+  - We needed to identify whether process.exit() was being called
+    during boot and from where.
+
+WHAT IT DOES:
+  1. Loads backend/.env
+  2. Runs validateEnv()
+  3. Monkey-patches process.exit() to log stack trace instead of exiting
+  4. Imports server.ts
+  5. Keeps process alive briefly so logs can surface
+
+EXPECTED USE:
+  - Run only during local debugging
+  - Delete after diagnosing startup issue
+
+NOT FOR PRODUCTION:
+  - This file intentionally overrides process.exit()
+  - It should never be used in VPS or production boot

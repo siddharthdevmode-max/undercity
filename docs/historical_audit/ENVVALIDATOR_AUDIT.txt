@@ -1,0 +1,44 @@
+FILE:    backend/src/utils/envValidator.ts
+PURPOSE: Validates ALL environment variables at startup using Zod
+         before the server binds to a port. Crashes fast on bad
+         config so you find problems at boot, not at runtime.
+
+STRENGTHS (before):
+  - Zod schema approach was the right call
+  - opt() helper for empty-string-to-undefined was smart
+  - Firebase credential check (env var OR file) was solid
+  - Production-required list was a clean pattern
+  - Step-by-step validation with clear error messages
+
+WEAKNESSES (before):
+  - RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET were MISSING from schema
+  - RAZORPAY_WEBHOOK_SECRET was not validated at all
+  - APP_URL was missing from schema entirely
+  - MODERATOR_UIDS was in .env.example but not in schema
+  - POSTGRES_USER/PASSWORD/DB were not in schema (docker-compose drift)
+  - ENABLE_GAME_TICK was not in schema
+  - numericString allowed negative numbers with a wrong comment
+  - Firebase file path used relative path — fragile on VPS
+    (fixed to use path.resolve(process.cwd(), ...))
+  - FINGERPRINT_SALT min-length check was dead code (never fired)
+    because config/index.ts required() it first
+  - PROD_RECOMMENDED list didn't include ADMIN_UIDS warning
+  - Payment consistency checks were missing entirely from validator
+  - floatString was missing — SENTRY_TRACES_SAMPLE_RATE used intString
+
+FIXED:
+  1. Added RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+  2. Added APP_URL with url validation
+  3. Added MODERATOR_UIDS, POSTGRES_* vars, ENABLE_GAME_TICK
+  4. Renamed numericString → intString, added floatString for decimals
+  5. SENTRY_TRACES_SAMPLE_RATE now uses floatString (was wrong type)
+  6. Firebase file path now uses path.resolve for VPS safety
+  7. Added FINGERPRINT_SALT min-length check that actually fires
+  8. Added ADMIN_UIDS to PROD_RECOMMENDED warnings
+  9. Added Step 4: payment consistency checks (mirrors config/index.ts)
+  10. Added isDev() helper to clean up conditional logic
+  11. All schema sections now clearly labeled with comments
+
+HOW: Extended Zod schema, fixed type mismatches, added payment
+     validation step, fixed file path resolution. All changes
+     are backward compatible — no new required fields added.

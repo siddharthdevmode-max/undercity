@@ -1,157 +1,204 @@
 // ============================================================
 // REDIS CLIENT — UNDERCITY
-// ioredis with exponential backoff, TLS support,
-// lazy connect, and full event logging.
-// BullMQ connections are separate (see createBullMQConnection).
+// ============================================================
+// ioredis with:
+//   - Exponential backoff retry strategy
+//   - TLS support (for managed Redis on VPS)
+//   - Lazy connect (no connection until connectRedis() called)
+//   - Separate BullMQ connections (blocking commands conflict)
+//   - Health check and server info helpers
+//
+// Localhost: REDIS_HOST=127.0.0.1, REDIS_TLS=false (default)
+// VPS:       REDIS_HOST=redis (Docker network name), or
+//            managed Redis host with REDIS_TLS=true
 // ============================================================
 
 import Redis            from "ioredis";
 import type { RedisOptions } from "ioredis";
 import { logger }       from "../utils/logger";
 import { config }       from "./index";
+import { Alerts }       from "../utils/alerts";
 
-// ─── Shared Base Options ──────────────────────────────────
+// ── Base Options ──────────────────────────────────────────
+// Shared by primary client and BullMQ connections.
 
 const baseOptions: RedisOptions = {
   host:     config.redis.host,
   port:     config.redis.port,
   password: config.redis.password,
 
+  // TLS — required for managed Redis (Redis Cloud, Upstash, etc.)
+  // Set REDIS_TLS=true in .env on VPS with managed Redis
   ...(config.redis.tls ? { tls: {} } : {}),
 
   connectTimeout:  10_000,
   commandTimeout:  5_000,
   keepAlive:       30_000,
+
+  // lazyConnect: true — don't connect until connectRedis() is called.
+  // This prevents test imports from triggering real connections.
   lazyConnect:     true,
 
-  // Required: null disables per-request retry limit
-  // Needed for BullMQ blocking commands and pub/sub
+  // null = no per-request retry limit.
+  // Required for BullMQ blocking commands (BRPOP, XREAD)
+  // and pub/sub subscriptions which hold connections open.
   maxRetriesPerRequest: null,
 };
 
-// ─── Retry Strategy Factory ───────────────────────────────
+// ── Retry Strategy Factory ────────────────────────────────
+// Exponential backoff: 100ms → 200ms → 400ms ... capped at 5s.
+// Gives up after 20 attempts and alerts.
+//
+// Alerts is imported at module load time (not dynamically inside
+// the strategy) to avoid silent load errors on retry.
 
 function makeRetryStrategy(label: string) {
   return (times: number): number | null => {
     if (times > 20) {
-      logger.error(`Redis [${label}]: max retry attempts reached — giving up`);
+      logger.error(`[Redis:${label}] Max retry attempts reached — giving up`);
 
-      // Alert asynchronously — do not block the retry strategy return
-      void import("../utils/alerts")
-        .then(({ Alerts }) => Alerts.redisDown(label))
-        .catch(() => {});
+      // Fire-and-forget alert — do not block retry logic
+      void Alerts.redisDown(label).catch((err) => {
+        logger.warn(`[Redis:${label}] Failed to send redis-down alert`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
 
-      return null;
+      return null; // null = stop retrying
     }
-    const delay = Math.min(100 * Math.pow(2, times - 1), 5_000);
-    logger.warn(`Redis [${label}] retry attempt ${times} in ${delay}ms`);
-    return delay;
+
+    const delayMs = Math.min(100 * Math.pow(2, times - 1), 5_000);
+    logger.warn(`[Redis:${label}] Retry attempt ${times}`, { delayMs });
+    return delayMs;
   };
 }
 
-// ─── Attach Event Logging ─────────────────────────────────
+// ── Event Logger Factory ──────────────────────────────────
+// Attach consistent event logging to any Redis client.
 
 function attachEvents(client: Redis, label: string): void {
-  // BUG FIX: "connect" fires before AUTH — do not log "ready" here
-  // "ready" fires after AUTH succeeds — this is the usable state
-  client.on("connect",     () => logger.debug(`Redis [${label}] TCP connected (authenticating...)`));
-  client.on("ready",       () => logger.info(`Redis [${label}] ready`));
-  client.on("close",       () => logger.warn(`Redis [${label}] connection closed`));
-  client.on("end",         () => logger.warn(`Redis [${label}] connection ended — no more retries`));
-  client.on("reconnecting",(d: number) => logger.warn(`Redis [${label}] reconnecting`, { delayMs: d }));
-  client.on("error",       (err: Error) => {
-    logger.error(`Redis [${label}] error`, {
-      error: err.message,
-      code:  (err as NodeJS.ErrnoException).code,
+  // "connect" fires when TCP is established — AUTH may not be done yet
+  // "ready"   fires after AUTH succeeds — client is usable from this point
+  client.on("connect",      () => logger.debug(`[Redis:${label}] TCP connected (authenticating...)`));
+  client.on("ready",        () => logger.info(`[Redis:${label}] Ready`));
+  client.on("close",        () => logger.warn(`[Redis:${label}] Connection closed`));
+  client.on("end",          () => logger.warn(`[Redis:${label}] Connection ended — no more retries`));
+  client.on("reconnecting", (delayMs: number) =>
+    logger.warn(`[Redis:${label}] Reconnecting`, { delayMs })
+  );
+  client.on("error", (err: Error) => {
+    logger.error(`[Redis:${label}] Error`, {
+      message: err.message,
+      code:    (err as NodeJS.ErrnoException).code,
     });
   });
 }
 
-// ─── Primary Client ───────────────────────────────────────
-// Used for: rate limiting, caching, session data, health checks
-// NOT used for BullMQ (see createBullMQConnection below)
+// ── Primary Client ────────────────────────────────────────
+// Handles: rate limiting, caching, session data, health checks.
+// Do NOT use for BullMQ — use createBullMQConnection() instead.
 
 const redis = new Redis({
   ...baseOptions,
-  retryStrategy:    makeRetryStrategy("primary"),
+  retryStrategy: makeRetryStrategy("primary"),
+
+  // Reconnect automatically on these transient errors
   reconnectOnError: (err: Error) => {
-    const retryErrors = ["READONLY", "ETIMEDOUT", "ECONNRESET", "ECONNREFUSED"];
-    return retryErrors.some((e) => err.message.includes(e));
+    const transientErrors = [
+      "READONLY",
+      "ETIMEDOUT",
+      "ECONNRESET",
+      "ECONNREFUSED",
+    ];
+    return transientErrors.some((code) => err.message.includes(code));
   },
 });
 
 attachEvents(redis, "primary");
 
-// ─── BullMQ Connection Factory ────────────────────────────
-// BUG FIX: BullMQ MUST have its own connections.
-// Sharing the primary client causes command timeout conflicts
-// with blocking commands (BRPOP, XREAD) used by BullMQ.
-// Each call creates a NEW connection — caller owns the lifecycle.
+// ── BullMQ Connection Factory ─────────────────────────────
+// BullMQ MUST have its own dedicated connections.
+//
+// WHY: BullMQ uses blocking commands (BRPOP, XREAD) that hold
+// a connection open indefinitely. If shared with the primary
+// client, these block all other commands and cause timeouts.
+//
+// Each call returns a NEW connection — the caller owns its lifecycle
+// and must call .disconnect() when done (BullMQ handles this).
 
 export function createBullMQConnection(): Redis {
   const client = new Redis({
     ...baseOptions,
-    // BullMQ-specific: no command timeout (blocking commands)
-    commandTimeout:   undefined,
-    enableReadyCheck: false,
+    commandTimeout:   undefined, // No timeout — blocking commands need this
+    enableReadyCheck: false,     // BullMQ manages its own ready state
     retryStrategy:    makeRetryStrategy("bullmq"),
   });
   attachEvents(client, "bullmq");
   return client;
 }
 
-// ─── Connect ──────────────────────────────────────────────
+// ── Connect ───────────────────────────────────────────────
+// Call once at server boot (server.ts) before any redis commands.
 
 export async function connectRedis(): Promise<void> {
   if (config.isTest) {
-    logger.debug("Redis skipped in test mode");
+    logger.debug("[Redis] Skipped in test mode");
     return;
   }
 
-  if (redis.status === "ready" || redis.status === "connect") {
+  // ioredis statuses: "wait" | "reconnecting" | "connecting" |
+  //                   "connect" | "ready" | "close" | "end"
+  // "ready" = AUTH complete, usable
+  // "connecting" = TCP in progress
+  // We skip if already connected OR in the process of connecting
+  const alreadyConnected = redis.status === "ready" || redis.status === "connecting";
+  if (alreadyConnected) {
+    logger.debug("[Redis] Already connected — skipping connect()");
     return;
   }
 
   await redis.connect();
 
-  logger.info("Redis connection established", {
+  logger.info("[Redis] Connection established", {
     host: config.redis.host,
     port: config.redis.port,
     tls:  config.redis.tls,
   });
 }
 
-// ─── Health Check ─────────────────────────────────────────
+// ── Health Check ──────────────────────────────────────────
+// Returns true on PONG, throws on failure.
+// server.ts treats a throw here as fatal — intentional.
 
 export async function testRedisConnection(): Promise<boolean> {
-  try {
-    const pong = await redis.ping();
-    return pong === "PONG";
-  } catch (err) {
-    logger.error("Redis PING failed", {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return false;
+  const pong = await redis.ping();
+  if (pong !== "PONG") {
+    throw new Error(`Redis PING returned unexpected response: "${pong}"`);
   }
+  return true;
 }
 
-// ─── Server + Memory Info (for health endpoint) ───────────
-// BUG FIX: includes memory info for monitoring
-// BUG FIX: parser is more robust (skips comment lines)
+// ── Server + Memory Info ──────────────────────────────────
+// Used by the health endpoint to expose Redis internals.
+// Returns empty object on failure — health check degrades gracefully.
 
 export async function getRedisInfo(): Promise<Record<string, string>> {
   try {
-    const [serverInfo, memoryInfo] = await Promise.all([
+    const [serverRaw, memoryRaw] = await Promise.all([
       redis.info("server"),
       redis.info("memory"),
     ]);
 
     const result: Record<string, string> = {};
+    const lines = [...serverRaw.split("\r\n"), ...memoryRaw.split("\r\n")];
 
-    for (const line of [...serverInfo.split("\r\n"), ...memoryInfo.split("\r\n")]) {
+    for (const line of lines) {
+      // Skip blank lines and section headers (# Server, # Memory)
       if (!line || line.startsWith("#")) continue;
+
       const colonIdx = line.indexOf(":");
       if (colonIdx === -1) continue;
+
       const key   = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).trim();
       if (key && value) result[key] = value;
@@ -159,7 +206,7 @@ export async function getRedisInfo(): Promise<Record<string, string>> {
 
     return result;
   } catch (err) {
-    logger.warn("Redis INFO failed", {
+    logger.warn("[Redis] INFO command failed", {
       error: err instanceof Error ? err.message : String(err),
     });
     return {};

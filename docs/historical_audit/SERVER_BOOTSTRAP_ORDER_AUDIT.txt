@@ -1,0 +1,21 @@
+FILE:    backend/src/server.ts
+PURPOSE: Main app boot logic after env is already loaded and validated.
+
+STRENGTHS:
+  - Clean boot sequencing
+  - Explicit DB/Redis/Queues/Workers startup
+  - Good timeout handling
+  - Clear degraded mode for scheduled jobs
+
+WEAKNESSES BEFORE:
+  - Tried to load dotenv and validate env inside same file that
+    also statically imported config-dependent modules
+  - static import hoisting meant config could load before dotenv
+  - startup order looked correct in source but was wrong at runtime
+  - localhost startup failed silently and never listened on port 5000
+
+FIXED:
+  1. Removed dotenv loading from server.ts
+  2. Removed validateEnv() call from server.ts
+  3. server.ts now assumes src/run.ts already prepared env
+  4. Keeps server.ts as pure runtime boot logic only

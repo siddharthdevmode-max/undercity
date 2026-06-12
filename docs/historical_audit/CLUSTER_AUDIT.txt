@@ -1,0 +1,51 @@
+FILE:    backend/src/cluster.ts
+PURPOSE: Manages Node.js cluster workers for multi-core usage.
+         Forks one worker per CPU in production. Falls back to
+         single-process in dev/test for easy debugging.
+
+STRENGTHS (before):
+  - Basic structure was correct (isPrimary fork pattern)
+  - Worker respawn on death was implemented
+  - Online event logged for confirmation
+
+WEAKNESSES (before):
+  - ALL CPUs forked with no cap — on a 16-core dev machine
+    this spawns 16 Node processes, destroying dev performance
+  - No dev/test mode detection — cluster ran in ALL environments
+    making debugging painful (console.log goes to wrong process)
+  - No respawn backoff — a crashing worker would respawn
+    instantly and infinitely, creating a crash loop that could
+    max out the VPS in seconds
+  - No crash loop protection — no circuit breaker to stop
+    respawning after repeated rapid failures
+  - No graceful shutdown of workers when primary gets SIGTERM
+    — workers would be orphaned on deploy/restart
+  - process.env read without config layer (acceptable here
+    since cluster runs before dotenv in some setups)
+  - No CLUSTER_MAX_WORKERS cap — no way to limit on VPS
+
+FIXED:
+  1. clusterEnabled flag — false by default in dev/test
+     Set CLUSTER_ENABLED=true to test clustering locally
+  2. maxWorkers cap via CLUSTER_MAX_WORKERS env var
+     Default: CPU count. Set to 2 on a 2-core VPS, 4 on a 4-core
+  3. Exponential backoff on respawn: 1s → 2s → 4s → 8s → 30s max
+     A crashing worker won't hammer the system
+  4. Circuit breaker: stops respawning after MAX_RESPAWN_ATTEMPTS
+     rapid deaths within 60 seconds — logs clear error with hint
+  5. SIGTERM/SIGINT handler on primary — sends SIGTERM to all
+     workers and exits cleanly after 5 seconds
+  6. WorkerState tracking per PID — backoff state survives
+     across multiple worker generations
+  7. Detailed logging: pid, attempt count, delay, reason
+
+LOCALHOST vs VPS:
+  Localhost: CLUSTER_ENABLED defaults to false → single process
+  VPS prod:  CLUSTER_ENABLED defaults to true  → multi-core
+  Override:  CLUSTER_ENABLED=true/false in .env to force either
+  No code change needed between environments.
+
+NEW ENV VARS ADDED (all optional, add to .env.example):
+  CLUSTER_ENABLED=false          (default: true in prod only)
+  CLUSTER_MAX_WORKERS=2          (default: CPU count)
+  CLUSTER_RESPAWN_DELAY_MS=1000  (default: 1000ms)

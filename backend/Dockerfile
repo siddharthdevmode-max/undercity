@@ -1,40 +1,50 @@
-# ════════════════════════════════════════════════════════════
-# UNDERCITY BACKEND DOCKERFILE
-# Multi-stage build for smaller production image
-# ════════════════════════════════════════════════════════════
-
-# ─── Stage 1: Build ───
-FROM node:20-alpine AS builder
-
+# Stage 1: Dependencies
+FROM node:20-alpine AS deps
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
-
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+COPY tsconfig*.json ./
+RUN npm ci --omit=dev --engine=node@20 || true
+RUN npm install --omit=dev --engine=node@20
 
-COPY tsconfig.json ./
-COPY eslint.config.mjs ./
-COPY src ./src
+# Stage 2: Build
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 RUN npm run build
 
-# ─── Stage 2: Production ───
-FROM node:20-alpine AS production
-
+# Stage 3: Production Runtime
+FROM node:20-alpine AS runner
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
+# Security hardening
+ENV NODE_ENV=production
+ENV PORT=3000
 
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nodejs -u 1001
+
+# Install PM2 globally for cluster management
+RUN npm install -g pm2
+
+# Copy built application
 COPY --from=builder /app/dist ./dist
-COPY migrations ./migrations
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package*.json ./
 
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S undercity -u 1001 && \
-    chown -R undercity:nodejs /app
-USER undercity
+# Copy runtime scripts
+COPY --from=builder /app/run.js ./run.js
 
-EXPOSE 5000
+# Set ownership
+RUN chown -R nodejs:nodejs /app
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:5000/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
+USER nodejs
 
-CMD ["node", "dist/server.js"]
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/healthz || exit 1
+
+CMD ["pm2-runtime", "start", "run.js", "--interpreter", "node"]

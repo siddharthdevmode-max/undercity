@@ -1,0 +1,38 @@
+FILE:    backend/src/middleware/errorHandler.ts
+PURPOSE: Express error handling middleware. Centralizes all
+         error responses, maps infrastructure errors to safe
+         user-facing messages, and captures unknown errors
+         to Sentry.
+
+STRENGTHS (before):
+  - pg.DatabaseError via namespace access was correct approach
+  - mapDatabaseError was clean and safe (no leaking detail)
+  - buildResponseBody was a good extract
+  - Retry-After header logic was thorough and correct
+  - Sentry.captureException for unknown errors was right
+
+WEAKNESSES (before):
+  - No Redis/ioredis error handling. When Redis goes down,
+    every affected route throws a raw ioredis Error with
+    message "connect ECONNREFUSED". These bubbled up as
+    unknown errors, hit Sentry, and returned 500.
+    During a Redis outage this created: alert storm in Sentry
+    + wrong HTTP status (500 vs 503) + no Retry-After header.
+    Fixed with isRedisError() that detects ioredis errors by
+    code and message patterns. Returns 503 SERVICE_UNAVAILABLE.
+  - mapDatabaseError missing deadlock (40P01) and serialization
+    failure (40001) codes. These are common under load and
+    should be surfaced as retriable errors.
+
+FIXED:
+  1. Added isRedisError() — detects ioredis errors by error
+     code (ECONNREFUSED, ECONNRESET, ETIMEDOUT, ENOTFOUND)
+     and message patterns. Returns 503 with clear message.
+  2. Added 40001 (serialization_failure) and 40P01 (deadlock)
+     to mapDatabaseError. Both map to DatabaseInternalError
+     with a "please retry" message.
+  3. All log messages prefixed with [ErrorHandler] for grep.
+  4. Comments explain security decisions (why detail is hidden,
+     why IdempotencyError gets no Retry-After, etc.)
+  5. isRedisError does NOT trigger Sentry — Redis outage fires
+     bulk errors. The redis.ts alert system handles notification.

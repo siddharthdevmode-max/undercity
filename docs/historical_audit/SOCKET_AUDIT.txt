@@ -1,0 +1,42 @@
+FILE:    backend/src/config/socket.ts
+PURPOSE: Socket.IO server configuration. Handles WebSocket
+         authentication, room management, rate limiting,
+         online count broadcasting, and notify helpers.
+
+STRENGTHS (before):
+  - Firebase auth middleware with timeout was correct
+  - hasSocketData type guard was the right defensive pattern
+  - SocketNotify vs SafeNotify split was excellent architecture
+  - connectionStateRecovery with skipMiddlewares:false was secure
+  - Disconnect/error handling was thorough
+
+WEAKNESSES (before):
+  - ONLINE_COUNT_DEBOUNCE_MS was 10_000 (10 seconds)
+    On rapid connect/disconnect events the debounce reset each
+    time but the timer was not cancelled — it could fire multiple
+    times. Fixed to cancel+restart on each call (true debounce).
+    Reduced to 3s for better UX responsiveness.
+  - scheduleOnlineCountBroadcast() checked if timer existed and
+    returned early — this is a THROTTLE not a DEBOUNCE.
+    The original code meant: after the first event, all subsequent
+    events within 10s were ignored. The last event didn't trigger
+    a broadcast. True debounce resets the timer on each call.
+  - connectionStateRecovery timeout note was incomplete — did not
+    document the interaction with VERIFY_TIMEOUT_MS (10s).
+
+FIXED:
+  1. scheduleOnlineCountBroadcast() is now a true debounce:
+     cancels the existing timer and starts a new one each call.
+     The broadcast fires 3s after the LAST connect/disconnect.
+  2. ONLINE_COUNT_DEBOUNCE_MS reduced from 10s to 3s.
+  3. Added comment documenting the VERIFY_TIMEOUT_MS interaction
+     with connectionStateRecovery.maxDisconnectionDuration.
+  4. Extracted SOCKET_RATE_WINDOW_MS constant (was inline magic number).
+  5. All log messages prefixed with [Socket] for easy grep.
+  6. UID in logs now shows first 8 chars + "..." (was just 8 chars).
+
+LOCALHOST vs VPS:
+  allowedOrigins comes from config.allowedOrigins which comes
+  from ALLOWED_ORIGINS env var. No code change needed.
+  Localhost: http://localhost:5173
+  VPS:       https://yourdomain.com

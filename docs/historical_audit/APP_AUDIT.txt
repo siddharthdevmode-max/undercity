@@ -1,0 +1,48 @@
+FILE:    backend/src/app.ts
+PURPOSE: Pure Express app factory. Assembles middleware stack
+         and mounts all routes. No boot logic. No side effects.
+         Safe to import in tests without starting a real server.
+
+STRENGTHS (before):
+  - Clean separation from server.ts — correct architecture
+  - Webhook raw body before express.json() — critical and correct
+  - trust proxy set to 1 (not true) — correct, prevents spoofing
+  - Maintenance mode check was well structured
+  - CORS logging was good (logs origin but doesn't expose it)
+  - Middleware order was mostly correct
+
+WEAKNESSES (before):
+  - Razorpay webhook path MISSING from raw body middleware
+    Only LemonSqueezy was covered. Razorpay HMAC would fail
+    because express.json() would consume the body first.
+  - Webhook path was a single string instead of a maintainable list
+    Adding a third payment provider required finding the right line
+  - Maintenance check had redundant isHealthPath logic
+    (was checking the same array twice with slightly different code)
+  - Route groups were not visually organized — 35 routes in one block
+    made it hard to find where to add a new route
+  - Honeypot comment said "avoid double-firing" but no actual
+    guard existed — misleading comment
+  - CORS error message said "Not allowed by CORS policy" which,
+    while not a vulnerability, is more specific than needed
+
+FIXED:
+  1. Added Razorpay webhook path to WEBHOOK_PATHS array
+     Both /webhook/lemonsqueezy and /webhook/razorpay now get
+     raw Buffer bodies — HMAC verification will work correctly
+  2. WEBHOOK_PATHS is now a typed const array — add new providers
+     in one place and the loop handles the rest
+  3. Extracted HEALTH_PATHS constant used by both middleware fns
+     — single definition, no drift between the two checks
+  4. Routes reorganized into logical groups with comments:
+     Player systems / Social systems / World systems / Platform
+     Adding a new route is now obvious — find the right group
+  5. Middleware stack numbered 1-13 with explanations
+     — future devs know why the order matters
+  6. CORS error changed to generic "CORS policy violation"
+  7. maintenanceCheck simplified — one early return pattern
+
+LOCALHOST vs VPS:
+  No changes needed between environments. CORS origins,
+  webhook paths, and middleware all work identically.
+  Only the .env values change.

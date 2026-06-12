@@ -1,0 +1,38 @@
+FILE:    backend/src/config/index.ts
+PURPOSE: Single source of truth for all runtime configuration.
+         Reads process.env once at startup, validates, and exports
+         a frozen typed config object used everywhere in the app.
+         No other file should read process.env directly.
+
+STRENGTHS (before):
+  - Already had good helper functions (required, optional, etc.)
+  - Production validation for ALLOWED_ORIGINS was solid
+  - Payment webhook secret validation was present for LemonSqueezy
+  - Float/int range validation with min/max was well thought out
+
+WEAKNESSES (before):
+  - Razorpay config was COMPLETELY MISSING despite keys being in .env
+  - moderatorUids was missing from the exported config object
+  - APP_URL was missing — no way to build absolute URLs server-side
+  - LemonSqueezy variant IDs and checkout URLs were missing
+  - ENABLE_GAME_TICK was in .env.example but never consumed here
+  - FEATURE_REGISTRATION flag was missing from features object
+  - FEATURE_VPN_CHECK flag was missing from features object
+  - Payment validation only checked LemonSqueezy, ignored Razorpay
+  - game.* config (maxNerve, maxEnergy, regenSec) was missing
+
+FIXED:
+  1. Added full razorpay config block (keyId, keySecret, webhookSecret)
+  2. Added moderatorUids to exported config
+  3. Added appUrl with production requirement enforcement
+  4. Added all LemonSqueezy variant IDs and URLs to config
+  5. Added game.tickEnabled from ENABLE_GAME_TICK
+  6. Added game.maxNerveDefault, maxEnergyDefault, energyRegenSec, nerveRegenSec
+  7. Added features.registrationOpen and features.vpnCheckEnabled
+  8. Payment validation now checks BOTH providers with correct webhook pairing
+  9. Cleaned up section headers for readability
+  10. Added "as const" to export for full TypeScript inference
+
+HOW: Extended buildConfig() return object, added Razorpay block,
+     added cross-provider payment validation, added missing fields.
+     No external dependencies changed.

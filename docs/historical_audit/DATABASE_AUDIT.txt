@@ -1,0 +1,51 @@
+FILE:    backend/src/config/database.ts
+PURPOSE: PostgreSQL connection pool manager. Provides the main
+         pool for HTTP requests, a dedicated tick pool for game
+         systems, transaction helpers, and pool monitoring.
+
+STRENGTHS (before):
+  - Separate tick pool concept was excellent architecture
+  - withTransaction + withSavepoint pattern was solid
+  - Pool exhaustion alerting with cooldown was well designed
+  - SSL config properly driven by environment variables
+  - Per-connection session timeouts were the right approach
+
+WEAKNESSES (before):
+  - SESSION_CONFIG_SQL comment claimed the pool blocks on setup
+    This is incorrect. pg "connect" handlers are NOT awaited.
+    The pool CAN hand out a client before setup completes.
+    Comment was misleading and gave false confidence.
+  - Pool exhaustion monitor setInterval had no .unref()
+    This kept the event loop alive during graceful shutdown,
+    preventing clean process exit.
+  - tickPool had NO session config handler
+    Game tick queries ran without statement_timeout, lock_timeout,
+    or idle_in_transaction_session_timeout — risk of runaway queries.
+  - getPoolStats duplicated the waitingCount cast 4 times
+    Any change to the cast needed to be made in 4 places.
+
+FIXED:
+  1. Extracted createPool() factory — both pools now share
+     identical session config, error logging, and remove logging.
+     Adding a third pool is now one function call.
+  2. SESSION_CONFIG comment corrected to accurately describe the
+     pg behavior. Mitigation strategy documented. Upgrade path
+     to pg v9+ noted for future reference.
+  3. Pool exhaustion monitor setInterval now calls .unref()
+     Process can now exit cleanly during graceful shutdown.
+  4. Extracted poolStats() helper — waitingCount cast in one
+     place. getPoolStats() is now 4 lines instead of 16.
+  5. All log messages prefixed with [DB:name] for easy grep.
+
+LOCALHOST vs VPS:
+  DATABASE_SSL=false     → localhost (default)
+  DATABASE_SSL=true      → VPS managed DB (Supabase, RDS, etc.)
+  DATABASE_URL host      → localhost (dev) vs postgres (docker prod)
+  No code changes needed — only .env values change.
+
+KNOWN LIMITATION (documented, not fixed):
+  pg "connect" handler is fire-and-forget. A client CAN be
+  acquired before session config (statement_timeout etc.) is
+  applied. Risk window: first query on a brand-new connection
+  only. Fix requires pg v9+ or a custom pool wrapper. Tracked
+  as tech debt — acceptable for launch.

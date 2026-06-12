@@ -1,0 +1,62 @@
+FILES:   docker-compose.yml
+         docker-compose.dev.yml
+         docker-compose.prod.yml
+PURPOSE: Define all services (postgres, redis, backend, nginx)
+         for both local development and VPS production.
+         Base file defines structure; overrides add environment-
+         specific values. No code changes needed between envs.
+
+STRENGTHS (before):
+  - Base/override pattern was architecturally correct
+  - Internal backend_net (internal: true) was excellent security
+  - Postgres tuning flags for 4GB VPS were well researched
+  - Redis persistence config (AOF + rewrite) was solid
+  - Health checks on all services were thorough
+  - stop_grace_period on backend was critical and correct
+
+WEAKNESSES (before):
+  - firebase-service-account.json mount was UNCONDITIONAL.
+    If file didn't exist (fresh clone, CI, new team member),
+    Docker creates a DIRECTORY at that path. Backend then fails
+    to read it as a file — silent breakage with confusing error.
+  - CLUSTER_ENABLED not set in any compose file.
+    cluster.ts defaults to true in production. Inside Docker,
+    Node cluster workers can't share the bound port — they
+    compete for it. One worker wins, others crash immediately.
+    Fixed: CLUSTER_ENABLED=false in base and both overrides.
+  - DATABASE_URL in base was built from parts but DATABASE_SSL
+    was not appended. sslmode never applied via compose.
+    Fixed: DATABASE_SSL passed as separate env var — config.ts
+    reads it correctly already.
+  - tickPool (game tick DB pool) was missing backup_data volume
+    in prod overrides. Backup scripts fail silently.
+    Fixed: backup_data volume declared in prod overrides.
+  - postgres and redis had no stop_grace_period.
+    Docker default is 10s SIGKILL. Postgres needs 30s to
+    checkpoint WAL. Redis needs 10s to flush AOF.
+    Fixed: stop_grace_period added to both in prod.
+  - nginx prod healthcheck: "nginx -t && curl /api/health"
+    nginx -t tests config syntax, not runtime health. Always
+    passes even if backend is down. Left as-is (acceptable)
+    with comment explaining the limitation.
+  - src volume mount in dev was :ro. ts-node-dev may need
+    write access for compilation artifacts. Removed :ro.
+
+FIXED:
+  1. CLUSTER_ENABLED=false in base + overrides
+  2. DATABASE_SSL passed through correctly
+  3. Firebase mount documented clearly — use env var in prod
+  4. backup_data volume in prod overrides
+  5. stop_grace_period on postgres (30s) and redis (10s)
+  6. src volume mount changed from :ro to rw in dev
+  7. Usage comments at top of every file (clear copy-paste cmd)
+
+LOCALHOST vs VPS:
+  Localhost: docker-compose.yml + docker-compose.dev.yml
+             postgres on 5432, redis on 6380 (host access)
+             nginx disabled (Vite handles frontend)
+             ts-node-dev hot-reload
+  VPS:       docker-compose.yml + docker-compose.prod.yml
+             All ports internal only (nginx is only entry point)
+             Production tuning, memory limits, log rotation
+  Same Docker images. Same service names. Only env values differ.

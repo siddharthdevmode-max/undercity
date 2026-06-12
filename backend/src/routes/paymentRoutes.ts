@@ -18,7 +18,7 @@ import { Alerts }                      from "../utils/alerts";
 import { config }                      from "../config";
 import { TIER_CONFIG }                 from "../config/tiers";
 import { CHECKOUT_URLS, HANDLED_WEBHOOK_EVENTS } from "../config/payments";
-import { queuePaymentWebhook }         from "../queues/index";
+import { queuePaymentWebhook } from "../queues/index";
 
 const router = Router();
 

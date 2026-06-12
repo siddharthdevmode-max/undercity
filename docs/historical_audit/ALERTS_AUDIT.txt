@@ -1,0 +1,33 @@
+FILE:    backend/src/utils/alerts.ts
+PURPOSE: Alert delivery system. Sends structured notifications
+         to Discord and/or Slack webhooks with deduplication,
+         rate limiting, and queue management.
+
+STRENGTHS (before):
+  - Queue + rate limiting approach was architecturally correct
+  - Deduplication with cooldown was well implemented
+  - Promise.allSettled for parallel webhook delivery was right
+  - AbortSignal.timeout(5000) on fetch was critical
+  - stopAlertQueue() for graceful shutdown was correct
+
+WEAKNESSES (before):
+  - No Razorpay webhook failure alert despite Razorpay being
+    a configured payment provider. Added webhookFailed() that
+    covers both LemonSqueezy and Razorpay.
+  - No registrationToggled alert — FEATURE_REGISTRATION can
+    be flipped without code changes. Admins should be alerted.
+  - dedupeMap pruning only triggered on write AND only when
+    size > 500. Up to 500 stale 24h-old entries could sit in
+    memory between writes in a low-traffic period.
+    Behavior is acceptable but documented clearly now.
+  - DEDUPE_PRUNE_SIZE magic number extracted to named constant.
+
+FIXED:
+  1. Added webhookFailed(provider, reason, eventId?) alert
+     Covers both "lemonsqueezy" and "razorpay" providers
+  2. Added registrationToggled(enabled, adminUid) alert
+  3. Extracted DEDUPE_PRUNE_SIZE constant
+  4. All log messages prefixed with [Alerts] for easy grep
+  5. Comments on visual constants (colors, emojis) clarified
+  6. Queue drop behavior documented: drops OLDEST not newest
+     so recent alerts (crash/shutdown) always get through

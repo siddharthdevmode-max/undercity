@@ -6,6 +6,15 @@ import { Alerts }             from "../utils/alerts";
 // ============================================================
 // BULLMQ QUEUE SYSTEM — UNDERCITY
 // ============================================================
+// IMPORTANT:
+//   Queues must NOT be created at module load time.
+//   They are initialized explicitly during server boot via
+//   initQueues() after Redis is confirmed healthy.
+//
+// WHY:
+//   Import-time queue creation can block startup silently,
+//   create test instability, and make startup order unclear.
+// ============================================================
 
 const connection = {
   host:                 config.redis.host,
@@ -18,8 +27,20 @@ const connection = {
 
 export { connection as bullmqConnection };
 
+// ── Lazy queue singletons ──────────────────────────────────
+
+export let trustRecoveryQueue!: Queue;
+export let backupQueue!: Queue;
+export let idempotencyCleanupQueue!: Queue;
+export let emailQueue!: Queue;
+export let gameTickQueue!: Queue;
+export let paymentWebhookQueue!: Queue;
+
+let queuesInitialized = false;
+let queueEvents: QueueEvents | null = null;
+
 function makeQueue(
-  name:      string,
+  name: string,
   overrides: Partial<ConstructorParameters<typeof Queue>[1]> = {}
 ): Queue {
   return new Queue(name, {
@@ -34,77 +55,118 @@ function makeQueue(
   });
 }
 
-export const trustRecoveryQueue = makeQueue("trust-recovery", {
-  defaultJobOptions: {
-    attempts:         3,
-    backoff:          { type: "exponential", delay: 5_000 },
-    removeOnComplete: { count: 100, age: 86_400 },
-    removeOnFail:     { count: 500, age: 604_800 },
-  },
-});
+export function initQueues(): void {
+  if (queuesInitialized) {
+    logger.debug("[Queues] Already initialized — skipping");
+    return;
+  }
 
-export const backupQueue = makeQueue("database-backup", {
-  defaultJobOptions: {
-    attempts:         2,
-    backoff:          { type: "fixed", delay: 60_000 },
-    removeOnComplete: { count: 10,  age: 86_400 * 7 },
-    removeOnFail:     { count: 50,  age: 86_400 * 30 },
-  },
-});
+  if (config.isTest) {
+    logger.info("[Queues] Skipping queue initialization in test mode");
+    queuesInitialized = true;
+    return;
+  }
 
-export const idempotencyCleanupQueue = makeQueue("idempotency-cleanup", {
-  defaultJobOptions: {
-    attempts:         3,
-    backoff:          { type: "exponential", delay: 2_000 },
-    removeOnComplete: { count: 50  },
-    removeOnFail:     { count: 100 },
-  },
-});
+  trustRecoveryQueue = makeQueue("trust-recovery", {
+    defaultJobOptions: {
+      attempts:         3,
+      backoff:          { type: "exponential", delay: 5_000 },
+      removeOnComplete: { count: 100, age: 86_400 },
+      removeOnFail:     { count: 500, age: 604_800 },
+    },
+  });
 
-export const emailQueue = makeQueue("email", {
-  defaultJobOptions: {
-    attempts:         5,
-    backoff:          { type: "exponential", delay: 10_000 },
-    removeOnComplete: { count: 200, age: 86_400 },
-    removeOnFail:     { count: 500, age: 86_400 * 7 },
-  },
-});
+  backupQueue = makeQueue("database-backup", {
+    defaultJobOptions: {
+      attempts:         2,
+      backoff:          { type: "fixed", delay: 60_000 },
+      removeOnComplete: { count: 10, age: 86_400 * 7 },
+      removeOnFail:     { count: 50, age: 86_400 * 30 },
+    },
+  });
 
-export const gameTickQueue = makeQueue("game-tick", {
-  defaultJobOptions: {
-    attempts:         1,
-    removeOnComplete: { count: 10  },
-    removeOnFail:     { count: 100 },
-  },
-});
+  idempotencyCleanupQueue = makeQueue("idempotency-cleanup", {
+    defaultJobOptions: {
+      attempts:         3,
+      backoff:          { type: "exponential", delay: 2_000 },
+      removeOnComplete: { count: 50 },
+      removeOnFail:     { count: 100 },
+    },
+  });
 
-export const paymentWebhookQueue = makeQueue("payment-webhook", {
-  defaultJobOptions: {
-    attempts:         5,
-    backoff:          { type: "exponential", delay: 30_000 },
-    removeOnComplete: { count: 500, age: 86_400 * 30 },
-    removeOnFail:     { count: 500, age: 86_400 * 30 },
-  },
-});
+  emailQueue = makeQueue("email", {
+    defaultJobOptions: {
+      attempts:         5,
+      backoff:          { type: "exponential", delay: 10_000 },
+      removeOnComplete: { count: 200, age: 86_400 },
+      removeOnFail:     { count: 500, age: 86_400 * 7 },
+    },
+  });
 
-const ALL_QUEUES = [
-  trustRecoveryQueue,
-  backupQueue,
-  idempotencyCleanupQueue,
-  emailQueue,
-  gameTickQueue,
-  paymentWebhookQueue,
-] as const;
+  gameTickQueue = makeQueue("game-tick", {
+    defaultJobOptions: {
+      attempts:         1,
+      removeOnComplete: { count: 10 },
+      removeOnFail:     { count: 100 },
+    },
+  });
 
-let queueEvents: QueueEvents | null = null;
+  paymentWebhookQueue = makeQueue("payment-webhook", {
+    defaultJobOptions: {
+      attempts:         5,
+      backoff:          { type: "exponential", delay: 30_000 },
+      removeOnComplete: { count: 500, age: 86_400 * 30 },
+      removeOnFail:     { count: 500, age: 86_400 * 30 },
+    },
+  });
+
+  queuesInitialized = true;
+  logger.info("[Queues] BullMQ queues initialized");
+}
+
+function ensureQueuesInitialized(): void {
+  if (!queuesInitialized) {
+    throw new Error(
+      "[Queues] Queues not initialized. Call initQueues() during server boot first."
+    );
+  }
+}
+
+function getAllQueues(): Queue[] {
+  ensureQueuesInitialized();
+
+  if (config.isTest) return [];
+
+  return [
+    trustRecoveryQueue,
+    backupQueue,
+    idempotencyCleanupQueue,
+    emailQueue,
+    gameTickQueue,
+    paymentWebhookQueue,
+  ];
+}
+
+// ── Queue events ───────────────────────────────────────────
 
 export function initQueueEvents(): void {
   if (config.isTest) return;
 
+  ensureQueuesInitialized();
+
+  if (queueEvents) {
+    logger.debug("[Queues] Queue events already initialized — skipping");
+    return;
+  }
+
   queueEvents = new QueueEvents("email", { connection });
 
   queueEvents.on("failed", ({ jobId, failedReason }) => {
-    logger.error("📧 Email job permanently failed", { jobId, failedReason });
+    logger.error("[Queues] Email job permanently failed", {
+      jobId,
+      failedReason,
+    });
+
     void Alerts.systemError(
       "Email Queue Failure",
       `Job ${jobId} failed: ${failedReason}`,
@@ -113,9 +175,13 @@ export function initQueueEvents(): void {
   });
 
   queueEvents.on("stalled", ({ jobId }) => {
-    logger.warn("⚠️ Email job stalled", { jobId });
+    logger.warn("[Queues] Email job stalled", { jobId });
   });
+
+  logger.info("[Queues] Queue events initialized");
 }
+
+// ── Stats / health ────────────────────────────────────────
 
 export interface QueueStats {
   name:      string;
@@ -128,11 +194,21 @@ export interface QueueStats {
 }
 
 export async function getQueueStats(): Promise<QueueStats[]> {
+  if (config.isTest) return [];
+
+  const queues = getAllQueues();
+
   const results = await Promise.allSettled(
-    ALL_QUEUES.map(async (q) => {
+    queues.map(async (q) => {
       const counts = await q.getJobCounts(
-        "waiting", "active", "completed", "failed", "delayed", "paused"
+        "waiting",
+        "active",
+        "completed",
+        "failed",
+        "delayed",
+        "paused"
       );
+
       return {
         name:      q.name,
         waiting:   counts.waiting   ?? 0,
@@ -144,31 +220,49 @@ export async function getQueueStats(): Promise<QueueStats[]> {
       } satisfies QueueStats;
     })
   );
+
   return results
     .filter((r): r is PromiseFulfilledResult<QueueStats> => r.status === "fulfilled")
     .map((r) => r.value);
 }
 
 export async function isQueueHealthy(): Promise<boolean> {
+  if (config.isTest) return true;
+
   try {
-    await Promise.all(ALL_QUEUES.map((q) => q.isPaused()));
+    const queues = getAllQueues();
+    await Promise.all(queues.map((q) => q.isPaused()));
     return true;
   } catch {
     return false;
   }
 }
 
+// ── Shutdown ──────────────────────────────────────────────
+
 export async function closeQueues(): Promise<void> {
-  logger.info("🔄 Closing BullMQ queues...");
+  if (!queuesInitialized) {
+    logger.debug("[Queues] No queues initialized — nothing to close");
+    return;
+  }
+
+  logger.info("[Queues] Closing BullMQ queues...");
+
+  const queues = config.isTest ? [] : getAllQueues();
+
   const results = await Promise.allSettled([
-    ...ALL_QUEUES.map((q) => q.close()),
+    ...queues.map((q) => q.close()),
     queueEvents?.close() ?? Promise.resolve(),
   ]);
+
   const failed = results.filter((r) => r.status === "rejected");
   if (failed.length > 0) {
-    logger.warn("⚠️ Some queues did not close cleanly", { count: failed.length });
+    logger.warn("[Queues] Some queues did not close cleanly", {
+      count: failed.length,
+    });
   }
-  logger.info("✅ BullMQ queues closed");
+
+  logger.info("[Queues] BullMQ queues closed");
 }
 
 // ── Email helpers ──────────────────────────────────────────
@@ -210,6 +304,8 @@ const EMAIL_PRIORITY: Record<EmailJobType, number> = {
 };
 
 export async function queueEmail(job: EmailJob): Promise<void> {
+  ensureQueuesInitialized();
+
   await emailQueue.add(job.type, job, {
     priority: EMAIL_PRIORITY[job.type] ?? 10,
     jobId:    job.type === "welcome" ? `welcome:${job.to}` : undefined,
@@ -217,26 +313,57 @@ export async function queueEmail(job: EmailJob): Promise<void> {
 }
 
 export async function queueEmailBulk(jobs: EmailJob[]): Promise<void> {
+  ensureQueuesInitialized();
+
   const bulkJobs = jobs.map((job) => ({
     name: job.type,
     data: job,
     opts: { priority: EMAIL_PRIORITY[job.type] ?? 10 },
   }));
+
   await emailQueue.addBulk(bulkJobs);
 }
 
 // ── Payment webhook helper ─────────────────────────────────
 
 export interface PaymentWebhookJob {
-  paymentEventId:   string;
-  paymentEventType: string;
-  payload:          string;  // raw Lemon Squeezy event JSON
-  receivedAt:       string;  // ISO timestamp
+  provider?:         "lemonsqueezy" | "razorpay";
+  paymentEventId:    string;
+  paymentEventType:  string;
+  payload:           string;
+  receivedAt:        string;
 }
 
 export async function queuePaymentWebhook(job: PaymentWebhookJob): Promise<void> {
+  ensureQueuesInitialized();
+
   await paymentWebhookQueue.add("payment-webhook-job", job, {
-    // Deduplicate by LS event ID — safe to re-deliver
     jobId: `payment:${job.paymentEventId}`,
   });
+}
+
+// ── Safe lazy getters for use in route handlers ────────────
+// Routes import these instead of the raw queue variables.
+// These are safe to import at module load time — they only
+// access the queue when actually called (inside a handler),
+// by which point initQueues() has already run during boot.
+
+export function getEmailQueue(): Queue {
+  ensureQueuesInitialized();
+  return emailQueue;
+}
+
+export function getPaymentWebhookQueue(): Queue {
+  ensureQueuesInitialized();
+  return paymentWebhookQueue;
+}
+
+export function getTrustRecoveryQueue(): Queue {
+  ensureQueuesInitialized();
+  return trustRecoveryQueue;
+}
+
+export function getBackupQueue(): Queue {
+  ensureQueuesInitialized();
+  return backupQueue;
 }

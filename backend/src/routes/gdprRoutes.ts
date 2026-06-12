@@ -11,7 +11,7 @@ import { validate }            from "../middleware/validate";
 import { gdprDeleteSchema }    from "../utils/schemas";
 import { noCache }             from "../middleware/cacheHeaders";
 import { logger }              from "../utils/logger";
-import { queueEmail }          from "../queues/index";
+import { getEmailQueue } from "../queues/index";
 import { invalidateBanCache }  from "../middleware/banCheck";
 import { invalidateRoleCache } from "../middleware/requireAdmin";
 import { NotFoundError } from "../utils/errors";
@@ -291,7 +291,7 @@ router.delete(
     // Send deletion confirmation (best-effort, to original email)
     const originalEmail = email ?? user.email;
     if (originalEmail && !originalEmail.includes("@deleted.invalid")) {
-      void queueEmail({
+      void getEmailQueue().add({
         type:     "ban_notice",
         to:       originalEmail,
         username: user.username,

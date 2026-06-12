@@ -1,0 +1,40 @@
+FILE:    backend/src/queues/scheduler.ts
+PURPOSE: Registers recurring BullMQ cron jobs on server startup.
+         Uses upsert pattern to prevent duplicate jobs in Redis
+         across server restarts.
+
+STRENGTHS (before):
+  - Upsert pattern (remove then add) was the right approach
+  - SCHEDULED_JOBS array made adding/removing jobs trivial
+  - Promise.allSettled for partial success handling was correct
+  - UTC timezone enforcement was critical and correct
+  - Staggered start times (02:00, 03:00, 04:00) were smart
+
+WEAKNESSES (before):
+  - listScheduledJobs() had broken TypeScript generic:
+      PromiseFulfilledResult<typeof r extends ... ? T : never>
+    This is invalid TypeScript and would fail tsc compilation.
+    Fixed: extracted RepeatableJobInfo interface, filter uses
+    PromiseFulfilledResult<RepeatableJobInfo[]> directly.
+  - queue field typed as typeof trustRecoveryQueue (too narrow).
+    Every queue entry needed to match that exact type.
+    Fixed: typed as Queue (the BullMQ base class).
+  - Scheduled jobs had no retry config. If a job failed at
+    03:00, it would wait until 03:00 the next day to retry.
+    Fixed: attempts:3 with exponential backoff (1m, 2m, 4m).
+  - Emoji in logger calls waste bytes in JSON logs and break
+    grep patterns. Removed all emoji from log messages.
+    [Scheduler] prefix added for consistency.
+  - Comment said jobs run in order listed — not true for
+    Promise.allSettled (parallel). Reordered to match actual
+    UTC execution order (02:00, 03:00, 04:00, :05).
+
+FIXED:
+  1. listScheduledJobs() TypeScript generic fixed
+  2. RepeatableJobInfo interface extracted for type safety
+  3. queue field typed as Queue (BullMQ base class)
+  4. Retry config added (attempts: 3, exponential backoff)
+  5. Emoji removed from all log messages
+  6. [Scheduler] prefix on all log messages
+  7. Job order matches UTC execution time (02, 03, 04, :05)
+  8. Comments explain WHY jobs are staggered

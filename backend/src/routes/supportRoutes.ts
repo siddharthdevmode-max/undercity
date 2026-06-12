@@ -24,7 +24,7 @@ import {
 import { sanitizeString }      from "../utils/sanitize";
 import { safeMessage }         from "../utils/sanitize";
 import { logger }              from "../utils/logger";
-import { queueEmail }          from "../queues/index";
+import { getEmailQueue } from "../queues/index";
 import { getPagination, buildPaginatedResponse } from "../utils/pagination";
 import {
   NotFoundError,
@@ -294,7 +294,7 @@ router.post(
 
       const email = (userR.rows[0] as { email?: string } | undefined)?.email;
       if (email) {
-        void queueEmail({
+        void getEmailQueue().add({
           type:     "support_reply",
           to:       email,
           username: ticket.username,

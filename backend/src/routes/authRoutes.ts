@@ -25,7 +25,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../utils/errors";
-import { queueEmail }         from "../queues/index";
+import { getEmailQueue } from "../queues/index";
 import { invalidateBanCache } from "../middleware/banCheck";
 import { invalidateRoleCache } from "../middleware/requireAdmin";
 
@@ -187,7 +187,7 @@ router.post(
     ).catch(() => {});
 
     if (email) {
-      void queueEmail({ type: "welcome", to: email, username: usernameUsed }).catch(() => {});
+      void getEmailQueue().add({ type: "welcome", to: email, username: usernameUsed }).catch(() => {});
     }
 
     log.info("New user registered", { username: usernameUsed, uid: uid.substring(0, 8) });
@@ -337,7 +337,7 @@ router.delete(
     ).catch(() => {});
 
     if (email && user.username) {
-      void queueEmail({
+      void getEmailQueue().add({
         type:     "ban_notice",
         to:       email,
         username: user.username,

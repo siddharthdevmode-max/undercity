@@ -1,45 +1,53 @@
-# ============================================================
-# UNDERCITY — DEV OVERRIDES
-# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
-#
-# What this does:
-#   - Exposes postgres on 5432, redis on 6380 (host conflict avoidance)
-#   - Enables hot-reload via ts-node-dev (mounts src/)
-#   - Mounts firebase service account file for local dev
-#   - Disables nginx (Vite dev server handles frontend)
-#   - Backend exposed directly on localhost:5000
-# ============================================================
-
+version: '3.8'
 services:
+  backend:
+    command: npm run dev
+    environment:
+      - NODE_ENV=development
+      - DEBUG=true
+      - LOG_LEVEL=debug
+    ports:
+      - "3000:3000"
+      - "9229:9229"  # Debug port
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - /app/dist
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
 
-  postgres:
-    # BUG FIX: expose postgres in dev (base no longer exposes it)
+  frontend:
+    build: 
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    container_name: undercity_frontend_dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:80/api
+      - VITE_FIREBASE_CONFIG='${VITE_FIREBASE_CONFIG}'
+    depends_on:
+      - backend
+
+  db:
     ports:
       - "5432:5432"
 
   redis:
-    # Port 6380 avoids conflict with system Redis on 6379
     ports:
-      - "6380:6379"
+      - "6379:6379"
 
-  backend:
-    environment:
-      NODE_ENV: development
-    # BUG FIX: use ts-node-dev for hot reload in dev
-    command: npm run dev
-    # BUG FIX: mount source files so ts-node-dev can watch them
-    volumes:
-      - ./backend/src:/app/src:ro
-      - backup_data:/app/backups
-      # BUG FIX: firebase service account for local dev
-      # In production: use FIREBASE_SERVICE_ACCOUNT_JSON env var
-      - ./backend/firebase-service-account.json:/app/firebase-service-account.json:ro
-    ports:
-      - "${PORT:-5000}:${PORT:-5000}"
-
-  # Nginx disabled in dev — Vite handles frontend on localhost:5173
-  # Run with: docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile nginx up
-  # to enable nginx for local SSL testing
   nginx:
-    profiles:
-      - nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro

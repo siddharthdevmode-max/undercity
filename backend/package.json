@@ -8,7 +8,7 @@
     "npm": ">=10.0.0"
   },
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev": "tsx watch src/run.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "start:cluster": "node dist/cluster.js",
@@ -23,7 +23,13 @@
     "backup": "ts-node src/scripts/backupDatabase.ts",
     "trust:recovery": "ts-node src/scripts/runTrustRecovery.ts",
     "clean:idempotency": "ts-node src/scripts/cleanIdempotencyKeys.ts",
-    "reset:users": "ts-node src/scripts/resetUsersForLaunch.ts"
+    "reset:users": "ts-node src/scripts/resetUsersForLaunch.ts",
+    "dev:legacy": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "predeploy": "npm run lint && npm run test && npm run build",
+    "deploy": "npm run predeploy && docker-compose -f ../docker-compose.yml -f ../docker-compose.prod.yml build",
+    "restart": "docker-compose -f ../docker-compose.yml -f ../docker-compose.prod.yml up -d",
+    "stop": "docker-compose -f ../docker-compose.yml -f ../docker-compose.prod.yml down",
+    "logs": "docker-compose -f ../docker-compose.yml -f ../docker-compose.prod.yml logs -f"
   },
   "license": "BUSL-1.1",
   "dependencies": {
@@ -66,6 +72,7 @@
     "supertest": "^7.0.0",
     "ts-node": "^10.9.0",
     "ts-node-dev": "^2.0.0",
+    "tsx": "^4.22.4",
     "typescript": "^5.3.0",
     "typescript-eslint": "^8.0.0",
     "vitest": "^4.1.8"

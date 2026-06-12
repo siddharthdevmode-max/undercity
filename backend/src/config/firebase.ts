@@ -1,11 +1,22 @@
 // ============================================================
 // FIREBASE ADMIN CONFIG — UNDERCITY
-// Service account loaded from (in priority order):
-//   1. FIREBASE_SERVICE_ACCOUNT_JSON env var (production — ALWAYS use this)
-//   2. firebase-service-account.json file   (local dev — NEVER commit this file)
-//   3. Proxy stub                           (test environment)
+// ============================================================
+// Service account loaded from (priority order):
 //
-// Uses named app ("undercity") to prevent hot-reload conflicts.
+//   1. FIREBASE_SERVICE_ACCOUNT_JSON env var  ← always use this
+//      Set this in .env (dev) or as a real env var (VPS/prod)
+//      Paste the full JSON as a single-line string
+//
+//   2. firebase-service-account.json file     ← dev fallback only
+//      Place in backend/ directory
+//      This file is git-ignored — NEVER commit it
+//      Blocked in production (throws if found)
+//
+//   3. Proxy stub                              ← test only
+//      Throws a clear error if accidentally called
+//      Mock with: vi.mock("../config/firebase")
+//
+// Uses named app ("undercity") to prevent hot-reload re-init.
 // Validates service account shape before initializing.
 // ============================================================
 
@@ -15,11 +26,12 @@ import fs    from "fs";
 import { logger } from "../utils/logger";
 import { config } from "./index";
 
-// ─── Named App Constant ───────────────────────────────────
+// ── Constants ─────────────────────────────────────────────
 
-const APP_NAME = "undercity";
+const APP_NAME          = "undercity";
+const VERIFY_TIMEOUT_MS = 10_000;
 
-// ─── Service Account Shape Validation ────────────────────
+// ── Service Account Validation ────────────────────────────
 
 interface ServiceAccountShape {
   type:                        string;
@@ -41,6 +53,7 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
 
   const sa = raw as Partial<ServiceAccountShape>;
 
+  // Minimum required fields for Firebase Admin to function
   const requiredFields: Array<keyof ServiceAccountShape> = [
     "type",
     "project_id",
@@ -51,7 +64,7 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
   const missing = requiredFields.filter((key) => !sa[key]);
   if (missing.length > 0) {
     throw new Error(
-      `Service account JSON is missing required fields: ${missing.join(", ")}`
+      `Service account is missing required fields: ${missing.join(", ")}`
     );
   }
 
@@ -63,12 +76,13 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
 
   if (!sa.client_email?.endsWith(".iam.gserviceaccount.com")) {
     throw new Error(
-      `Invalid client_email format: "${sa.client_email}"`
+      `Invalid client_email: "${sa.client_email}". ` +
+      "Must end with .iam.gserviceaccount.com"
     );
   }
 
-  // BUG FIX: validate private key format
-  const key = sa.private_key ?? "";
+  // Validate private key is a real PEM key — catches copy-paste truncation
+  const key            = sa.private_key ?? "";
   const validKeyHeaders = [
     "-----BEGIN RSA PRIVATE KEY-----",
     "-----BEGIN PRIVATE KEY-----",
@@ -76,87 +90,108 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
   if (!validKeyHeaders.some((h) => key.includes(h))) {
     throw new Error(
       "private_key does not appear to be a valid PEM key. " +
-      "Check for truncation or encoding issues."
+      "Check for truncation or encoding issues when setting the env var."
     );
   }
 
-  logger.info("Firebase service account validated", {
+  logger.info("[Firebase] Service account validated", {
     projectId:   sa.project_id,
+    // Mask the local-part of the email for security
     clientEmail: sa.client_email?.replace(/^[^@]+/, "***"),
   });
 
   return raw as admin.ServiceAccount;
 }
 
-// ─── Load Service Account ─────────────────────────────────
+// ── Load Service Account ──────────────────────────────────
+
+/**
+ * Candidate file paths for the service account JSON file.
+ * Checked in order — first existing file wins.
+ *
+ * backend/firebase-service-account.json  → standard dev location
+ * ../firebase-service-account.json       → project root (VPS deploy scripts
+ *                                          may place it here during CI)
+ */
+const SERVICE_ACCOUNT_FILE_CANDIDATES = [
+  path.resolve(process.cwd(), "firebase-service-account.json"),
+  path.resolve(process.cwd(), "../firebase-service-account.json"),
+] as const;
 
 function loadServiceAccount(): admin.ServiceAccount {
-  // 1. Config (from env var — preferred in all environments)
+  // ── Method 1: Environment variable (recommended for all envs) ──
   const envJson = config.firebaseServiceAccountJson;
+
   if (envJson) {
     try {
       const parsed = JSON.parse(envJson) as unknown;
       return validateServiceAccount(parsed);
     } catch (err) {
       throw new Error(
-        `FIREBASE_SERVICE_ACCOUNT_JSON is invalid: ${
-          err instanceof Error ? err.message : String(err)
-        }`
+        "FIREBASE_SERVICE_ACCOUNT_JSON contains invalid data: " +
+        (err instanceof Error ? err.message : String(err))
       );
     }
   }
 
-  // 2. File on disk (local dev ONLY — this file must NEVER be committed)
-  // If you're reading this and about to commit firebase-service-account.json:
-  // DON'T. Use FIREBASE_SERVICE_ACCOUNT_JSON env var instead.
-  const candidates = [
-    path.resolve(process.cwd(), "firebase-service-account.json"),
-    path.resolve(process.cwd(), "../firebase-service-account.json"),
-  ];
-
-  for (const filePath of candidates) {
-    if (fs.existsSync(filePath)) {
-      // Warn in any non-test environment — file should not be used in prod
-      if (config.isProduction) {
+  // ── Method 2: File on disk ─────────────────────────────
+  // Blocked in production — file-based credentials on a server
+  // is an operational risk (file permissions, accidental exposure).
+  // VPS deployments must use the env var method.
+  if (config.isProduction) {
+    for (const filePath of SERVICE_ACCOUNT_FILE_CANDIDATES) {
+      if (fs.existsSync(filePath)) {
         throw new Error(
-          "firebase-service-account.json found on disk in production. " +
-          "Use FIREBASE_SERVICE_ACCOUNT_JSON env var instead. " +
-          `File path: ${filePath}`
+          `[Firebase] firebase-service-account.json found on disk in production.\n` +
+          `  File: ${filePath}\n` +
+          `  Use FIREBASE_SERVICE_ACCOUNT_JSON env var instead.\n` +
+          `  Remove this file from the server.`
         );
       }
+    }
+    throw new Error(
+      "[Firebase] No credentials found. " +
+      "Set FIREBASE_SERVICE_ACCOUNT_JSON env var in production."
+    );
+  }
 
-      try {
-        const raw = JSON.parse(
-          fs.readFileSync(filePath, "utf-8")
-        ) as unknown;
-        logger.debug("Loading Firebase service account from file (dev only)", {
-          filePath,
-        });
-        return validateServiceAccount(raw);
-      } catch (err) {
-        throw new Error(
-          `Failed to parse ${filePath}: ${
-            err instanceof Error ? err.message : String(err)
-          }`
-        );
-      }
+  // Dev/staging: check candidate file paths
+  for (const filePath of SERVICE_ACCOUNT_FILE_CANDIDATES) {
+    if (!fs.existsSync(filePath)) continue;
+
+    try {
+      const raw = JSON.parse(fs.readFileSync(filePath, "utf-8")) as unknown;
+
+      logger.debug("[Firebase] Loading service account from file (dev only)", {
+        filePath,
+      });
+
+      return validateServiceAccount(raw);
+    } catch (err) {
+      throw new Error(
+        `[Firebase] Failed to parse ${filePath}: ` +
+        (err instanceof Error ? err.message : String(err))
+      );
     }
   }
 
   throw new Error(
-    "Firebase service account not found.\n" +
-    "Set FIREBASE_SERVICE_ACCOUNT_JSON env var (recommended)\n" +
-    "or place firebase-service-account.json in the backend/ directory (dev only).\n" +
-    "NEVER commit firebase-service-account.json to git."
+    "[Firebase] Service account not found.\n" +
+    "  Option 1 (recommended): Set FIREBASE_SERVICE_ACCOUNT_JSON env var\n" +
+    "  Option 2 (dev only):    Place firebase-service-account.json in backend/\n" +
+    "  NEVER commit firebase-service-account.json to git."
   );
 }
 
-// ─── Token Verification with Timeout ─────────────────────
-// BUG FIX: verifyIdToken makes a network call (JWKS fetch) on
-// first call. Without a timeout, slow Google = hung request.
-
-const VERIFY_TIMEOUT_MS = 10_000;
-
+// ── Token Verification ────────────────────────────────────
+/**
+ * Verifies a Firebase ID token with a hard timeout.
+ * Always use this instead of authAdmin.verifyIdToken() directly.
+ *
+ * WHY: verifyIdToken makes a network call to fetch Google's
+ * JWKS public keys on the first call (then caches them).
+ * Without a timeout, a slow Google response hangs the request.
+ */
 export async function verifyFirebaseToken(
   token: string
 ): Promise<admin.auth.DecodedIdToken> {
@@ -164,28 +199,28 @@ export async function verifyFirebaseToken(
     authAdmin.verifyIdToken(token),
     new Promise<never>((_, reject) =>
       setTimeout(
-        () => reject(new Error("Firebase token verification timed out")),
+        () => reject(new Error("[Firebase] Token verification timed out")),
         VERIFY_TIMEOUT_MS
       )
     ),
   ]);
 }
 
-// ─── Initialize Firebase App ──────────────────────────────
+// ── Initialize ────────────────────────────────────────────
 
 function initFirebase(): admin.app.App | null {
   if (config.isTest) {
-    logger.warn("Firebase Admin skipped in test environment");
+    logger.warn("[Firebase] Admin SDK skipped in test environment");
     return null;
   }
 
-  // BUG FIX: filter null entries before searching
+  // Reuse existing named app — prevents re-initialization on hot reload
   const existing = admin.apps
     .filter((a): a is admin.app.App => a !== null)
     .find((a) => a.name === APP_NAME);
 
   if (existing) {
-    logger.debug("Reusing existing Firebase app", { name: APP_NAME });
+    logger.debug("[Firebase] Reusing existing app", { name: APP_NAME });
     return existing;
   }
 
@@ -196,21 +231,23 @@ function initFirebase(): admin.app.App | null {
     APP_NAME
   );
 
-  logger.info("Firebase Admin initialized", { app: APP_NAME });
+  logger.info("[Firebase] Admin SDK initialized", { app: APP_NAME });
   return app;
 }
 
-// ─── Exports ──────────────────────────────────────────────
+// ── Exports ───────────────────────────────────────────────
 
 const firebaseApp = initFirebase();
 
 /**
  * Firebase Auth admin instance.
  *
- * In production: real Firebase Auth client.
- * In test mode: Proxy that throws clear errors if accidentally called.
- * Always use verifyFirebaseToken() instead of authAdmin.verifyIdToken()
- * directly — it adds a timeout wrapper.
+ * Production/dev: real Firebase Auth client
+ * Test:           Proxy that throws on any access
+ *                 (use vi.mock("../config/firebase") in tests)
+ *
+ * Always use verifyFirebaseToken() instead of
+ * authAdmin.verifyIdToken() — it adds the timeout wrapper.
  */
 export const authAdmin: admin.auth.Auth =
   firebaseApp
@@ -218,8 +255,8 @@ export const authAdmin: admin.auth.Auth =
     : (new Proxy({} as admin.auth.Auth, {
         get(_target, prop) {
           throw new Error(
-            `Firebase authAdmin.${String(prop)}() called in test environment. ` +
-            `Mock firebase in your test: vi.mock("../config/firebase")`
+            `[Firebase] authAdmin.${String(prop)}() called in test environment.\n` +
+            `  Add vi.mock("../config/firebase") to your test file.`
           );
         },
       }) as admin.auth.Auth);

@@ -24,7 +24,7 @@ import { withTransaction }   from "../config/database";
 import { pool }              from "../config/database";
 import { logger }            from "../utils/logger";
 import { Alerts }            from "../utils/alerts";
-import { queueEmail }        from "../queues/index";
+import { getEmailQueue } from "../queues/index";
 import {
   getTierForVariant,
   HANDLED_WEBHOOK_EVENTS,
@@ -446,7 +446,7 @@ async function _sendTierEmail(
     const user = userR.rows[0];
     if (!user?.email) return;
 
-    await queueEmail({
+    await getEmailQueue().add({
       type:        "purchase_confirm",
       to:          user.email,
       username:    user.username,

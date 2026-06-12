@@ -1,0 +1,65 @@
+FILES:   nginx.conf (dev)
+         nginx.prod.conf (production)
+PURPOSE: Reverse proxy for backend API and WebSocket.
+         Production also serves static frontend files (Vite build)
+         and handles SSL termination.
+
+STRENGTHS (before):
+  - Rate limiting zones per route class was correct
+  - WebSocket proxy with read_timeout=3600s was right
+  - Bot blocking with 444 (TCP close) was efficient
+  - proxy_buffering=off for WebSocket was critical and correct
+  - gzip config with correct MIME types was thorough
+
+WEAKNESSES (before):
+  - nginx.conf (dev) had "api.undercity.online" in server_name.
+    A production domain in the dev config is confusing and could
+    cause accidental prod traffic routing if DNS ever pointed there.
+    Fixed: dev config only has server_name localhost.
+  - X-Request-ID header was NOT forwarded to backend.
+    Backend assigns requestId per request for log correlation.
+    Without forwarding, nginx and backend logs can't be joined.
+    Fixed: proxy_set_header X-Request-ID added to all locations.
+  - nginx.prod.conf: script-src had 'unsafe-inline'.
+    Vite produces hashed filenames — no inline scripts needed.
+    'unsafe-inline' defeats most XSS protection.
+    Fixed: removed 'unsafe-inline' from script-src.
+  - nginx.prod.conf: no www → naked domain canonical redirect.
+    server_name had www.yourdomain.com but no redirect block.
+    Users on www get served content instead of being redirected.
+    SEO and canonical URL implications. Fixed with dedicated
+    www server block that 301 redirects to naked domain.
+  - nginx.prod.conf: proxy_hide_header missing.
+    X-Powered-By and Server headers leaked backend identity.
+    Fixed: proxy_hide_header X-Powered-By + Server.
+  - nginx.prod.conf: keepalive_timeout on upstream missing.
+    Default is 60s which is longer than backend 30s request
+    timeout. Stale keepalive connections caused intermittent
+    502 errors under load. Fixed: keepalive_timeout 28s.
+  - nginx.prod.conf: backslashes in proxy_pass URLs.
+    These are nginx config syntax errors. Removed.
+  - nginx.conf (dev): API-only, no static file serving.
+    Frontend runs on Vite in dev — correct. Added comment to
+    404 response explaining this to avoid confusion.
+
+FIXED:
+  1. Dev server_name = localhost only
+  2. X-Request-ID forwarded in all proxy locations
+  3. 'unsafe-inline' removed from CSP script-src
+  4. www → naked domain canonical redirect added
+  5. proxy_hide_header X-Powered-By + Server in prod
+  6. keepalive_timeout 28s on upstream (< backend 30s timeout)
+  7. Backslashes removed from proxy_pass URLs
+  8. SSL session_tickets off (forward secrecy)
+  9. OCSP resolver added (required for ssl_stapling)
+  10. base-uri and form-action added to CSP (hardens further)
+  11. Usage/setup instructions at top of both files
+
+LOCALHOST vs VPS:
+  Dev:  nginx.conf — HTTP only, API proxy only, localhost only
+        Nginx is optional in dev (--profile nginx-dev)
+        Normally Vite handles the frontend
+  VPS:  nginx.prod.conf — HTTPS, SSL, static files, full CSP
+        Replace ALL "yourdomain.com" with real domain
+        Run certbot before first nginx start
+  Zero code changes needed. Only domain name substitution.
