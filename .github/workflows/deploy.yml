@@ -5,50 +5,64 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  NODE_VERSION: 20
+
 jobs:
   test:
+    name: Test
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:15-alpine
         env:
-          POSTGRES_USER: undercity
-          POSTGRES_PASSWORD: undercity
+          POSTGRES_PASSWORD: testpass
           POSTGRES_DB: undercity_test
-        ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
       redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
+        image: redis:alpine
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 6379:6379
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
 
-      - name: Backend CI
-        working-directory: backend
-        run: |
-          npm ci
-          npm run lint
-          npm run typecheck
-          npm test
+      - name: Install dependencies
+        run: npm --prefix backend ci
 
-      - name: Frontend CI
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-          npm test
+      - name: Lint
+        run: npm --prefix backend run lint
+
+      - name: Type check
+        run: npm --prefix backend run typecheck
+
+      - name: Run unit tests
+        run: npm --prefix backend run test
+
+      - name: Run integration tests
+        run: npm --prefix backend run test:integration
+        env:
+          DATABASE_URL: postgres://postgres:testpass@localhost:5432/undercity_test
+          REDIS_HOST: localhost
 
   deploy:
+    name: Deploy
     needs: test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
@@ -56,17 +70,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            cd /opt/undercity
-            git pull origin main
-            docker compose -f docker-compose.prod.yml build
-            docker compose -f docker-compose.prod.yml up -d
-            docker compose -f docker-compose.prod.yml exec -T backend npx tsx src/scripts/migrate.ts
-            docker system prune -f
-            echo "Deploy complete"
+      - name: Build frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+
+      - name: Deploy to production
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          rsync -avz --delete -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            ./backend/dist/ \
+            ./backend/package.json \
+            ./backend/run.js \
+            ./docker-compose.prod.yml \
+            ./nginx.prod.conf \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/app/
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd /app && docker compose -f docker-compose.prod.yml up -d --build backend"

@@ -13,17 +13,17 @@ export interface Announcement {
 
 export const announcementsAPI = {
   getActive: (): Promise<{ announcements: Announcement[] }> =>
-    apiCall("/v1/announcements"),
+    apiCall("/announcements"),
 
   getAll: (): Promise<{ announcements: Announcement[] }> =>
-    apiCall("/v1/announcements/all"),
+    apiCall("/announcements/all"),
 
   create: (data: { title: string; body: string; priority?: string; active?: boolean }): Promise<{ announcement: Announcement }> =>
-    apiCall("/v1/announcements", { method: "POST", body: JSON.stringify(data) }),
+    apiCall("/announcements", { method: "POST", body: JSON.stringify(data) }),
 
   update: (id: number, data: Partial<Announcement>): Promise<{ announcement: Announcement }> =>
-    apiCall(`/v1/announcements/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    apiCall(`/announcements/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
 
   delete: (id: number): Promise<{ success: boolean }> =>
-    apiCall(`/v1/announcements/${id}`, { method: "DELETE" }),
+    apiCall(`/announcements/${id}`, { method: "DELETE" }),
 };

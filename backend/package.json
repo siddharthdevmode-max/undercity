@@ -21,6 +21,7 @@
     "seed:crimes": "ts-node src/scripts/seedCrimes.ts",
     "seed:specials": "ts-node src/scripts/seedSpecials.ts",
     "backup": "ts-node src/scripts/backupDatabase.ts",
+    "migrate": "node-pg-migrate up",
     "trust:recovery": "ts-node src/scripts/runTrustRecovery.ts",
     "clean:idempotency": "ts-node src/scripts/cleanIdempotencyKeys.ts",
     "reset:users": "ts-node src/scripts/resetUsersForLaunch.ts",

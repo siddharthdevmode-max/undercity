@@ -2,8 +2,11 @@
 // JOB SCHEDULER — UNDERCITY
 // ============================================================
 // Sets up recurring BullMQ repeat jobs on server startup.
-// Queues are accessed via getters — never imported directly
-// at module level. This prevents import-time side effects.
+// Queues are accessed via lazy getter functions — never
+// imported at module level to prevent import-time side effects.
+//
+// FIX: replaced require() with async dynamic import() for
+// consistency with the rest of the codebase (ESM-safe).
 // ============================================================
 
 import { Queue }  from "bullmq";
@@ -19,14 +22,29 @@ interface ScheduledJob {
   data?:    Record<string, unknown>;
 }
 
-// Jobs defined as functions so queues are accessed lazily
-function getScheduledJobs(): ScheduledJob[] {
+interface RepeatableJobInfo {
+  queue:    string;
+  name:     string;
+  pattern:  string;
+  nextRun?: number;
+}
+
+// ── Lazy queue accessors ───────────────────────────────────
+// Imported dynamically so this module is safe to import in
+// tests without triggering real Redis/BullMQ connections.
+// getScheduledJobs() is only called at runtime (after boot).
+
+async function getQueueModule() {
+  return import("./index");
+}
+
+async function buildScheduledJobs(): Promise<ScheduledJob[]> {
   const {
     getBackupQueue,
     getTrustRecoveryQueue,
     getEmailQueue,
     idempotencyCleanupQueue,
-  } = require("./index") as typeof import("./index");
+  } = await getQueueModule();
 
   return [
     {
@@ -61,6 +79,10 @@ function getScheduledJobs(): ScheduledJob[] {
   ];
 }
 
+// ── Upsert helper ──────────────────────────────────────────
+// Removes the existing repeatable job first so pattern changes
+// take effect immediately without stale schedules lingering.
+
 async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   const queue      = job.getQueue();
   const repeatOpts = { pattern: job.pattern, tz: job.tz };
@@ -68,7 +90,7 @@ async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   try {
     await queue.removeRepeatable(job.name, repeatOpts);
   } catch {
-    // Expected on first boot
+    // Expected on first boot — job doesn't exist yet
   }
 
   await queue.add(job.name, job.data ?? {}, {
@@ -79,6 +101,8 @@ async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   });
 }
 
+// ── Public API ────────────────────────────────────────────
+
 export async function setupScheduledJobs(): Promise<void> {
   if (config.isTest) {
     logger.info("[Scheduler] Skipping in test mode");
@@ -87,7 +111,7 @@ export async function setupScheduledJobs(): Promise<void> {
 
   logger.info("[Scheduler] Setting up scheduled jobs...");
 
-  const jobs    = getScheduledJobs();
+  const jobs    = await buildScheduledJobs();
   const results = await Promise.allSettled(
     jobs.map((job) => upsertScheduledJob(job))
   );
@@ -105,7 +129,8 @@ export async function setupScheduledJobs(): Promise<void> {
         : String(result.reason);
       failed.push(`${job.name}: ${reason}`);
       logger.error("[Scheduler] Failed to schedule job", {
-        job: job.name, error: reason,
+        job:   job.name,
+        error: reason,
       });
     }
   });
@@ -114,13 +139,14 @@ export async function setupScheduledJobs(): Promise<void> {
     logger.info("[Scheduler] Jobs configured", { jobs: succeeded });
   }
   if (failed.length > 0) {
-    logger.warn("[Scheduler] Some jobs failed", { failed });
+    logger.warn("[Scheduler] Some jobs failed to schedule", { failed });
   }
 }
 
 export async function teardownScheduledJobs(): Promise<void> {
   logger.info("[Scheduler] Removing all scheduled jobs...");
-  const jobs    = getScheduledJobs();
+
+  const jobs    = await buildScheduledJobs();
   const results = await Promise.allSettled(
     jobs.map((job) =>
       job.getQueue().removeRepeatable(job.name, {
@@ -129,24 +155,19 @@ export async function teardownScheduledJobs(): Promise<void> {
       })
     )
   );
+
   const failed = results.filter((r) => r.status === "rejected");
   if (failed.length > 0) {
     logger.warn("[Scheduler] Some jobs could not be removed", {
       count: failed.length,
     });
   }
-  logger.info("[Scheduler] Done");
-}
 
-interface RepeatableJobInfo {
-  queue:    string;
-  name:     string;
-  pattern:  string;
-  nextRun?: number;
+  logger.info("[Scheduler] Teardown complete");
 }
 
 export async function listScheduledJobs(): Promise<RepeatableJobInfo[]> {
-  const jobs    = getScheduledJobs();
+  const jobs    = await buildScheduledJobs();
   const results = await Promise.allSettled(
     jobs.map(async (job) => {
       const queue       = job.getQueue();

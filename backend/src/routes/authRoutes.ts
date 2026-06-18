@@ -187,7 +187,7 @@ router.post(
     ).catch(() => {});
 
     if (email) {
-      void getEmailQueue().add({ type: "welcome", to: email, username: usernameUsed }).catch(() => {});
+      void getEmailQueue().add("email", { type: "welcome", to: email, username: usernameUsed }).catch(() => {});
     }
 
     log.info("New user registered", { username: usernameUsed, uid: uid.substring(0, 8) });
@@ -337,7 +337,7 @@ router.delete(
     ).catch(() => {});
 
     if (email && user.username) {
-      void getEmailQueue().add({
+      void getEmailQueue().add("email", {
         type:     "ban_notice",
         to:       email,
         username: user.username,

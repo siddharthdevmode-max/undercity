@@ -12,8 +12,9 @@ beforeEach(() => {
 
 describe("setupApiDocs — enabled", () => {
   it("registers /api/docs route and returns OpenAPI spec", async () => {
+    // FIX: mock key must match actual config field name: apiDocsEnabled
     vi.doMock("../config", () => ({
-      config: { features: { enableApiDocs: true } },
+      config: { features: { apiDocsEnabled: true } },
     }));
 
     const { setupApiDocs } = await import("../utils/apiDocs");
@@ -44,8 +45,9 @@ describe("setupApiDocs — enabled", () => {
 
 describe("setupApiDocs — disabled", () => {
   it("does not register any route when disabled", async () => {
+    // FIX: mock key must match actual config field name: apiDocsEnabled
     vi.doMock("../config", () => ({
-      config: { features: { enableApiDocs: false } },
+      config: { features: { apiDocsEnabled: false } },
     }));
 
     const { setupApiDocs } = await import("../utils/apiDocs");

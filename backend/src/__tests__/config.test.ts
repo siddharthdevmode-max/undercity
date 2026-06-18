@@ -41,22 +41,26 @@ function setDevBase() {
   delete process.env["ALLOWED_ORIGINS"];
   delete process.env["FINGERPRINT_SALT"];
   delete process.env["TURNSTILE_SECRET_KEY"];
+  delete process.env["APP_URL"];
+  delete process.env["FEATURE_PAYMENTS"];
 }
 
 function setProdBase() {
-  process.env["NODE_ENV"]                      = "production";
-  process.env["DATABASE_URL"]                  = "postgres://localhost:5432/undercity_prod";
-  process.env["ALLOWED_ORIGINS"]               = "https://undercity.online";
-  process.env["FINGERPRINT_SALT"]              = "a-real-32-char-salt-value-here!!";
-  process.env["TURNSTILE_SECRET_KEY"]          = "real-turnstile-key";
-  process.env["LEMONSQUEEZY_WEBHOOK_SECRET"]   = "whsec_test_secret";
-  process.env["LEMONSQUEEZY_API_KEY"]          = "api_key_test";
-  process.env["LEMONSQUEEZY_STORE_ID"]         = "store_12345";
+  process.env["NODE_ENV"]                    = "production";
+  process.env["DATABASE_URL"]                = "postgres://localhost:5432/undercity_prod";
+  process.env["ALLOWED_ORIGINS"]             = "https://undercity.online";
+  process.env["FINGERPRINT_SALT"]            = "a-real-32-char-salt-value-here!!";
+  process.env["TURNSTILE_SECRET_KEY"]        = "real-turnstile-key";
+  process.env["LEMONSQUEEZY_WEBHOOK_SECRET"] = "whsec_test_secret";
+  process.env["LEMONSQUEEZY_API_KEY"]        = "api_key_test";
+  process.env["LEMONSQUEEZY_STORE_ID"]       = "store_12345";
+  // APP_URL is required in production
+  process.env["APP_URL"]                     = "https://undercity.online";
+  // Payments must be explicitly opted in — default is false in all envs
+  delete process.env["FEATURE_PAYMENTS"];
 }
 
 // ── Helper: load config in a fresh module scope ───────────
-// vi.resetModules() clears the module registry before each import.
-// This is the Vitest v2+ replacement for vi.isolateModules().
 
 async function loadConfig() {
   vi.resetModules();
@@ -72,9 +76,6 @@ async function expectConfigToThrow(pattern: RegExp) {
 // ── test environment values ───────────────────────────────
 
 describe("config — test environment values", () => {
-  // These tests use NODE_ENV=test set by vitest automatically.
-  // No beforeEach/afterEach needed — we are not mutating env here.
-
   it("nodeEnv is test", async () => {
     const cfg = await loadConfig();
     expect(cfg.nodeEnv).toBe("test");
@@ -105,14 +106,14 @@ describe("config — test environment values", () => {
     expect(cfg.redis.tls).toBe(false);
   });
 
-  it("features.paymentsEnabled is false in non-production", async () => {
+  it("features.paymentsEnabled is false when FEATURE_PAYMENTS not set", async () => {
     const cfg = await loadConfig();
     expect(cfg.features.paymentsEnabled).toBe(false);
   });
 
-  it("features.enableApiDocs is true in non-production", async () => {
+  it("features.apiDocsEnabled is true in non-production", async () => {
     const cfg = await loadConfig();
-    expect(cfg.features.enableApiDocs).toBe(true);
+    expect(cfg.features.apiDocsEnabled).toBe(true);
   });
 
   it("game.tickIntervalMs defaults to 60000", async () => {
@@ -231,7 +232,7 @@ describe("config — optionalBool() branches", () => {
   beforeEach(saveEnv);
   afterEach(restoreEnv);
 
-  it("throws when FEATURE_MAINTENANCE has invalid bool value", async () => {
+  it("accepts 'true' string", async () => {
     setDevBase();
     process.env["FEATURE_MAINTENANCE"] = "true";
     const cfg = await loadConfig();
@@ -445,9 +446,6 @@ describe("config — production full valid config loads cleanly", () => {
   });
 
   it("production config has redis.tls=false by default (explicit opt-in required)", async () => {
-    // redis.tls now defaults to FALSE in all environments.
-    // Hetzner private network does not need TLS.
-    // To enable TLS: set REDIS_TLS=true in your .env
     setProdBase();
     delete process.env["REDIS_TLS"];
     const cfg = await loadConfig();
@@ -467,10 +465,10 @@ describe("config — production full valid config loads cleanly", () => {
     expect(cfg.logLevel).toBe("info");
   });
 
-  it("production config enableApiDocs is false", async () => {
+  it("production config apiDocsEnabled is false", async () => {
     setProdBase();
     const cfg = await loadConfig();
-    expect(cfg.features.enableApiDocs).toBe(false);
+    expect(cfg.features.apiDocsEnabled).toBe(false);
   });
 
   it("production sentry tracesSampleRate defaults to 0.1", async () => {
@@ -479,8 +477,18 @@ describe("config — production full valid config loads cleanly", () => {
     expect(cfg.sentry.tracesSampleRate).toBe(0.1);
   });
 
-  it("production paymentsEnabled is true by default", async () => {
+  // FIX: paymentsEnabled defaults to FALSE in all environments.
+  // Must be explicitly enabled via FEATURE_PAYMENTS=true.
+  // This is intentional — no accidental payment activation.
+  it("production paymentsEnabled is false by default (explicit opt-in required)", async () => {
     setProdBase();
+    const cfg = await loadConfig();
+    expect(cfg.features.paymentsEnabled).toBe(false);
+  });
+
+  it("production paymentsEnabled is true when FEATURE_PAYMENTS=true", async () => {
+    setProdBase();
+    process.env["FEATURE_PAYMENTS"] = "true";
     const cfg = await loadConfig();
     expect(cfg.features.paymentsEnabled).toBe(true);
   });

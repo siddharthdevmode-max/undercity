@@ -291,7 +291,7 @@ router.delete(
     // Send deletion confirmation (best-effort, to original email)
     const originalEmail = email ?? user.email;
     if (originalEmail && !originalEmail.includes("@deleted.invalid")) {
-      void getEmailQueue().add({
+      void getEmailQueue().add("email", {
         type:     "ban_notice",
         to:       originalEmail,
         username: user.username,

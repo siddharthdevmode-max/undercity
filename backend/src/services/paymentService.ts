@@ -446,7 +446,7 @@ async function _sendTierEmail(
     const user = userR.rows[0];
     if (!user?.email) return;
 
-    await getEmailQueue().add({
+    await getEmailQueue().add("email", {
       type:        "purchase_confirm",
       to:          user.email,
       username:    user.username,

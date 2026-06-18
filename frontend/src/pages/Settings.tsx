@@ -10,11 +10,11 @@ import { apiCall } from '../services/api';
 // ============================================================
 // SETTINGS PAGE — UNDERCITY
 // FIX: GDPR endpoint paths corrected to include /v1/
-//   /gdpr/my-data      → /v1/gdpr/my-data
-//   /gdpr/delete-account → /v1/gdpr/delete-account
+//   /gdpr/my-data      → /gdpr/my-data
+//   /gdpr/delete-account → /gdpr/delete-account
 // apiCall prepends API_BASE_URL (/api), so full paths become:
-//   /api/v1/gdpr/my-data
-//   /api/v1/gdpr/delete-account
+//   /api/gdpr/my-data
+//   /api/gdpr/delete-account
 // These match the backend routes defined in gdprRoutes.ts
 // ============================================================
 
@@ -42,8 +42,8 @@ export default function Settings() {
   const handleExportData = async () => {
     setExportingData(true);
     try {
-      // FIX: /v1/gdpr/export — was /v1/gdpr/export (already correct here)
-      const blob = await apiCall<Blob>('/v1/gdpr/export', {
+      // FIX: /gdpr/export — was /gdpr/export (already correct here)
+      const blob = await apiCall<Blob>('/gdpr/export', {
         headers: { Accept: 'application/json' },
       });
       const url     = URL.createObjectURL(
@@ -66,7 +66,7 @@ export default function Settings() {
   const handleViewData = async () => {
     try {
       // FIX: was '/gdpr/my-data' → missing /v1/ prefix → 404
-      const data = await apiCall('/v1/gdpr/my-data');
+      const data = await apiCall('/gdpr/my-data');
       const url  = URL.createObjectURL(
         new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
       );
@@ -86,7 +86,7 @@ export default function Settings() {
     setDeleting(true);
     try {
       // FIX: was '/gdpr/delete-account' → missing /v1/ prefix → 404
-      await apiCall('/v1/gdpr/delete-account', {
+      await apiCall('/gdpr/delete-account', {
         method: 'DELETE',
         body:   JSON.stringify({ confirmPhrase: 'DELETE MY ACCOUNT' }),
       });

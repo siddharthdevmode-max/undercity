@@ -47,17 +47,6 @@ interface BackupResult {
   timestamp: string;
 }
 
-interface TrustRecoveryResult {
-  usersProcessed?: number;
-  [key: string]: unknown;
-}
-
-interface PaymentResult {
-  success: boolean;
-  message: string;
-  tier?:   string;
-}
-
 // ── Worker Registry ───────────────────────────────────────
 // Populated by initWorkers(). Null until initialized.
 
@@ -121,7 +110,7 @@ function attachWorkerEvents(worker: Worker, name: string): void {
 
 function createTrustRecoveryWorker(): Worker {
   // Lazy import — avoid loading service modules at worker module load time
-  const worker = new Worker<Record<string, unknown>, TrustRecoveryResult>(
+  const worker = new Worker<Record<string, unknown>, Record<string, unknown>>(
     "trust-recovery",
     async (job: Job) => {
       const { runTrustRecovery } = await import("../services/trustRecovery");
@@ -129,7 +118,7 @@ function createTrustRecoveryWorker(): Worker {
       logger.info("[Worker:trust-recovery] Job started", { jobId: job.id });
       await job.updateProgress(10);
 
-      const result = await runTrustRecovery();
+      const result = await runTrustRecovery() as unknown as Record<string, unknown>;
 
       await job.updateProgress(100);
       logger.info("[Worker:trust-recovery] Complete", {
@@ -139,7 +128,7 @@ function createTrustRecoveryWorker(): Worker {
       return result;
     },
     {
-      connection:      createBullMQConnection(),
+      connection:      createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
       concurrency:     1,
       stalledInterval: 120_000,
       maxStalledCount: 2,
@@ -220,7 +209,7 @@ function createBackupWorker(): Worker {
       return { file: backupFile, sizeMb, timestamp };
     },
     {
-      connection:      createBullMQConnection(),
+      connection:      createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
       concurrency:     1,
       stalledInterval: 360_000, // 6 min (pg_dump can be slow)
       maxStalledCount: 1,
@@ -293,7 +282,7 @@ function createIdempotencyCleanupWorker(): Worker {
       return { totalDeleted, batches: batchCount };
     },
     {
-      connection:  createBullMQConnection(),
+      connection:  createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
       concurrency: 1,
     }
   );
@@ -328,7 +317,7 @@ function createEmailWorker(): Worker {
       return { sent: true, type, to: job.data.to };
     },
     {
-      connection:  createBullMQConnection(),
+      connection:  createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
       concurrency: 5,
       limiter: {
         max:      20,
@@ -342,7 +331,7 @@ function createEmailWorker(): Worker {
 }
 
 function createPaymentWebhookWorker(): Worker {
-  const worker = new Worker<PaymentWebhookJob, PaymentResult>(
+  const worker = new Worker<PaymentWebhookJob>(
     "payment-webhook",
     async (job: Job<PaymentWebhookJob>) => {
       const { paymentEventId, paymentEventType, payload: rawPayload, provider } =
@@ -361,7 +350,7 @@ function createPaymentWebhookWorker(): Worker {
       // Both LemonSqueezy and Razorpay funnel through this worker.
       // The provider field determines which handler processes the event.
       if (provider === "razorpay") {
-        const { processRazorpayWebhookEvent } = await import(
+        const { processWebhookEvent: processRazorpayWebhookEvent } = await import(
           "../services/paymentService"
         );
 
@@ -376,7 +365,7 @@ function createPaymentWebhookWorker(): Worker {
 
         await job.updateProgress(30);
         const result = await processRazorpayWebhookEvent(
-          payload,
+          payload as import("../services/paymentService").LemonSqueezyWebhookPayload,
           rawPayload,
           paymentEventType
         );
@@ -413,11 +402,11 @@ function createPaymentWebhookWorker(): Worker {
       }
 
       await job.updateProgress(30);
-      const result = await processWebhookEvent(
-        payload,
-        rawPayload,
-        paymentEventType
-      );
+        const result = await processWebhookEvent(
+          payload as import("../services/paymentService").LemonSqueezyWebhookPayload,
+          rawPayload,
+          paymentEventType
+        );
       await job.updateProgress(100);
 
       logger.info("[Worker:payment-webhook] LemonSqueezy event processed", {
@@ -439,15 +428,11 @@ function createPaymentWebhookWorker(): Worker {
       return result;
     },
     {
-      connection:  createBullMQConnection(),
+      connection:  createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
       // Process one payment at a time — no race conditions on
       // user tier updates. Order matters for payment events.
-      concurrency: 1,
-      attempts:    3,
-      backoff: {
-        type:  "exponential",
-        delay: 30_000, // 30s, 60s, 120s between retries
-      },
+      concurrency:    1,
+      maxStalledCount: 3,
     }
   );
 

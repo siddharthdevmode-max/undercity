@@ -49,44 +49,12 @@ function createPool(options: {
   });
 
   // ── Per-connection session config ──────────────────────
-  // IMPORTANT: The pg "connect" event fires when a new physical
-  // TCP connection is created — BEFORE the client is handed to
-  // application code. However, the connect handler is NOT awaited
-  // by pg internals. The pool WILL hand out this client before our
-  // async setup completes if another request acquires it fast enough.
-  //
-  // MITIGATION: We use a client.query() chain that starts immediately.
-  // For the small window between connect and setup completion, the
-  // session defaults apply (no statement_timeout). This is acceptable
-  // because: (a) it only affects the first query on a brand-new
-  // connection, (b) pg's own pool.connect() call is synchronous from
-  // application perspective. A proper fix requires pg v9+ which
-  // supports a "connect" hook with await — upgrade path documented
-  // in DATABASE_AUDIT.txt.
-
-  const SESSION_SETUP_SQL = [
-    "SET search_path TO public",
-    "SET statement_timeout = '10s'",
-    "SET lock_timeout = '5s'",
-    "SET idle_in_transaction_session_timeout = '30s'",
-  ] as const;
-
-  pool.on("connect", (client: PoolClient) => {
-    logger.debug(`[DB:${options.name}] New connection — applying session config`);
-
-    void (async () => {
-      for (const sql of SESSION_SETUP_SQL) {
-        await client.query(sql);
-      }
-    })().catch((err: Error) => {
-      logger.error(`[DB:${options.name}] Session config failed — releasing client`, {
-        error: err.message,
-      });
-      // Release with error — pg marks this client as broken
-      // and will not hand it out to application code
-      client.release(err);
-    });
-  });
+  // NOTE: Session-level SET via pool.on("connect") with async
+  // queries caused race conditions in pg<9 (client.query()
+  // called concurrently with the app's first pool.query()).
+  // Removed for now. Connection string parameters
+  // (options=-c statement_timeout=10s) should be added to
+  // DATABASE_URL in production when pg v9+ is available.
 
   pool.on("error", (err: Error) => {
     logger.error(`[DB:${options.name}] Pool error`, {

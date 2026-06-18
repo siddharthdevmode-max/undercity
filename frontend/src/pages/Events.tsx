@@ -27,7 +27,7 @@ export default function Events() {
     try {
       const now = new Date();
       const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const data = await apiCall<{ events: CalendarEvent[] }>(`/v1/calendar/events?month=${month}`);
+      const data = await apiCall<{ events: CalendarEvent[] }>(`/calendar/events?month=${month}`);
       setEvents(data.events);
     } catch {
       toast.error("Failed to load events");
@@ -45,7 +45,7 @@ export default function Events() {
     if (!title.trim() || !eventDate) return;
     setCreating(true);
     try {
-      await apiCall<{ event: CalendarEvent }>("/v1/calendar/events", {
+      await apiCall<{ event: CalendarEvent }>("/calendar/events", {
         method: "POST",
         body: JSON.stringify({ title: title.trim(), description: description.trim(), eventDate }),
       });
@@ -64,7 +64,7 @@ export default function Events() {
 
   const handleDelete = async (id: number) => {
     try {
-      await apiCall<void>(`/v1/calendar/events/${id}`, { method: "DELETE" });
+      await apiCall<void>(`/calendar/events/${id}`, { method: "DELETE" });
       setEvents((prev) => prev.filter((e) => e.id !== id));
       toast.success("Event deleted");
     } catch {

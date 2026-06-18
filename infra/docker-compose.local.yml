@@ -1,0 +1,91 @@
+# ============================================================
+# LOCAL DEVELOPMENT SERVICES — UNDERCITY
+# ============================================================
+# Start:   docker compose -f infra/docker-compose.local.yml up -d
+# Stop:    docker compose -f infra/docker-compose.local.yml down
+# Reset:   docker compose -f infra/docker-compose.local.yml down -v
+#
+# NOTE:
+#   Redis is intentionally exposed on host port 16379 instead of
+#   6379 because many Windows/WSL setups already have a native
+#   Redis 3.x service on localhost:6379. BullMQ requires Redis 5+.
+#
+# Service URLs after start:
+#   PostgreSQL:    localhost:5432
+#   Redis:         localhost:16379
+#   pgAdmin:       http://localhost:8080  (admin@local.dev / admin123)
+#   Redis GUI:     http://localhost:8081
+#   Mailhog SMTP:  localhost:1025
+#   Mailhog UI:    http://localhost:8025
+# ============================================================
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: undercity_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: securepassword123
+      POSTGRES_DB: undercity
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d undercity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: undercity_redis
+    ports:
+      - "16379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: undercity_pgadmin
+    ports:
+      - "8080:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@local.dev
+      PGADMIN_DEFAULT_PASSWORD: admin123
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: undercity_redis_gui
+    ports:
+      - "8081:8081"
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: undercity_mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

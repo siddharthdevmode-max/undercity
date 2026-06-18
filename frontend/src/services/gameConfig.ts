@@ -11,13 +11,13 @@ export interface GameConfigEntry {
 
 export const gameConfigAPI = {
   getPublic: (): Promise<{ config: Record<string, unknown> }> =>
-    apiCall("/v1/game-config"),
+    apiCall("/game-config"),
 
   getAll: (): Promise<{ config: GameConfigEntry[] }> =>
-    apiCall("/v1/game-config/all"),
+    apiCall("/game-config/all"),
 
   update: (key: string, value: unknown): Promise<{ config: GameConfigEntry }> =>
-    apiCall(`/v1/game-config/${encodeURIComponent(key)}`, {
+    apiCall(`/game-config/${encodeURIComponent(key)}`, {
       method: "PATCH",
       body: JSON.stringify({ value }),
     }),

@@ -224,15 +224,25 @@ function initFirebase(): admin.app.App | null {
     return existing;
   }
 
-  const serviceAccount = loadServiceAccount();
+  try {
+    const serviceAccount = loadServiceAccount();
 
-  const app = admin.initializeApp(
-    { credential: admin.credential.cert(serviceAccount) },
-    APP_NAME
-  );
+    const app = admin.initializeApp(
+      { credential: admin.credential.cert(serviceAccount) },
+      APP_NAME
+    );
 
-  logger.info("[Firebase] Admin SDK initialized", { app: APP_NAME });
-  return app;
+    logger.info("[Firebase] Admin SDK initialized", { app: APP_NAME });
+    return app;
+  } catch (err) {
+    if (config.isDevelopment) {
+      logger.warn("[Firebase] Skipping init in dev mode — Firebase Auth unavailable", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    }
+    throw err;
+  }
 }
 
 // ── Exports ───────────────────────────────────────────────

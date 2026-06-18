@@ -19,28 +19,28 @@ export interface InboxResponse {
 }
 
 export async function getInbox(page: number = 1): Promise<InboxResponse> {
-  return apiCall<InboxResponse>(`/v1/messages/inbox?page=${page}`);
+  return apiCall<InboxResponse>(`/messages/inbox?page=${page}`);
 }
 
 export async function getSentMessages(page: number = 1): Promise<{ messages: Message[]; total: number }> {
-  return apiCall<{ messages: Message[]; total: number }>(`/v1/messages/sent?page=${page}`);
+  return apiCall<{ messages: Message[]; total: number }>(`/messages/sent?page=${page}`);
 }
 
 export async function getMessage(id: number): Promise<{ message: Message }> {
-  return apiCall<{ message: Message }>(`/v1/messages/${id}`);
+  return apiCall<{ message: Message }>(`/messages/${id}`);
 }
 
 export async function getUnreadCount(): Promise<{ unread: number }> {
-  return apiCall<{ unread: number }>("/v1/messages/unread-count");
+  return apiCall<{ unread: number }>("/messages/unread-count");
 }
 
 export async function sendMessage(recipient: string, subject: string, body: string): Promise<{ message: Message }> {
-  return apiCall<{ message: Message }>("/v1/messages/send", {
+  return apiCall<{ message: Message }>("/messages/send", {
     method: "POST",
     body: JSON.stringify({ recipient, subject, body }),
   });
 }
 
 export async function deleteMessage(id: number): Promise<void> {
-  await apiCall<void>(`/v1/messages/${id}`, { method: "DELETE" });
+  await apiCall<void>(`/messages/${id}`, { method: "DELETE" });
 }

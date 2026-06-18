@@ -294,7 +294,7 @@ router.post(
 
       const email = (userR.rows[0] as { email?: string } | undefined)?.email;
       if (email) {
-        void getEmailQueue().add({
+        void getEmailQueue().add("email", {
           type:     "support_reply",
           to:       email,
           username: ticket.username,

@@ -3,7 +3,7 @@ import { config } from "../config";
 import { logger } from "./logger";
 
 export function setupApiDocs(app: Express): void {
-  if (!config.features.enableApiDocs) {
+  if (!config.features.apiDocsEnabled) {
     logger.debug("API docs disabled");
     return;
   }

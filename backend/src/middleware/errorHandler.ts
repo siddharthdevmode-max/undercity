@@ -68,9 +68,7 @@ function mapDatabaseError(err: pg.DatabaseError): AppError {
 
     case "40001": // serialization_failure (concurrent transaction conflict)
     case "40P01": // deadlock_detected
-      return new DatabaseInternalError(
-        "Transaction conflict — please retry your request."
-      );
+      return new DatabaseInternalError();
 
     default:
       return new DatabaseInternalError();

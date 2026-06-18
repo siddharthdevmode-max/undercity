@@ -1,76 +1,80 @@
 // ============================================================
 // SENTRY CONFIG — UNDERCITY
-// initSentry() must be called after validateEnv() + config
-// import. Uses config.sentry values instead of process.env.
+// ============================================================
+// Initializes Sentry error tracking when DSN is provided.
+// In development (no DSN), exports safe no-ops so the rest
+// of the codebase doesn't need conditional imports.
 // ============================================================
 
-import * as Sentry from "@sentry/node";
 import { config } from "./index";
+import { logger } from "../utils/logger";
 
-let _initialized = false;
+type SeverityLevel = "fatal" | "error" | "warning" | "log" | "info" | "debug";
 
-// ─── Init ─────────────────────────────────────────────────
+let _sentry: typeof import("@sentry/node") | null = null;
 
 export function initSentry(): void {
-  if (_initialized) return;
-  _initialized = true;
-
-  const dsn         = config.sentry.dsn;
-  const release     = config.sentry.release ?? "undercity-backend@dev";
-  const environment = config.nodeEnv || "development";
-  const isProd      = config.isProduction;
-
-  const tracesSampleRate = isProd
-    ? config.sentry.tracesSampleRate ?? 0.1
-    : 1.0;
-
-  if (!dsn) {
-    // Optional in dev — production warning is in envValidator
+  if (!config.sentry.dsn) {
+    logger.info("[Sentry] No DSN configured — error tracking disabled");
     return;
   }
 
-  Sentry.init({
-    dsn,
-    release,
-    environment,
-    tracesSampleRate,
-    sendDefaultPii: false,
-
-    // BUG FIX: use partial message matching that actually works
-    // These are substrings of full error messages, not just error codes
-    ignoreErrors: [
-      "read ECONNRESET",
-      "connect ECONNREFUSED",
-      "connect ETIMEDOUT",
-      "socket hang up",
-      "ECONNRESET",
-      "ECONNREFUSED",
-      "ETIMEDOUT",
-      // Custom app error codes that are expected/handled
-      "ERR_1001",
-      "ERR_1002",
-      "ERR_9001",
-    ],
-
-    // Filter out health check noise
-    beforeSend(event) {
-      const url = event.request?.url ?? "";
-      if (url.includes("/api/health")) return null;
-      return event;
-    },
-  });
-}
-
-// ─── Flush helper (call during graceful shutdown) ─────────
-// BUG FIX: exported so gracefulShutdown can await it
-// Prevents events from being lost on process exit
-
-export async function flushSentry(timeoutMs = 2_000): Promise<void> {
   try {
-    await Sentry.flush(timeoutMs);
-  } catch {
-    // Never block shutdown on Sentry flush failure
+    // Dynamic import so @sentry/node is only loaded when needed
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const SentryNode = require("@sentry/node");
+
+    SentryNode.init({
+      dsn:              config.sentry.dsn,
+      release:          config.sentry.release,
+      environment:      config.nodeEnv,
+      tracesSampleRate: config.sentry.tracesSampleRate,
+    });
+
+    _sentry = SentryNode;
+    logger.info("[Sentry] Initialized", {
+      release:     config.sentry.release,
+      environment: config.nodeEnv,
+    });
+  } catch (err) {
+    logger.warn("[Sentry] Failed to initialize — continuing without it", {
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 }
 
-export { Sentry };
+export async function flushSentry(timeoutMs: number): Promise<void> {
+  if (!_sentry) return;
+  try {
+    await _sentry.close(timeoutMs);
+  } catch {
+    // non-fatal
+  }
+}
+
+/**
+ * Proxy object that delegates to real Sentry when available,
+ * otherwise provides safe no-ops.
+ */
+export const Sentry = {
+  captureException(err: unknown): void {
+    if (_sentry) {
+      _sentry.captureException(err);
+    }
+  },
+
+  // FIX: use SeverityLevel union instead of any
+  captureMessage(msg: string, level?: SeverityLevel): void {
+    if (_sentry) {
+      _sentry.captureMessage(msg, level);
+    }
+  },
+
+  setupExpressErrorHandler(app: import("express").Express): void {
+    if (_sentry?.setupExpressErrorHandler) {
+      _sentry.setupExpressErrorHandler(app);
+    }
+    // No-op when Sentry is not initialized — error handler
+    // in errorHandler.ts still catches everything.
+  },
+};

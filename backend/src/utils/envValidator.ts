@@ -203,8 +203,8 @@ export function validateEnv(): void {
     }
   }
 
-  // ── Firebase credential check ─────────────────────────
-  if (!isTest) {
+  // ── Firebase credential check (production only) ─────────
+  if (isProduction) {
     const hasEnvJson = !!process.env["FIREBASE_SERVICE_ACCOUNT_JSON"]?.trim();
     const hasFile    = existsSync("firebase-service-account.json");
 

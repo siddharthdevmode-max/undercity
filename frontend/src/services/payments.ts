@@ -23,8 +23,8 @@ export interface CheckoutResponse {
 
 export const paymentsAPI = {
   getTiers: (): Promise<TiersResponse> =>
-    apiCall("/v1/payments/tiers"),
+    apiCall("/payments/tiers"),
 
   getCheckoutUrl: (tier: "citizen" | "contributor"): Promise<CheckoutResponse> =>
-    apiCall(`/v1/payments/checkout?tier=${encodeURIComponent(tier)}`),
+    apiCall(`/payments/checkout?tier=${encodeURIComponent(tier)}`),
 };
