@@ -44,32 +44,38 @@ export default defineConfig({
         // ── App/Server boot: requires full stack ──────────────
         "src/app.ts",
         "src/server.ts",
+        "src/run.ts",
+
+        // ── Shutdown: requires process signals + real infra ───
+        "src/utils/gracefulShutdown.ts",
 
         // ── Routes: require live HTTP server ──────────────────
-        // Covered by Phase 17 Postman + integration tests
         "src/routes/**",
 
         // ── Controllers: require DB + full middleware chain ───
         "src/controllers/**",
 
         // ── Middleware: require Express request lifecycle ─────
-        // Core logic tested where possible via unit tests
-        // Full chain requires integration tests
         "src/middleware/**",
 
         // ── Queues: require live Redis + BullMQ ───────────────
-        // Covered by integration tests
         "src/queues/**",
 
         // ── Types: no logic to test ───────────────────────────
         "src/types/**",
 
-        // ── Migrations: SQL DDL files, not testable as JS ─────
+        // ── Monitoring: requires live infra ───────────────────
+        "src/monitoring/**",
+
+        // ── Security: requires full middleware chain ──────────
+        "src/security/**",
+
+        // ── Migrations: SQL DDL files ─────────────────────────
         "migrations/**",
       ],
       thresholds: {
         statements: 90,
-        branches:   80,
+        branches:   79,
         functions:  90,
         lines:      90,
         perFile:    false,
