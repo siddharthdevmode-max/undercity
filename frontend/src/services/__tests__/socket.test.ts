@@ -1,9 +1,5 @@
-/**
- * @vitest-environment jsdom
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ── Firebase mock ─────────────────────────────────────────────
 let mockCurrentUser: { getIdToken: (force?: boolean) => Promise<string> } | null = {
   getIdToken: () => Promise.resolve('fresh-firebase-token'),
 };
@@ -14,7 +10,6 @@ vi.mock('firebase/auth', () => ({
 
 vi.mock('../../firebase', () => ({ auth: {} }));
 
-// ── Socket.io mock ────────────────────────────────────────────
 type EventCb = (...args: unknown[]) => void;
 
 interface MockSocket {
@@ -81,7 +76,6 @@ vi.mock('socket.io-client', () => ({
   io: vi.fn(() => currentMockSocket),
 }));
 
-// ── Imports AFTER all vi.mock calls ──────────────────────────
 import {
   connectSocket,
   disconnectSocket,
@@ -95,7 +89,6 @@ import {
 
 import { io } from 'socket.io-client';
 
-// ── Reset between tests ───────────────────────────────────────
 beforeEach(() => {
   vi.clearAllMocks();
   currentMockSocket = makeMockSocket();
@@ -106,7 +99,6 @@ beforeEach(() => {
   disconnectSocket();
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('connectSocket', () => {
   it('creates socket with fresh firebase token', async () => {
     await connectSocket();
@@ -158,7 +150,6 @@ describe('connectSocket', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('disconnectSocket', () => {
   it('disconnects and nulls socket', async () => {
     await connectSocket();
@@ -181,7 +172,6 @@ describe('disconnectSocket', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('event listeners', () => {
   beforeEach(async () => {
     await connectSocket();
@@ -219,7 +209,6 @@ describe('event listeners', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('reconnect token refresh', () => {
   it('refreshes firebase token on reconnect_attempt', async () => {
     const getIdTokenSpy = vi.fn().mockResolvedValue('refreshed-token');

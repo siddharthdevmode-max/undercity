@@ -15,7 +15,6 @@ export function Skeleton({ width, height, className = "", variant = "rect" }: Sk
   return <div className={`skeleton skeleton-${variant} ${className}`} style={style} />;
 }
 
-// Preset: Crime Card Skeleton
 export function CrimeCardSkeleton() {
   return (
     <div className="crime-skeleton-card">
@@ -30,7 +29,6 @@ export function CrimeCardSkeleton() {
   );
 }
 
-// Preset: Crimes Grid Skeleton
 export function CrimesGridSkeleton({ count = 10 }: { count?: number }) {
   return (
     <div className="crimes-grid">

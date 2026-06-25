@@ -1,13 +1,3 @@
-// ============================================================
-// BAN CHECK MIDDLEWARE — UNDERCITY
-//
-// SHADOW BAN DESIGN:
-//   Shadow-banned users pass through ALL routes normally.
-//   The punishment is applied ONLY to crime outcomes (crimeService).
-//   Other routes (bank, market, profile) are unaffected.
-//   This is intentional — the user should not know they are banned.
-//   If wider punishment is needed, add it to those route handlers.
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import { pool }          from "../config/database";
@@ -44,7 +34,6 @@ export const checkBanStatus = async (
     const data = await getBanRecord(uid);
     if (!data) return next();
 
-    // ── Hard ban ──────────────────────────────────────────
     if (data.is_hard_banned) {
       logger.warn("Hard-banned user blocked", { uid: uid.slice(0, 8) });
       return next(
@@ -52,9 +41,7 @@ export const checkBanStatus = async (
       );
     }
 
-    // ── Soft ban ──────────────────────────────────────────
     if (data.ban_type === "soft") {
-      // BUG FIX: null ban_expires_at = indefinite soft ban — still enforce
       if (!data.ban_expires_at) {
         logger.warn("Indefinite soft ban enforced", { uid: uid.slice(0, 8) });
         return next(
@@ -72,14 +59,11 @@ export const checkBanStatus = async (
           new BannedError("soft", data.ban_reason ?? "Temporary ban", expiresAt)
         );
       }
-      // Soft ban expired — clear it async
       void clearExpiredSoftBan(uid);
     }
 
-    // ── Trust info (for shadow punishment in crime routes) ─
     const score = data.trust_score ?? 100;
 
-    // BUG FIX: use getTrustTier() not duplicated inline logic
     req.trustInfo = {
       isShadowBanned: !!data.is_shadow_banned,
       trustScore:     score,
@@ -93,7 +77,6 @@ export const checkBanStatus = async (
       uid:   uid.slice(0, 8),
       error: error instanceof Error ? error.message : String(error),
     });
-    // Fail open — don't block legitimate users on error
     next();
   }
 };
@@ -104,7 +87,6 @@ async function getBanRecord(uid: string): Promise<BanRecord | null> {
 
   let redisFailed = false;
 
-  // ── Hard ban cache (3s) ───────────────────────────────
   try {
     const cachedHard = await redis.get(hardKey);
     if (cachedHard !== null) {
@@ -114,7 +96,6 @@ async function getBanRecord(uid: string): Promise<BanRecord | null> {
     redisFailed = true;
   }
 
-  // ── Soft ban cache (30s) ──────────────────────────────
   if (!redisFailed) {
     try {
       const cachedSoft = await redis.get(softKey);
@@ -127,14 +108,12 @@ async function getBanRecord(uid: string): Promise<BanRecord | null> {
     }
   }
 
-  // BUG FIX: log when both caches miss due to Redis failure
   if (redisFailed) {
     logger.warn("Ban check: Redis unavailable — falling through to DB", {
       uid: uid.slice(0, 8),
     });
   }
 
-  // ── DB lookup ─────────────────────────────────────────
   const result = await pool.query<BanRecord>(
     `SELECT
        is_hard_banned, is_shadow_banned,
@@ -149,7 +128,6 @@ async function getBanRecord(uid: string): Promise<BanRecord | null> {
   if (result.rows.length === 0) return null;
   const record = result.rows[0]!;
 
-  // ── Cache ─────────────────────────────────────────────
   if (!redisFailed) {
     if (record.is_hard_banned) {
       try {

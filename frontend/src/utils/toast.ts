@@ -1,8 +1,3 @@
-// ============================================================
-// TOAST SINGLETON
-// Separated from Toast.tsx so context files can export
-// both the manager and components without fast-refresh warnings
-// ============================================================
 
 export type ToastType = "success" | "error" | "warning" | "info";
 
@@ -69,10 +64,6 @@ export const toast = {
   dismiss: (id: string) => manager.dismiss(id),
 };
 
-// Backward-compatible helper
-// showToast("success", "Saved!")
-// showToast("Saved!", "success")
-// showToast("Saved!")
 export function showToast(
   typeOrMessage: ToastType | string,
   messageOrType?: string | ToastType,

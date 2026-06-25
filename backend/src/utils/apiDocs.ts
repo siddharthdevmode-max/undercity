@@ -8,7 +8,6 @@ export function setupApiDocs(app: Express): void {
     return;
   }
 
-  // Serve a simple JSON spec — no swagger-ui-express needed
   app.get("/api/docs", (_req: Request, res: Response) => {
     res.json({
       openapi: "3.0.0",

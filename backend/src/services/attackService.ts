@@ -6,9 +6,6 @@ const NERVE_COST               = 5;
 const NEWBIE_PROTECTION_LEVEL  = 5;
 const MUG_PCT                  = 0.15;
 
-// BUG FIX: crypto.randomInt instead of Math.random()
-// Math.random() is a predictable PRNG — attackers can fingerprint
-// the RNG state and predict combat outcomes.
 function calcOutcome(
   attStr: number, attSpd: number, attDex: number,
   tgtStr: number, tgtSpd: number, tgtDef: number
@@ -16,8 +13,6 @@ function calcOutcome(
   const atkPower = attStr * 0.5 + attDex * 0.3 + attSpd * 0.2;
   const defPower = tgtStr * 0.3 + tgtSpd * 0.2 + tgtDef * 0.5;
 
-  // BUG FIX: randomInt(10, 31) = [10, 30] inclusive → same range as
-  // Math.floor(Math.random() * 20 + 10) but cryptographically secure
   const baseDmg = Math.max(5, randomInt(10, 31));
   const atkDmg  = Math.max(1, Math.floor(baseDmg * (atkPower / Math.max(1, defPower)) * 0.8));
   const defDmg  = Math.max(1, Math.floor(baseDmg * (defPower / Math.max(1, atkPower)) * 0.6));
@@ -146,8 +141,6 @@ export async function attack(
     );
 
     if (tgtNewLife <= 0) {
-      // BUG FIX: crypto.randomInt(300, 901) = [300, 900] seconds inclusive
-      // replaces Math.random() * 600 + 300
       const hospitalSeconds = randomInt(300, 901);
       await client.query(
         `UPDATE users
@@ -159,8 +152,6 @@ export async function attack(
       result = "hospitalized";
     }
 
-    // BUG FIX: removed "await void" — void returns undefined,
-    // awaiting undefined is a no-op. The INSERT was not being awaited.
     await client.query(
       `INSERT INTO pvp_attacks
          (attacker_id, target_id, result, attacker_hp,

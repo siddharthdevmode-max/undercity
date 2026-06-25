@@ -1,8 +1,3 @@
-// ============================================================
-// USER STATE EVENT BUS
-// Tiny pub/sub for syncing user stats across components
-// Avoids prop drilling and full state management library
-// ============================================================
 
 type UserStatsUpdate = {
   money?: number;

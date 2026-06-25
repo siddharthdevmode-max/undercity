@@ -1,11 +1,7 @@
-// ============================================================
-// TOAST — UNIT TESTS
-// ============================================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toastManager, toast, showToast, dismissToast } from '../../utils/toast';
 
-// Helper — clear all toasts between tests
 function clearToasts() {
   const toasts = (toastManager as unknown as { toasts: { id: string }[] }).toasts;
   [...toasts].forEach(t => toastManager.dismiss(t.id));

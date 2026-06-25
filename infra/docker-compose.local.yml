@@ -1,24 +1,3 @@
-# ============================================================
-# LOCAL DEVELOPMENT SERVICES — UNDERCITY
-# ============================================================
-# Start:   docker compose -f infra/docker-compose.local.yml up -d
-# Stop:    docker compose -f infra/docker-compose.local.yml down
-# Reset:   docker compose -f infra/docker-compose.local.yml down -v
-#
-# NOTE:
-#   Redis is intentionally exposed on host port 16379 instead of
-#   6379 because many Windows/WSL setups already have a native
-#   Redis 3.x service on localhost:6379. BullMQ requires Redis 5+.
-#
-# Service URLs after start:
-#   PostgreSQL:    localhost:5432
-#   Redis:         localhost:16379
-#   pgAdmin:       http://localhost:8080  (admin@local.dev / admin123)
-#   Redis GUI:     http://localhost:8081
-#   Mailhog SMTP:  localhost:1025
-#   Mailhog UI:    http://localhost:8025
-# ============================================================
-
 services:
   db:
     image: postgres:15-alpine
@@ -84,6 +63,71 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+    restart: unless-stopped
+
+  bullboard:
+    build:
+      context: ./bullboard
+      dockerfile: Dockerfile
+    container_name: undercity_bullboard
+    ports:
+      - "8083:8082"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD:
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: undercity_backend
+    ports:
+      - "5000:5000"
+    env_file:
+      - ../backend/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:securepassword123@db:5432/undercity
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ALLOWED_ORIGINS: http://localhost:5173,http://frontend:5173
+      NODE_ENV: development
+    volumes:
+      - ../backend/src:/app/src
+      - ../backend/scripts:/app/scripts
+      - ../backend/migrations:/app/migrations
+      - ../backend/package.json:/app/package.json
+      - ../backend/package-lock.json:/app/package-lock.json
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: undercity_frontend
+    ports:
+      - "5173:5173"
+    env_file:
+      - ../frontend/.env.local
+    environment:
+      VITE_API_URL: http://localhost:5000/api/v1
+    volumes:
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+      - ../frontend/index.html:/app/index.html
+      - ../frontend/package.json:/app/package.json
+    depends_on:
+      backend:
+        condition: service_started
     restart: unless-stopped
 
 volumes:

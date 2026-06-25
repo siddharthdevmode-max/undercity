@@ -7,9 +7,6 @@ import { shortCache }    from "../middleware/cacheHeaders";
 import { getTickInfo }   from "../services/gameTick";
 import { logger }        from "../utils/logger";
 
-// ============================================================
-// STATS ROUTES — /api/stats
-// ============================================================
 
 const router = Router();
 
@@ -36,16 +33,12 @@ type LiveStats = {
   _source?:    "cache" | "db" | "fallback";
 };
 
-// ============================================================
-// GET /api/stats/live
-// ============================================================
 router.get(
   "/live",
   statsLimiter,
   shortCache,
   asyncHandler(async (_req, res): Promise<void> => {
 
-    // ── 1. Try Redis cache ─────────────────────────────────
     try {
       const cached = await redis.get(LIVE_CACHE_KEY);
       if (cached) {
@@ -59,7 +52,6 @@ router.get(
       });
     }
 
-    // ── 2. Query DB ────────────────────────────────────────
     let stats: LiveStats;
 
     try {
@@ -102,20 +94,15 @@ router.get(
       return;
     }
 
-    // ── 3. Write to Redis cache ────────────────────────────
     try {
       await redis.set(LIVE_CACHE_KEY, JSON.stringify(stats), "EX", LIVE_CACHE_TTL);
     } catch {
-      // Non-fatal
     }
 
     res.json(stats);
   })
 );
 
-// ============================================================
-// GET /api/stats/tick
-// ============================================================
 router.get(
   "/tick",
   statsLimiter,

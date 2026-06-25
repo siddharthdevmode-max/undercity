@@ -84,7 +84,6 @@ export default function AboutGamesSection() {
 
         <div className="ag-grid">
 
-          {/* ── LEFT ── */}
           <div className="ag-col">
 
             <div className="ag-card">
@@ -151,7 +150,6 @@ export default function AboutGamesSection() {
 
           </div>
 
-          {/* ── RIGHT ── */}
           <div className="ag-col">
 
             <div className="ag-card">

@@ -16,36 +16,15 @@ import { invalidateBanCache }  from "../middleware/banCheck";
 import { invalidateRoleCache } from "../middleware/requireAdmin";
 import { NotFoundError } from "../utils/errors";
 
-// ============================================================
-// GDPR / PRIVACY ROUTES — /api/gdpr
-//
-// GDPR Articles implemented:
-//   Art. 15 — Right of Access         → GET  /my-data
-//   Art. 17 — Right to Erasure        → DELETE /delete-account
-//   Art. 20 — Right to Portability    → GET  /export
-//
-// CCPA Sections implemented:
-//   §1798.100 — Right to Know         → GET  /my-data
-//   §1798.105 — Right to Delete       → DELETE /delete-account
-//   §1798.110 — Right to Know (cat.)  → GET  /export
-//
-// All routes: noCache header
-// All authenticated routes: gdprLimiter (3 req/24h) or authMeLimiter
-// ============================================================
 
 const router = Router();
 
-// Never cache any GDPR response
 router.use(noCache);
 
-// ── IP masking helper ──────────────────────────────────────
-// Mask last octet of IPv4 / last group of IPv6 in exports
 function maskIp(ip: string | null | undefined): string {
   if (!ip) return "hidden";
-  // IPv4
   const v4 = ip.match(/^(\d+\.\d+\.\d+)\.\d+$/);
   if (v4) return `${v4[1]}.xxx`;
-  // IPv6 — mask last 4 groups
   if (ip.includes(":")) {
     const parts = ip.split(":");
     return [...parts.slice(0, 4), "xxxx", "xxxx", "xxxx", "xxxx"].join(":");
@@ -53,10 +32,6 @@ function maskIp(ip: string | null | undefined): string {
   return "hidden";
 }
 
-// ============================================================
-// GET /api/gdpr/my-data — Art. 15 + CCPA §1798.100
-// Summary view — what data we hold
-// ============================================================
 router.get(
   "/my-data",
   authMeLimiter,
@@ -108,10 +83,6 @@ router.get(
   })
 );
 
-// ============================================================
-// GET /api/gdpr/export — Art. 20 + CCPA §1798.110
-// Full machine-readable export — rate limited to 3/day
-// ============================================================
 router.get(
   "/export",
   gdprLimiter,
@@ -173,7 +144,6 @@ router.get(
 
     if (userR.rows.length === 0) throw new NotFoundError("User");
 
-    // Mask IPs in export — GDPR Recital 26 (pseudonymization)
     const maskedDevices = fingerprintsR.rows.map((row: {
       ip_address: string; last_seen: string; hit_count: number
     }) => ({
@@ -216,11 +186,6 @@ router.get(
   })
 );
 
-// ============================================================
-// DELETE /api/gdpr/delete-account — Art. 17 + CCPA §1798.105
-// Requires { confirm: "DELETE MY ACCOUNT" } in body
-// Rate limited to 3/day — prevents abuse
-// ============================================================
 router.delete(
   "/delete-account",
   gdprLimiter,
@@ -228,7 +193,6 @@ router.delete(
   validate(gdprDeleteSchema),
   asyncHandler(async (req, res) => {
     const { uid, email } = req.firebaseUser!;
-    // gdprDeleteSchema already validated confirm === "DELETE MY ACCOUNT"
 
     const userResult = await pool.query(
       `SELECT id, username, email
@@ -245,7 +209,6 @@ router.delete(
 
     const user = userResult.rows[0] as { id: number; username: string; email: string };
 
-    // ── Soft delete + PII anonymization ───────────────────
     await pool.query(
       `UPDATE users
        SET    deleted_at      = NOW(),
@@ -262,16 +225,13 @@ router.delete(
       ]
     );
 
-    // Revoke Firebase token — force sign-out
     await revokeUserSession(uid);
 
-    // Invalidate caches
     await Promise.allSettled([
       invalidateBanCache(uid),
       invalidateRoleCache(uid),
     ]);
 
-    // Audit trail (GDPR requires you to log erasure requests)
     void pool.query(
       `INSERT INTO admin_audit_log
          (admin_firebase_uid, action_type, details, ip_address)
@@ -288,7 +248,6 @@ router.delete(
       ]
     ).catch(() => {});
 
-    // Send deletion confirmation (best-effort, to original email)
     const originalEmail = email ?? user.email;
     if (originalEmail && !originalEmail.includes("@deleted.invalid")) {
       void getEmailQueue().add("email", {
@@ -317,10 +276,6 @@ router.delete(
   })
 );
 
-// ============================================================
-// GET /api/gdpr/privacy-choices — CCPA opt-out + do-not-sell
-// Public endpoint — no auth, no rate limit (informational only)
-// ============================================================
 router.get(
   "/privacy-choices",
   asyncHandler(async (_req, res) => {

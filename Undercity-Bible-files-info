@@ -1,0 +1,2362 @@
+# UNDERCITY — COMPLETE FILE STRUCTURE & FORMAT SPECIFICATION
+### *What Every File Should Contain — The Architectural Bible*
+
+---
+
+# FOUNDER'S NOTE
+
+> This document tells you **what goes inside every file** — not the code, but the **format, responsibility, exports, imports, and purpose** of each file. Every developer reads this before touching a file. If a file's contents don't match this spec, it gets refactored. No exceptions.
+
+---
+
+# ═══════════════════════════════
+# REPOSITORY ROOT LEVEL
+# ═══════════════════════════════
+
+---
+
+### `package.json` (root)
+**Purpose:** Monorepo orchestrator
+**Must contain:**
+- Workspaces definition pointing to `backend`, `frontend`, `infra`
+- Root-level scripts: `dev`, `test`, `lint`, `build`, `docker:up`, `docker:down`
+- No production dependencies — only dev tooling
+- Commitlint, husky hooks defined here
+
+---
+
+### `commitlint.config.js`
+**Purpose:** Enforce commit message format across entire repo
+**Must contain:**
+- Extends conventional commits ruleset
+- Custom scopes list: `backend`, `frontend`, `infra`, `migrations`, `scripts`, `docs`
+- Custom types: `feat`, `fix`, `chore`, `test`, `docs`, `refactor`, `perf`, `security`
+- Max header length rule: 100 characters
+- Body required for `security` and `breaking` type commits
+
+---
+
+### `MANIFEST.md`
+**Purpose:** Living document of every system built
+**Must contain:**
+- Table of all backend services with status (built/tested/complete)
+- Table of all frontend pages with status
+- Table of all migrations with what they add
+- Table of all test files with coverage percentage
+- Last updated timestamp
+- What is NOT yet built (honest gap list)
+
+---
+
+### `README.md`
+**Purpose:** Developer onboarding entry point
+**Must contain:**
+- One-paragraph description of Undercity
+- Prerequisites list (Node version, Docker, Firebase CLI, etc.)
+- Single command to start entire stack locally
+- Link to each subsystem's own README
+- Environment variables reference (not values, just names and what they do)
+- Link to MANIFEST.md
+- Link to Undercity-Bible
+
+---
+
+### `Undercity-Bible`
+**Purpose:** The game design and plan document (this document)
+**Must contain:**
+- The complete 50-category plan
+- This file structure specification
+- Kept as a directory with sub-documents as game grows:
+  - `Bible/01-game-design.md`
+  - `Bible/02-file-structure.md`
+  - `Bible/03-test-manifest.md`
+  - `Bible/04-economy-model.md`
+  - `Bible/05-lore-foundation.md`
+
+---
+
+# ═══════════════════════════════
+# SCRIPTS (root level)
+# ═══════════════════════════════
+
+---
+
+### `scripts/dev-start.sh`
+**Purpose:** Single command to start entire local development stack
+**Must contain:**
+- Check for required environment files — fail with clear message if missing
+- Docker compose up with correct file
+- Wait for database readiness before continuing
+- Wait for Redis readiness before continuing
+- Run pending migrations automatically
+- Print success message with URLs for frontend, backend, bull board, and admin
+
+---
+
+### `scripts/dev-stop.sh`
+**Purpose:** Cleanly stop all local services
+**Must contain:**
+- Docker compose down
+- Optional flag to also remove volumes (full reset)
+- Confirmation prompt before volume deletion
+
+---
+
+# ═══════════════════════════════
+# INFRA DIRECTORY
+# ═══════════════════════════════
+
+---
+
+### `infra/docker-compose.local.yml`
+**Purpose:** Complete local development environment definition
+**Must contain services:**
+- `postgres` — primary database with health check
+- `redis` — cache and queue broker with health check
+- `backend` — the API server with hot reload volume mount
+- `frontend` — the Vite dev server with hot reload
+- `bullboard` — queue monitoring UI
+- `mailhog` — local email capture (never sends real email locally)
+**Must contain:**
+- Named volumes for postgres data and redis data
+- A shared network all services use
+- Environment variable references (from .env file, never hardcoded)
+- Port mappings that match what README documents
+- Restart policies for supporting services (postgres, redis)
+
+---
+
+### `infra/bullboard/server.js`
+**Purpose:** Standalone Bull Board UI for monitoring job queues
+**Must contain:**
+- Express server setup
+- Bull Board adapter connecting to same Redis instance as backend
+- All queue names registered for visibility
+- Basic auth protection (username/password from env)
+- Health endpoint
+
+---
+
+### `infra/bullboard/package.json`
+**Must contain:**
+- Only the dependencies needed for bull board server
+- Start script
+- Node version specified in engines field
+
+---
+
+# ═══════════════════════════════
+# BACKEND DIRECTORY
+# ═══════════════════════════════
+
+---
+
+## BACKEND ROOT FILES
+
+---
+
+### `backend/package.json`
+**Purpose:** Backend dependency manifest
+**Must contain:**
+- All runtime dependencies listed with exact reasoning in comments
+- Scripts: `dev`, `build`, `start`, `test`, `test:integration`, `test:coverage`, `lint`, `migrate`, `seed`
+- Node engines version specified
+- TypeScript configuration reference
+
+---
+
+### `backend/tsconfig.json`
+**Purpose:** TypeScript compiler configuration for production build
+**Must contain:**
+- Strict mode enabled — all strict flags on
+- Path aliases defined: `@services/*`, `@utils/*`, `@models/*`, `@middleware/*`, `@config/*`, `@modules/*`
+- Output directory specified
+- Source map generation enabled
+- Decorators enabled if used
+
+---
+
+### `backend/tsconfig.test.json`
+**Purpose:** TypeScript configuration overrides for test environment
+**Must contain:**
+- Extends base tsconfig
+- Any test-specific path overrides
+- Relaxed settings only where absolutely required for test framework
+
+---
+
+### `backend/vitest.config.ts`
+**Purpose:** Unit test runner configuration
+**Must contain:**
+- Test environment: node
+- Global test setup file reference
+- Coverage provider and output directory
+- Coverage thresholds: statements 80%, branches 75%, functions 80%, lines 80%
+- Include pattern: `src/__tests__/**/*.test.ts` (excluding integration folder)
+- Module aliases matching tsconfig paths
+
+---
+
+### `backend/vitest.integration.config.ts`
+**Purpose:** Integration test runner configuration
+**Must contain:**
+- Separate from unit tests — runs sequentially not in parallel
+- Timeout extended to 30 seconds per test
+- Setup file that spins up a test database
+- Teardown that drops test data
+- Include pattern: `src/__tests__/integration/**/*.test.ts`
+- Environment variables pointing to test database
+
+---
+
+### `backend/eslint.config.mjs`
+**Purpose:** Code quality enforcement
+**Must contain:**
+- TypeScript ESLint rules
+- No `any` type rule set to error
+- No unused variables rule set to error
+- Import order rules
+- Security-focused rules (no eval, no unsafe assignments)
+- Prettier integration
+
+---
+
+### `backend/Dockerfile`
+**Purpose:** Production container definition for backend
+**Must contain:**
+- Multi-stage build: dependencies stage, build stage, production stage
+- Final stage uses minimal base image
+- Non-root user for running the application
+- Health check instruction
+- Only production dependencies in final image
+- Environment variable documentation via ENV instructions with empty defaults
+
+---
+
+## BACKEND SOURCE — ENTRY POINTS
+
+---
+
+### `backend/src/run.ts`
+**Purpose:** The actual process entry point — the file Node.js executes
+**Must contain:**
+- Import of server startup function
+- Uncaught exception handler — logs and exits gracefully
+- Unhandled promise rejection handler — logs and exits gracefully
+- Calls server start
+- Nothing else — this file is intentionally minimal
+
+---
+
+### `backend/src/server.ts`
+**Purpose:** Server initialization and startup orchestration
+**Must contain:**
+- Database connection initialization with retry logic
+- Redis connection initialization with retry logic
+- App creation (imported from app.ts)
+- HTTP server creation
+- WebSocket attachment to HTTP server
+- Job queue initialization
+- Game tick scheduler start
+- Port binding
+- Graceful shutdown registration
+- Startup log with version, environment, and port
+
+---
+
+### `backend/src/app.ts`
+**Purpose:** Express application factory — creates and configures the app
+**Must contain:**
+- Express app creation
+- Global middleware registration in correct order:
+  1. Request ID middleware
+  2. Security middleware (helmet, CORS)
+  3. Body parsing middleware
+  4. Sanitize middleware
+  5. Rate limiter
+  6. Cache headers middleware
+- All route registration via the modules index
+- Error handler registration (must be last)
+- Health check route registration
+- 404 handler registration
+- App export (not server — separation of concerns)
+
+---
+
+## BACKEND SOURCE — CONFIG
+
+---
+
+### `backend/src/config/index.ts`
+**Purpose:** Central configuration export — single import point for all config
+**Must contain:**
+- Import and re-export of all config values
+- Environment variable validation on import (throws if required vars missing)
+- Typed configuration object with every config value typed
+- No business logic — pure configuration
+- Groups: `database`, `redis`, `auth`, `email`, `payment`, `game`, `server`
+
+---
+
+### `backend/src/config/database.ts`
+**Purpose:** Database connection pool configuration and export
+**Must contain:**
+- Connection pool creation using environment variables
+- Pool size configuration (min, max connections)
+- Connection timeout configuration
+- SSL configuration (off locally, required in production via env flag)
+- Query logging in development mode
+- Exported pool instance (singleton)
+- Exported typed query helper function
+
+---
+
+### `backend/src/config/redis.ts`
+**Purpose:** Redis client configuration and export
+**Must contain:**
+- Redis client creation
+- Connection event handlers (connect, error, reconnecting)
+- Retry strategy with exponential backoff
+- Exported client instance (singleton)
+- Separate client for pub/sub if needed (Redis requires separate connections for pub/sub)
+
+---
+
+### `backend/src/config/firebase.ts`
+**Purpose:** Firebase Admin SDK initialization
+**Must contain:**
+- Firebase app initialization using service account from environment variables
+- Exported auth instance for token verification
+- Initialization guard (only initialize once)
+- Error thrown if Firebase credentials not configured
+
+---
+
+### `backend/src/config/socket.ts`
+**Purpose:** Socket.IO server configuration
+**Must contain:**
+- Socket.IO server factory function accepting HTTP server as argument
+- CORS configuration matching the main app CORS config
+- Redis adapter attachment for multi-instance support
+- Authentication middleware for socket connections (verify JWT on handshake)
+- Connection event handler setup
+- Room naming conventions documented as comments
+- Exported server instance
+
+---
+
+### `backend/src/config/payments.ts`
+**Purpose:** Payment provider SDK configuration
+**Must contain:**
+- Payment provider client initialization with API keys from environment
+- Webhook secret configuration
+- Exported configured client
+- Sandbox vs. production mode driven by environment variable
+
+---
+
+### `backend/src/config/sentry.ts`
+**Purpose:** Error tracking initialization
+**Must contain:**
+- Sentry initialization with DSN from environment
+- Environment and release version tagging
+- Sample rate configuration
+- Ignore list for non-actionable errors
+- Express request handler and error handler exports
+- Disabled in test environment
+
+---
+
+### `backend/src/config/tiers.ts`
+**Purpose:** Player tier/VIP system configuration
+**Must contain:**
+- Tier definitions as typed constants (Free, VIP, etc.)
+- Benefits per tier defined as typed objects
+- Price per tier
+- Functions to check if a user has a specific benefit
+- No database calls — pure configuration and logic
+
+---
+
+## BACKEND SOURCE — MIDDLEWARE
+
+---
+
+### `backend/src/middleware/banCheck.ts`
+**Purpose:** Middleware that blocks banned users from all protected routes
+**Must contain:**
+- Async middleware function
+- Queries user's ban status from database or cache
+- Returns 403 with specific error code if banned
+- Passes ban expiry information in error response
+- Skips check for unauthenticated routes
+- Caches ban status in Redis for performance (short TTL)
+
+---
+
+### `backend/src/middleware/cacheHeaders.ts`
+**Purpose:** Sets appropriate HTTP cache headers on responses
+**Must contain:**
+- Route-based cache duration configuration
+- `no-store` for authenticated/personal data routes
+- Short cache for public game data (leaderboards, market)
+- Longer cache for static reference data (item definitions)
+- ETag support for conditional requests
+
+---
+
+### `backend/src/middleware/challengeVerifier.ts`
+**Purpose:** Verifies proof-of-work or Cloudflare Turnstile challenge tokens
+**Must contain:**
+- Reads challenge token from request header or body
+- Verifies token against the challenge service
+- Rejects requests with invalid or missing tokens on protected endpoints
+- Bypass allowed in test environment via environment variable
+
+---
+
+### `backend/src/middleware/errorHandler.ts`
+**Purpose:** Global Express error handler — last middleware registered
+**Must contain:**
+- Accepts four parameters (err, req, res, next) — Express error handler signature
+- Distinguishes operational errors (known, safe to expose) from programmer errors
+- Logs programmer errors with full stack trace
+- Returns consistent error response shape: `{ error: { code, message, requestId } }`
+- Maps known error types to correct HTTP status codes
+- Never exposes stack traces in production
+- Reports unexpected errors to Sentry
+
+---
+
+### `backend/src/middleware/firebaseAuth.ts`
+**Purpose:** Verifies Firebase JWT tokens and attaches user to request
+**Must contain:**
+- Extracts Bearer token from Authorization header
+- Verifies token using Firebase Admin SDK
+- Looks up the database user record by Firebase UID
+- Attaches full user object to `req.user`
+- Returns 401 if token missing, invalid, or expired
+- Returns 403 if user exists in Firebase but not in database (incomplete registration)
+
+---
+
+### `backend/src/middleware/idempotency.ts`
+**Purpose:** Prevents duplicate processing of the same request
+**Must contain:**
+- Reads idempotency key from `Idempotency-Key` header
+- Checks Redis for existing result with that key
+- If found, returns cached result immediately without processing
+- If not found, processes request, stores result in Redis, returns result
+- TTL for idempotency keys: 24 hours
+- Only applies to state-changing endpoints (POST, PUT, DELETE)
+- Key format validation
+
+---
+
+### `backend/src/middleware/internalOnly.ts`
+**Purpose:** Restricts endpoints to internal service calls only
+**Must contain:**
+- Checks for internal service token in header
+- Rejects all requests without valid internal token
+- Used on any endpoint that should never be called by players directly
+
+---
+
+### `backend/src/middleware/rateLimiter.ts`
+**Purpose:** Rate limiting for all API endpoints
+**Must contain:**
+- Redis-backed rate limiting (consistent across multiple server instances)
+- Different limiters for different endpoint categories:
+  - `auth` — strict (5 attempts per 15 minutes)
+  - `game-actions` — moderate (60 per minute)
+  - `read` — lenient (300 per minute)
+  - `admin` — strict (30 per minute)
+- Returns `Retry-After` header when limited
+- Logs repeated violations
+- IP + User ID combined key when authenticated
+
+---
+
+### `backend/src/middleware/requestId.ts`
+**Purpose:** Assigns a unique ID to every incoming request
+**Must contain:**
+- Generates UUID for each request
+- Attaches to `req.requestId`
+- Sets `X-Request-ID` response header
+- If request already has `X-Request-ID` header (from load balancer), uses that instead
+
+---
+
+### `backend/src/middleware/requireAdmin.ts`
+**Purpose:** Restricts route access to admin users only
+**Must contain:**
+- Checks `req.user.role` for admin or developer role
+- Returns 403 if user is not admin
+- Supports role parameter for finer control (moderator vs. full admin)
+- Logs all admin endpoint access with user identity
+
+---
+
+### `backend/src/middleware/sanitizeMiddleware.ts`
+**Purpose:** Sanitizes all incoming request data
+**Must contain:**
+- Applies sanitization to request body, query params, and URL params
+- Strips HTML tags from string inputs
+- Trims whitespace
+- Normalizes unicode
+- Uses the sanitize utility functions
+- Does NOT validate — validation is separate
+
+---
+
+### `backend/src/middleware/securityMiddleware.ts`
+**Purpose:** Applies all security-related HTTP headers and protections
+**Must contain:**
+- Helmet configuration with strict Content Security Policy
+- CORS configuration with allowed origins from environment
+- X-Frame-Options, X-Content-Type-Options, etc.
+- Referrer policy
+- Permissions policy
+
+---
+
+### `backend/src/middleware/turnstileVerifier.ts`
+**Purpose:** Verifies Cloudflare Turnstile (CAPTCHA alternative) tokens
+**Must contain:**
+- Extracts turnstile token from request body
+- Calls Cloudflare verification API
+- Rejects request if verification fails
+- Logs failures for monitoring
+- Skipped in development and test environments
+
+---
+
+### `backend/src/middleware/validate.ts`
+**Purpose:** Request validation middleware factory
+**Must contain:**
+- Factory function that accepts a Zod schema
+- Returns middleware that validates request body against schema
+- Returns 422 with field-level error details if validation fails
+- Attaches validated and typed data to `req.body` after successful validation
+- Supports validation of query params and route params via options
+
+---
+
+## BACKEND SOURCE — MODELS
+
+---
+
+### `backend/src/models/userModels.ts`
+**Purpose:** All database query functions related to users
+**Must contain:**
+- `findUserById(id)` — fetch full user record
+- `findUserByFirebaseUid(uid)` — for auth flow
+- `findUserByUsername(username)` — for profile lookup
+- `createUser(data)` — registration
+- `updateUser(id, data)` — partial update
+- `softDeleteUser(id)` — set deleted_at
+- `updateLastSeen(id)` — update last_seen_at
+- `getUserStats(id)` — fetch stats separately
+- `updateStats(id, data)` — stat updates
+- `searchUsers(query, options)` — paginated search
+- All functions return typed results
+- No business logic — pure database queries
+
+---
+
+### `backend/src/models/crimeModels.ts`
+**Purpose:** All database query functions related to crimes
+**Must contain:**
+- `logCrime(data)` — record crime attempt
+- `getCrimeHistory(userId, options)` — paginated crime log
+- `getCrimeStats(userId)` — aggregated stats per crime type
+- `getRecentCrimes(options)` — for admin monitoring
+- All functions return typed results
+- No business logic
+
+---
+
+## BACKEND SOURCE — SERVICES
+
+*Each service file follows the same format contract:*
+- **Imports:** Only config, models, other services, and utilities
+- **Exports:** Named async functions only — no default exports
+- **No direct HTTP:** Services never touch `req` or `res`
+- **Error handling:** Throw typed errors from the errors utility
+- **Logging:** Use logger utility, not console.log
+- **Types:** All parameters and return values explicitly typed
+
+---
+
+### `backend/src/services/attackService.ts`
+**Purpose:** All combat logic
+**Must contain:**
+- `initiateAttack(attackerId, defenderId, options)` — main attack entry point
+- `calculateCombatOutcome(attacker, defender, options)` — pure calculation function
+- `applyAttackResults(attackId, outcome)` — write results to database
+- `getAttackHistory(userId, options)` — paginated attack log
+- `checkAttackEligibility(attackerId, defenderId)` — pre-attack validation
+- `getActiveBounties()` — fetch bounty list
+- `placeBounty(placerId, targetId, amount)` — create bounty
+- Combat formula constants defined at top of file with explanatory comments
+
+---
+
+### `backend/src/services/bankService.ts`
+**Purpose:** Banking operations
+**Must contain:**
+- `deposit(userId, amount)` — move credits to bank
+- `withdraw(userId, amount)` — move credits from bank
+- `getBalance(userId)` — current bank balance
+- `takeLoan(userId, amount)` — issue loan with interest
+- `repayLoan(userId, amount)` — partial or full repayment
+- `getLoanStatus(userId)` — current debt status
+- `calculateInterest(principal, rate, periods)` — pure calculation
+- `getTransactionHistory(userId, options)` — paginated
+- `processInterestTick()` — called by game tick for interest accrual
+
+---
+
+### `backend/src/services/behaviorEngine.ts`
+**Purpose:** Player behavior analysis for anti-cheat
+**Must contain:**
+- `recordAction(userId, actionType, metadata)` — log a player action with timing
+- `analyzePattern(userId)` — analyze recent actions for bot-like patterns
+- `getAnomalyScore(userId)` — calculate suspicion score
+- `flagForReview(userId, reason)` — trigger manual review
+- Pattern definitions: action timing variance thresholds, repetition limits
+- `getBehaviorReport(userId)` — for admin review
+
+---
+
+### `backend/src/services/calendarService.ts`
+**Purpose:** Undercity in-game calendar
+**Must contain:**
+- `getCurrentGameDate()` — returns game date in Undercity format
+- `realTimeToGameTime(realDateTime)` — converts real timestamp to game time
+- `getGameEvents(dateRange)` — scheduled events for a period
+- `createGameEvent(data)` — admin creates calendar event
+- `getDayNumber()` — current day since the Collapse
+- Conversion constants: how many real minutes equal one game day
+
+---
+
+### `backend/src/services/casinoService.ts`
+**Purpose:** Casino game logic
+**Must contain:**
+- `playSlots(userId, betAmount)` — slot machine with outcome calculation
+- `playBlackjack(userId, action, gameState)` — blackjack state machine
+- `playDice(userId, betAmount, prediction)` — dice game
+- `getCasinoHistory(userId, options)` — player's casino history
+- `getCasinoStats(userId)` — win/loss summary
+- RNG functions with documented randomness approach
+- House edge constants defined and explained in comments
+- Daily loss limit check before allowing play
+
+---
+
+### `backend/src/services/crimeEngine.ts`
+**Purpose:** Crime outcome calculation — pure logic, no database
+**Must contain:**
+- `calculateSuccessChance(userId, crimeType, userStats)` — returns probability
+- `rollCrimeOutcome(chance)` — returns success or failure
+- `calculateReward(crimeType, success, userStats)` — returns reward values
+- `calculateNerveCost(crimeType)` — returns nerve cost
+- `getCrimeRequirements(crimeType)` — returns minimum stats needed
+- Crime type definitions with all parameters
+- No database calls in this file — receives data, returns calculations
+
+---
+
+### `backend/src/services/crimeService.ts`
+**Purpose:** Crime orchestration — coordinates engine with database
+**Must contain:**
+- `commitCrime(userId, crimeType)` — main entry point for crime action
+- `getCrimeOptions(userId)` — available crimes with success chances for this user
+- `getCrimeHistory(userId, options)` — paginated
+- `getJailStatus(userId)` — is user in jail and why
+- `bustOutOfJail(busterId, targetId)` — jail bust mechanic
+- `serveJailTime(userId)` — automatic release when time expires (called by tick)
+
+---
+
+### `backend/src/services/emailService.ts`
+**Purpose:** All outbound email
+**Must contain:**
+- `sendVerificationEmail(userId, token)` — registration verification
+- `sendPasswordResetEmail(userId, token)` — password reset
+- `sendSecurityAlert(userId, eventType, metadata)` — login from new device etc.
+- `sendWelcomeEmail(userId)` — after first login
+- `sendNotificationDigest(userId, notifications)` — batched notification email
+- Template loading function — templates stored as separate HTML files
+- Queue email for sending (never send synchronously in request cycle)
+
+---
+
+### `backend/src/services/fingerprintEngine.ts`
+**Purpose:** Device fingerprinting for multi-account detection
+**Must contain:**
+- `recordFingerprint(userId, fingerprintData)` — store fingerprint
+- `checkFingerprintConflicts(userId, fingerprintData)` — find other accounts with same fingerprint
+- `getFingerprintHistory(userId)` — all fingerprints associated with account
+- `calculateFingerprintSimilarity(fp1, fp2)` — similarity score between two fingerprints
+- Fingerprint data structure definition
+- Conflict threshold constants with explanatory comments
+
+---
+
+### `backend/src/services/forumService.ts`
+**Purpose:** Forum posts and threads
+**Must contain:**
+- `createThread(userId, categoryId, title, body)` — new thread
+- `createReply(userId, threadId, body)` — reply to thread
+- `getThreads(categoryId, options)` — paginated thread list
+- `getThread(threadId)` — thread with replies
+- `deletePost(adminId, postId, reason)` — moderation delete
+- `lockThread(adminId, threadId)` — lock thread
+- `pinThread(adminId, threadId)` — pin thread
+- `reportPost(userId, postId, reason)` — player report
+- `getReportedPosts(options)` — for moderator queue
+- `searchForum(query, options)` — full text search
+
+---
+
+### `backend/src/services/gameTick.ts`
+**Purpose:** The central game clock
+**Must contain:**
+- `runMinuteTick()` — fast tick: hospital timers, jail timers, energy regen
+- `runHourTick()` — hourly: bank interest, property income, faction income
+- `runDayTick()` — daily: newspaper publication, daily missions reset, login reward eligibility reset
+- `runWeekTick()` — weekly: leaderboard snapshots, season progress
+- Each tick function is idempotent — can be re-run safely if it failed
+- Tick health reporting — each tick records its last successful run
+- Error isolation — one tick's failure doesn't cancel other ticks
+
+---
+
+### `backend/src/services/gangService.ts`
+**Purpose:** Gang/faction management
+**Must contain:**
+- `createGang(userId, data)` — create new gang
+- `joinGang(userId, gangId)` — join existing gang
+- `leaveGang(userId)` — leave current gang
+- `inviteToGang(inviterId, targetId)` — send invite
+- `kickMember(leaderId, targetId)` — remove member
+- `promoteM member(leaderId, targetId, rankId)` — change rank
+- `getGangDetails(gangId)` — full gang info
+- `getGangMembers(gangId)` — member list with ranks
+- `depositToTreasury(userId, amount)` — contribute to gang funds
+- `getGangLeaderboard(options)` — ranked gangs
+- `updateGangSettings(leaderId, gangId, settings)` — gang configuration
+
+---
+
+### `backend/src/services/gangWarsService.ts`
+**Purpose:** Gang war declaration and resolution
+**Must contain:**
+- `declareWar(gangId, targetGangId, conditions)` — initiate war
+- `acceptWar(gangId, warId)` — accept war declaration
+- `getActiveWars(gangId)` — current wars
+- `recordWarAttack(warId, attackerId, defenderId, outcome)` — log war combat
+- `checkWarVictoryConditions(warId)` — evaluate if war is over
+- `resolveWar(warId)` — distribute war outcomes
+- `getWarHistory(gangId, options)` — historical wars
+
+---
+
+### `backend/src/services/gymService.ts`
+**Purpose:** Training and stat improvement
+**Must contain:**
+- `train(userId, statType)` — attempt a training session
+- `getTrainingOptions(userId)` — available training with costs and gains
+- `getTrainingHistory(userId, options)` — training log
+- `calculateTrainingGain(userId, statType)` — how much stat gained (diminishing returns formula)
+- `getEnergyCost(statType, currentLevel)` — energy cost calculation
+- Training gain formula with diminishing returns documented in comments
+
+---
+
+### `backend/src/services/immunityCheck.ts`
+**Purpose:** Checks if a player is immune from attack
+**Must contain:**
+- `isImmune(targetId)` — returns boolean and reason
+- `getImmunityStatus(targetId)` — detailed immunity info
+- `applyNewPlayerImmunity(userId)` — grant immunity on registration
+- `removeImmunity(userId, reason)` — remove immunity with audit log
+- Immunity conditions: new player protection, hospital, jail, active travel
+- All conditions checked and short-circuit evaluated
+
+---
+
+### `backend/src/services/inventoryService.ts`
+**Purpose:** Player item management
+**Must contain:**
+- `getInventory(userId)` — all player items
+- `addItem(userId, itemId, quantity)` — add items
+- `removeItem(userId, itemId, quantity)` — remove items
+- `equipItem(userId, itemId)` — equip weapon or armor
+- `unequipItem(userId, slotType)` — unequip slot
+- `getEquippedItems(userId)` — currently equipped
+- `transferItem(fromUserId, toUserId, itemId, quantity)` — trade transfer
+- `useConsumable(userId, itemId)` — use a consumable item
+- `getItemDetails(itemId)` — item definition lookup
+
+---
+
+### `backend/src/services/jobService.ts`
+**Purpose:** In-game employment system
+**Must contain:**
+- `applyForJob(userId, jobId)` — apply to a job
+- `quitJob(userId)` — leave current job
+- `collectWages(userId)` — collect earned wages
+- `getAvailableJobs(userId)` — jobs the player qualifies for
+- `getCurrentJob(userId)` — player's current employment
+- `getJobHistory(userId, options)` — past employment
+- `processWageTick()` — called by game tick to accrue wages
+- `getJobRequirements(jobId)` — stat requirements per job
+
+---
+
+### `backend/src/services/leaderboardService.ts`
+**Purpose:** Rankings and competitive standings
+**Must contain:**
+- `getWealthLeaderboard(options)` — richest players
+- `getCombatLeaderboard(options)` — most successful fighters
+- `getCrimeLeaderboard(options)` — most successful criminals
+- `getGangLeaderboard(options)` — top gangs
+- `getPlayerRank(userId, category)` — single player's rank in category
+- `snapshotLeaderboards()` — called by weekly tick to archive standings
+- `getSeasonLeaderboard(seasonId, category)` — historical season rankings
+- Redis-backed for fast reads
+
+---
+
+### `backend/src/services/linkedGangsService.ts`
+**Purpose:** Inter-gang alliances and treaties
+**Must contain:**
+- `proposeAlliance(gangId, targetGangId, terms)` — initiate alliance
+- `acceptAlliance(gangId, allianceId)` — confirm alliance
+- `revokeAlliance(gangId, allianceId, reason)` — break alliance
+- `getAlliances(gangId)` — current alliances
+- `checkAllianceStatus(gangId, targetGangId)` — are these gangs allied
+- `proposeNonAggression(gangId, targetGangId)` — NAP proposal
+- Alliance and NAP type definitions
+
+---
+
+### `backend/src/services/marketService.ts`
+**Purpose:** Player-to-player marketplace
+**Must contain:**
+- `listItem(userId, itemId, quantity, price)` — create listing
+- `buyListing(buyerId, listingId, quantity)` — purchase listing
+- `cancelListing(userId, listingId)` — remove own listing
+- `getListings(filters, options)` — browse market
+- `getMyListings(userId, options)` — player's active listings
+- `getPriceHistory(itemId, options)` — historical prices for an item
+- `getMarketStats(itemId)` — current lowest price, average, volume
+- Market fee calculation — percentage taken on sale
+
+---
+
+### `backend/src/services/messageService.ts`
+**Purpose:** Private player-to-player messaging
+**Must contain:**
+- `sendMessage(senderId, recipientId, content)` — send message
+- `getConversation(userId, otherUserId, options)` — paginated conversation
+- `getInbox(userId, options)` — all conversations
+- `markAsRead(userId, conversationId)` — mark messages read
+- `deleteMessage(userId, messageId)` — soft delete own message
+- `reportMessage(userId, messageId, reason)` — report to moderators
+- `blockUser(userId, targetId)` — block messages from a user
+- Unread count function for notification badge
+
+---
+
+### `backend/src/services/missionService.ts`
+**Purpose:** Mission and quest system
+**Must contain:**
+- `getAvailableMissions(userId)` — missions the player can take
+- `startMission(userId, missionId)` — accept a mission
+- `completeMission(userId, missionId)` — submit completion
+- `abandonMission(userId, missionId)` — give up on mission
+- `getMissionProgress(userId)` — current mission status
+- `getDailyMissions(userId)` — today's daily missions
+- `getMissionHistory(userId, options)` — completed missions
+- `checkMissionRequirements(userId, missionId)` — eligibility check
+
+---
+
+### `backend/src/services/nerveService.ts`
+**Purpose:** Nerve resource management
+**Must contain:**
+- `getCurrentNerve(userId)` — current nerve value
+- `consumeNerve(userId, amount)` — deduct nerve
+- `regenNerve(userId)` — called by tick to restore nerve over time
+- `getMaxNerve(userId)` — based on level and tier
+- `getRegenRate(userId)` — nerve per tick based on tier
+- `getNerveStatus(userId)` — full nerve info: current, max, regen rate, next regen time
+
+---
+
+### `backend/src/services/newspaperService.ts`
+**Purpose:** In-game newspaper management
+**Must contain:**
+- `publishArticle(adminId, articleData)` — publish new article
+- `getLatestIssue()` — most recent newspaper
+- `getArticle(articleId)` — single article
+- `getArticleHistory(options)` — archive of past articles
+- `draftArticle(adminId, articleData)` — save draft
+- `scheduleArticle(adminId, articleId, publishAt)` — schedule for future publish
+- `generateWeeklyGazette()` — called by game tick on publish schedule
+
+---
+
+### `backend/src/services/paymentService.ts`
+**Purpose:** Payment processing and Shard management
+**Must contain:**
+- `createPaymentIntent(userId, packageId)` — initiate payment
+- `handleWebhook(event)` — process payment provider webhook
+- `creditShards(userId, amount, reference)` — add Shards to account
+- `deductShards(userId, amount, reason)` — spend Shards
+- `getShardBalance(userId)` — current Shard balance
+- `getPaymentHistory(userId, options)` — purchase history
+- `refundPayment(adminId, paymentId, reason)` — process refund
+- `getPackages()` — available Shard packages
+
+---
+
+### `backend/src/services/propertyService.ts`
+**Purpose:** Player-owned properties
+**Must contain:**
+- `buyProperty(userId, propertyId)` — purchase property
+- `sellProperty(userId, propertyId)` — sell property
+- `getMyProperties(userId)` — owned properties
+- `getPropertyDetails(propertyId)` — property info
+- `collectIncome(userId, propertyId)` — collect property earnings
+- `upgradeProperty(userId, propertyId, upgradeId)` — improve property
+- `processPropertyIncomeTick()` — called by hourly tick
+- `getPropertyMarket()` — available properties for purchase
+
+---
+
+### `backend/src/services/referralService.ts`
+**Purpose:** Player referral program
+**Must contain:**
+- `generateReferralCode(userId)` — create or fetch player's referral code
+- `applyReferralCode(newUserId, code)` — link new user to referrer
+- `checkReferralMilestones(referredUserId)` — check if milestones reached
+- `rewardReferrer(referrerId, milestoneId)` — grant referral reward
+- `getReferralStats(userId)` — how many referred, rewards earned
+- `getReferralLeaderboard()` — top referrers
+- Milestone definitions: what activity level triggers referrer reward
+
+---
+
+### `backend/src/services/shadowPunish.ts`
+**Purpose:** Shadow ban system for suspected cheaters
+**Must contain:**
+- `applyShadowPunishment(userId, reason, severity)` — activate shadow mode
+- `isShadowPunished(userId)` — check status
+- `getShadowEffects(userId)` — what penalties apply
+- `liftShadowPunishment(adminId, userId, reason)` — remove with audit
+- `getShadowPunishmentLog(options)` — admin view of all shadow punishments
+- Shadow effects defined: degraded crime success rates, reduced rewards, invisible attacks
+
+---
+
+### `backend/src/services/travelService.ts`
+**Purpose:** District travel system
+**Must contain:**
+- `initiateTravel(userId, destinationDistrictId)` — start travel
+- `completeTravelArrival(userId)` — called by tick when travel time expires
+- `cancelTravel(userId)` — abort travel (with penalty)
+- `getTravelStatus(userId)` — current location and travel state
+- `getDistrictInfo(districtId)` — district details and danger level
+- `getAllDistricts()` — full district list
+- `getDistrictPlayers(districtId)` — players currently in district
+- Travel time calculation based on distance and player speed stat
+
+---
+
+### `backend/src/services/trustEngine.ts`
+**Purpose:** Player trust score calculation for anti-cheat
+**Must contain:**
+- `getTrustScore(userId)` — current score (0-100)
+- `updateTrustScore(userId, event)` — adjust based on event
+- `getTrustFactors(userId)` — breakdown of what affects score
+- `getTrustHistory(userId)` — how score changed over time
+- Trust events definition: what raises score, what lowers score, by how much
+- Score thresholds and their consequences defined as constants
+
+---
+
+### `backend/src/services/trustRecovery.ts`
+**Purpose:** Trust score recovery over time
+**Must contain:**
+- `processTrustRecovery(userId)` — gradual score restoration
+- `getRecoveryStatus(userId)` — how long until score improves
+- `runRecoveryTick()` — called by daily tick for all users
+- Recovery rate formula — slower recovery for lower scores
+
+---
+
+### `backend/src/services/userCache.ts`
+**Purpose:** Redis caching layer for frequently accessed user data
+**Must contain:**
+- `cacheUser(userId, userData)` — store user in cache
+- `getCachedUser(userId)` — retrieve from cache
+- `invalidateUser(userId)` — clear user cache
+- `cacheUserStats(userId, stats)` — cache stats separately
+- `getCachedUserStats(userId)` — retrieve stats
+- TTL constants for each cache type
+- Cache key format constants (prevent key collisions)
+
+---
+
+### `backend/src/services/vpnDetection.ts`
+**Purpose:** VPN and proxy detection
+**Must contain:**
+- `checkIpReputation(ipAddress)` — query IP reputation service
+- `isVpnOrProxy(ipAddress)` — boolean check
+- `logIpCheck(userId, ipAddress, result)` — record check
+- `getIpHistory(userId)` — IPs used by account
+- Response handling for when detection service is unavailable (fail open, not closed)
+- Note in comments: VPN detection alone never results in ban — it's one signal
+
+---
+
+## BACKEND SOURCE — ROUTES
+
+*Each routes file follows the same format:*
+- Import Express Router
+- Import the relevant service(s) or controller
+- Import middleware: `firebaseAuth`, `validate`, `rateLimiter`, `banCheck`
+- Define routes with explicit middleware chains
+- Export router
+- No business logic in routes — only middleware chains and calling services/controllers
+
+---
+
+### `backend/src/routes/adminRoutes.ts`
+**Must contain routes for:**
+- `GET /admin/users` — search users
+- `GET /admin/users/:id` — full user detail
+- `PUT /admin/users/:id/ban` — ban user
+- `PUT /admin/users/:id/unban` — unban user
+- `GET /admin/economy` — economy health metrics
+- `POST /admin/announcements` — publish announcement
+- `GET /admin/reports` — moderation queue
+- `PUT /admin/reports/:id` — action a report
+- `GET /admin/audit-log` — admin action history
+- All routes protected by `requireAdmin` middleware
+- All routes rate limited with admin limiter
+
+---
+
+### `backend/src/routes/attackRoutes.ts`
+**Must contain routes for:**
+- `POST /attack/:targetId` — initiate attack
+- `GET /attack/history` — own attack history
+- `GET /attack/history/:userId` — public attack history (limited)
+- `GET /bounties` — active bounties list
+- `POST /bounties` — place a bounty
+- All protected by `firebaseAuth` and `banCheck`
+
+---
+
+### `backend/src/routes/authRoutes.ts`
+**Must contain routes for:**
+- `POST /auth/register` — complete registration after Firebase auth
+- `GET /auth/me` — current user info
+- `POST /auth/logout` — invalidate session tokens
+- `DELETE /auth/account` — account deletion request
+- `GET /auth/sessions` — active sessions
+- `DELETE /auth/sessions/:sessionId` — remote logout
+- Registration route with Turnstile verification
+
+---
+
+### `backend/src/routes/bankRoutes.ts`
+**Must contain routes for:**
+- `GET /bank` — balance and loan status
+- `POST /bank/deposit` — deposit credits
+- `POST /bank/withdraw` — withdraw credits
+- `POST /bank/loan` — take loan
+- `POST /bank/repay` — repay loan
+- `GET /bank/history` — transaction history
+
+---
+
+*(All other route files follow the same pattern — routes declare paths, apply middleware, call service, return response)*
+
+---
+
+## BACKEND SOURCE — MODULES
+
+*Modules are the future-ready grouping system. Currently some modules just have an index.ts that re-exports from services and routes. As the system matures, each module becomes fully self-contained.*
+
+---
+
+### `backend/src/modules/index.ts`
+**Purpose:** Register all module routes with the Express app
+**Must contain:**
+- Import all module routers
+- Apply each to the Express app with its base path prefix
+- Central place to see all routes at a glance
+- Example: `app.use('/api/v1/crimes', crimesRouter)`
+
+---
+
+### `backend/src/modules/crimes/crimeRoutes.ts`
+**Purpose:** Route definitions for crimes module
+**Must contain:**
+- All crime-related endpoints
+- Proper middleware chain: auth → ban check → rate limit → validate → controller
+
+---
+
+### `backend/src/modules/crimes/crimeController.ts`
+**Purpose:** HTTP layer for crimes — translates HTTP to service calls
+**Must contain:**
+- `handleCommitCrime(req, res)` — extract params, call service, format response
+- `handleGetCrimeOptions(req, res)` — get available crimes for user
+- `handleGetCrimeHistory(req, res)` — paginated history
+- No business logic — only HTTP translation
+- Consistent response shape: `{ data: ..., meta: ... }`
+
+---
+
+### `backend/src/modules/crimes/crimeEngine.ts`
+**Purpose:** Re-export of services/crimeEngine.ts for module encapsulation
+*(or duplicate if the module needs its own version)*
+
+---
+
+### `backend/src/modules/crimes/crimeService.ts`
+**Purpose:** Re-export of services/crimeService.ts for module encapsulation
+
+---
+
+### `backend/src/modules/crimes/shadowPunish.ts`
+**Purpose:** Re-export of services/shadowPunish.ts for module encapsulation
+
+---
+
+*All other modules (`auth`, `bank`, `casino`, `combat`, etc.) follow the same pattern with their respective controllers, routes, and services*
+
+---
+
+## BACKEND SOURCE — MONITORING
+
+---
+
+### `backend/src/monitoring/health.ts`
+**Purpose:** Health check logic
+**Must contain:**
+- `checkDatabaseHealth()` — simple query to verify DB is up
+- `checkRedisHealth()` — ping Redis
+- `checkQueueHealth()` — verify job queue is processing
+- `getSystemHealth()` — aggregate all checks
+- Response format: each component with status (ok/degraded/down) and latency
+
+---
+
+### `backend/src/monitoring/metrics.ts`
+**Purpose:** Application metrics collection
+**Must contain:**
+- Active player counter (increment on connect, decrement on disconnect)
+- Request counter by endpoint
+- Error counter by type
+- Database query duration histogram
+- Metrics endpoint formatter (Prometheus format)
+- Game-specific metrics: crimes per minute, attacks per minute, market transactions
+
+---
+
+### `backend/src/monitoring/index.ts`
+**Purpose:** Monitoring router — exposes health and metrics endpoints
+**Must contain:**
+- `GET /health` — basic health (used by load balancer)
+- `GET /health/detailed` — full component health (admin only)
+- `GET /metrics` — Prometheus metrics (internal only, protected by internalOnly middleware)
+
+---
+
+## BACKEND SOURCE — QUEUES
+
+---
+
+### `backend/src/queues/index.ts`
+**Purpose:** Queue definitions — create and export all queues
+**Must contain:**
+- Queue creation for each job type:
+  - `emailQueue` — outbound emails
+  - `notificationQueue` — in-app notifications
+  - `gameEventQueue` — deferred game events
+  - `trustUpdateQueue` — trust score calculations
+  - `behaviorAnalysisQueue` — anti-cheat analysis
+- All queues connected to Redis
+- Default job options (retry count, backoff strategy)
+- Queue export as named constants
+
+---
+
+### `backend/src/queues/workers.ts`
+**Purpose:** Job processor definitions
+**Must contain:**
+- Worker for each queue defined in index.ts
+- Each worker imports the relevant service to do the actual work
+- Error handling per worker — failed jobs logged with context
+- Concurrency settings per worker type
+- Worker startup function called from server.ts
+
+---
+
+### `backend/src/queues/scheduler.ts`
+**Purpose:** Recurring scheduled jobs
+**Must contain:**
+- Cron-based scheduling for game ticks
+- Minute tick schedule
+- Hour tick schedule
+- Day tick schedule
+- Week tick schedule
+- Idempotency key cleanup schedule
+- Trust recovery tick schedule
+- All schedules defined as cron expressions with comments explaining the timing
+
+---
+
+## BACKEND SOURCE — SECURITY
+
+---
+
+### `backend/src/security/index.ts`
+**Purpose:** Security utilities and honeypot definitions
+**Must contain:**
+- Honeypot route handler — logs and blocks any request to honeypot URLs
+- Common attack pattern definitions
+- IP blocklist management functions
+- Security event logging functions
+- Rate limit store access functions
+
+---
+
+## BACKEND SOURCE — TYPES
+
+---
+
+### `backend/src/types/express.d.ts`
+**Purpose:** Extends Express's TypeScript types
+**Must contain:**
+- `Request` interface extension adding `user`, `requestId`, `body` typed overrides
+- User type definition matching the database schema
+- Any other custom request properties added by middleware
+
+---
+
+## BACKEND SOURCE — UTILS
+
+---
+
+### `backend/src/utils/alerts.ts`
+**Purpose:** System alert sending (to development team, not players)
+**Must contain:**
+- `sendCriticalAlert(message, context)` — for production emergencies
+- `sendEconomyAlert(metric, value, threshold)` — economy health alerts
+- `sendSecurityAlert(eventType, details)` — security events
+- Integration with alert channel (Slack webhook, PagerDuty, etc.) via environment config
+
+---
+
+### `backend/src/utils/apiDocs.ts`
+**Purpose:** Auto-generated API documentation
+**Must contain:**
+- OpenAPI/Swagger specification generation
+- Route scanning and documentation assembly
+- Schema export for frontend type generation
+- Served at `/api/docs` in development only
+
+---
+
+### `backend/src/utils/asyncHandler.ts`
+**Purpose:** Wrapper to eliminate try/catch boilerplate in route handlers
+**Must contain:**
+- Function that wraps async Express handlers
+- Catches any thrown error and passes to `next(error)`
+- Preserves TypeScript types through the wrapper
+- Example usage documented in comments
+
+---
+
+### `backend/src/utils/dbHelpers.ts`
+**Purpose:** Database query helper functions
+**Must contain:**
+- `withTransaction(callback)` — execute multiple queries in a transaction
+- `paginate(query, options)` — apply pagination to any query
+- `buildUpdateSet(data)` — safely build SET clause for updates
+- `softDelete(table, id)` — standardized soft delete
+- Query result type helpers
+
+---
+
+### `backend/src/utils/envValidator.ts`
+**Purpose:** Environment variable validation on startup
+**Must contain:**
+- List of all required environment variables
+- List of optional environment variables with defaults
+- Validation function called at startup — throws with clear message if required vars missing
+- Type coercion for non-string env vars (booleans, numbers)
+- Validation that values are in acceptable ranges where applicable
+
+---
+
+### `backend/src/utils/errors.ts`
+**Purpose:** Typed error classes for the application
+**Must contain:**
+- Base `AppError` class with code, message, statusCode, isOperational
+- `ValidationError` — 422, user input problem
+- `AuthenticationError` — 401, not logged in
+- `AuthorizationError` — 403, no permission
+- `NotFoundError` — 404, resource doesn't exist
+- `ConflictError` — 409, state conflict (already in gang, etc.)
+- `GameError` — 400, game rule violation (not enough nerve, etc.)
+- `RateLimitError` — 429, too many requests
+- `PaymentError` — 402, payment problem
+- Error code constants for each error type (used for frontend i18n)
+
+---
+
+### `backend/src/utils/gracefulShutdown.ts`
+**Purpose:** Clean application shutdown handler
+**Must contain:**
+- Signal handler for SIGTERM and SIGINT
+- Stop accepting new requests
+- Wait for in-flight requests to complete (with timeout)
+- Drain job queues
+- Close database connections
+- Close Redis connections
+- Exit with appropriate code
+- Timeout: if shutdown takes longer than 30 seconds, force exit
+
+---
+
+### `backend/src/utils/logger.ts`
+**Purpose:** Structured logging utility
+**Must contain:**
+- Logger instance with log levels: error, warn, info, debug
+- Log format: JSON in production, human-readable in development
+- Automatic inclusion of: timestamp, log level, request ID (if in context), service name
+- Child logger factory — create loggers with preset context
+- Log level controlled by environment variable
+- Never log sensitive data — password, tokens, full card numbers
+
+---
+
+### `backend/src/utils/pagination.ts`
+**Purpose:** Standardized pagination helper
+**Must contain:**
+- `parsePaginationParams(query)` — extract and validate page/limit from query string
+- `buildPaginationMeta(total, page, limit)` — build response metadata
+- Default values and maximum limits enforced
+- Cursor-based pagination support for high-volume tables
+- Response shape: `{ data: [], meta: { page, limit, total, totalPages } }`
+
+---
+
+### `backend/src/utils/profanityFilter.ts`
+**Purpose:** Content filtering for player-submitted text
+**Must contain:**
+- `containsProfanity(text)` — boolean check
+- `cleanText(text)` — replace with asterisks
+- `isSevere(text)` — flag for severe content needing moderation
+- Word list maintained as separate file — not hardcoded inline
+- Unicode normalization before checking (bypass attempts)
+- Context-aware: different thresholds for username vs. chat vs. forum
+
+---
+
+### `backend/src/utils/sanitize.ts`
+**Purpose:** Input sanitization functions
+**Must contain:**
+- `sanitizeString(input)` — strip HTML, normalize whitespace
+- `sanitizeUsername(input)` — enforce username format rules
+- `sanitizeHtml(input)` — allow safe HTML subset for forum posts
+- `sanitizeNumber(input)` — ensure numeric, in range
+- `sanitizeObject(input, allowedKeys)` — strip unknown keys from objects
+- All functions return sanitized value or throw if unsalvageable
+
+---
+
+### `backend/src/utils/schemas.ts`
+**Purpose:** Shared Zod validation schemas
+**Must contain:**
+- `paginationSchema` — page, limit query params
+- `userIdSchema` — valid user ID format
+- `usernameSchema` — username rules
+- `passwordSchema` — password strength rules
+- `amountSchema` — positive number for currency amounts
+- `messageContentSchema` — message length and content rules
+- Re-usable schemas imported by route-specific validation schemas
+
+---
+
+## BACKEND — MIGRATIONS
+
+*Each migration file follows the same format:*
+- Export `up(knex)` function — applies the migration
+- Export `down(knex)` function — reverses the migration
+- No data manipulation in migrations, only schema changes
+- Data seeding is separate scripts
+- Comments explaining why the migration exists
+- Idempotent where possible
+
+---
+
+### Migration Naming Convention:
+`{timestamp}_{description}.js`
+
+### Each migration must contain:
+- The schema change it makes
+- An index addition if any foreign keys are added
+- A `down` migration that completely undoes the `up`
+- A comment at the top explaining why this migration was needed
+
+---
+
+## BACKEND — SCRIPTS
+
+---
+
+### `backend/scripts/seedDev.ts`
+**Purpose:** Populate local database with realistic test data
+**Must contain:**
+- Create admin user with known credentials
+- Create 50+ player accounts in various states (new, veteran, banned, in hospital, in jail)
+- Create 5+ gangs in various states (active war, peace, different sizes)
+- Create market listings
+- Create forum threads and posts
+- Create newspaper articles
+- Populate crime history, attack history
+- All IDs deterministic — same seed produces same data
+- Progress logging so developer knows it's working
+
+---
+
+### `backend/scripts/seedCrimes.ts`
+**Purpose:** Populate crime type definitions in database
+**Must contain:**
+- All crime types with their parameters
+- Idempotent — can be re-run without creating duplicates
+- Verify seeded data after insertion
+
+---
+
+### `backend/scripts/backupDatabase.ts`
+**Purpose:** Database backup script
+**Must contain:**
+- pg_dump execution with correct connection params
+- Backup file naming with timestamp
+- Compression of backup
+- Verification that backup file is non-zero size
+- Upload to configured backup destination
+- Cleanup of old local backup files
+
+---
+
+### `backend/scripts/resetUsersForLaunch.ts`
+**Purpose:** Pre-launch beta character wipe
+**Must contain:**
+- Confirmation prompt before doing anything
+- Wipe all game data (stats, items, currency, gang membership)
+- Preserve account credentials (email, Firebase UID, username)
+- Preserve beta badge grant
+- Log all actions taken
+- Dry-run mode flag that shows what would be deleted without deleting
+
+---
+
+# ═══════════════════════════════
+# FRONTEND DIRECTORY
+# ═══════════════════════════════
+
+---
+
+## FRONTEND ROOT FILES
+
+---
+
+### `frontend/package.json`
+**Must contain:**
+- All frontend dependencies
+- Scripts: `dev`, `build`, `preview`, `test`, `lint`, `type-check`
+- Vite as build tool
+- React and TypeScript versions pinned
+
+---
+
+### `frontend/vite.config.ts`
+**Must contain:**
+- Path aliases matching backend (for any shared types)
+- Build optimization: code splitting by route
+- Asset handling: image optimization
+- Environment variable prefix configuration (only VITE_ vars exposed)
+- Proxy configuration for local development (forward `/api` to backend)
+- PWA plugin configuration
+
+---
+
+### `frontend/vitest.config.ts`
+**Must contain:**
+- jsdom environment for React component testing
+- Global test setup file reference
+- Coverage thresholds
+- Module aliases
+- Exclude patterns for non-test files
+
+---
+
+### `frontend/tsconfig.app.json`
+**Must contain:**
+- Strict TypeScript for the application code
+- Path aliases
+- React JSX transform
+
+---
+
+### `frontend/index.html`
+**Must contain:**
+- Proper meta tags: viewport, description, Open Graph
+- Theme color meta tag
+- Favicon links
+- PWA manifest link
+- The root div for React mounting
+- No inline scripts
+- Preconnect hints for Firebase and API
+
+---
+
+## FRONTEND SOURCE — ENTRY
+
+---
+
+### `frontend/src/main.tsx`
+**Purpose:** Application entry point
+**Must contain:**
+- React root creation
+- Provider wrapping in correct order:
+  1. `ErrorBoundary`
+  2. `QueryClientProvider`
+  3. `AuthProvider`
+  4. `ThemeProvider`
+  5. `Router`
+- Strict mode in development
+- No business logic
+
+---
+
+### `frontend/src/App.tsx`
+**Purpose:** Route definitions
+**Must contain:**
+- All application routes defined
+- Route groups: public, authenticated, admin
+- Lazy loading for all page components (code splitting)
+- `ProtectedRoute` wrapping for authenticated routes
+- `AdminRoute` wrapping for admin routes
+- Catch-all 404 route
+- Suspense boundary for lazy-loaded components
+
+---
+
+## FRONTEND SOURCE — CONTEXT
+
+---
+
+### `frontend/src/context/AuthContext.tsx`
+**Purpose:** Authentication state management
+**Must contain:**
+- Firebase auth state listener
+- Current user state
+- Loading state during initial auth check
+- `login()`, `logout()`, `register()` functions
+- Backend user profile fetching after Firebase auth
+- Context value: `{ user, firebaseUser, loading, login, logout, register }`
+- No direct API calls for non-auth things
+
+---
+
+### `frontend/src/context/ThemeContext.tsx`
+**Purpose:** Theme (dark/light) state management
+**Must contain:**
+- Current theme state
+- Toggle function
+- Persistence to localStorage
+- System preference detection on first load
+- CSS class application to document root
+
+---
+
+## FRONTEND SOURCE — HOOKS
+
+---
+
+### `frontend/src/hooks/useAuth.ts`
+**Purpose:** Convenient hook to consume AuthContext
+**Must contain:**
+- Context consumption with null guard
+- Throw helpful error if used outside AuthProvider
+
+---
+
+### `frontend/src/hooks/useGameQueries.ts`
+**Purpose:** React Query hooks for game data
+**Must contain:**
+- `usePlayerStats()` — current player stats with refetch interval
+- `useInventory()` — player inventory
+- `useGangInfo()` — player's gang
+- `useMissions()` — available missions
+- `useMarketListings(filters)` — market data
+- `useLeaderboard(category)` — leaderboard data
+- Query key constants defined at top of file
+- Invalidation helpers — call to refresh specific queries after mutations
+
+---
+
+### `frontend/src/hooks/useSocket.ts`
+**Purpose:** Socket.IO connection management
+**Must contain:**
+- Connection initialization with auth token
+- Connection state (connected/disconnected)
+- Reconnection handling
+- Event subscription helper: `subscribe(event, handler)`
+- Unsubscription on component unmount
+- Expose `emit(event, data)` function
+- Connection status indicator data
+
+---
+
+### `frontend/src/hooks/useCountUp.ts`
+**Purpose:** Animated number counter for stat displays
+**Must contain:**
+- Animates from old value to new value
+- Configurable duration
+- Easing function
+- Returns current display value
+
+---
+
+### `frontend/src/hooks/useFocusTrap.ts`
+**Purpose:** Trap focus within modal dialogs for accessibility
+**Must contain:**
+- Accept ref to container element
+- Find all focusable elements within container
+- Intercept Tab key to cycle within container
+- Escape key handling
+
+---
+
+### `frontend/src/hooks/useTheme.ts`
+**Purpose:** Convenient hook to consume ThemeContext
+**Must contain:**
+- Context consumption
+- Returns `{ theme, toggleTheme }`
+
+---
+
+## FRONTEND SOURCE — SERVICES
+
+*Each service file is the HTTP client layer for one backend domain*
+*Format: async functions, return typed data, throw ApiError on failure*
+
+---
+
+### `frontend/src/services/api.ts`
+**Purpose:** Base API client
+**Must contain:**
+- Fetch wrapper with base URL from environment
+- Automatic Firebase token attachment to all requests
+- Request ID header attachment
+- Response parsing — JSON with error handling
+- Token refresh on 401
+- Throws `ApiError` with structured error info on non-2xx responses
+- Retry logic for network failures (not for 4xx errors)
+- `get(path, options)`, `post(path, body)`, `put(path, body)`, `delete(path)` exports
+
+---
+
+### `frontend/src/services/crimes.ts`
+**Must contain:**
+- `getCrimeOptions()` — available crimes with success chances
+- `commitCrime(crimeType)` — attempt crime, returns outcome
+- `getCrimeHistory(page, limit)` — paginated history
+
+---
+
+### `frontend/src/services/attack.ts`
+**Must contain:**
+- `attackPlayer(targetId, options)` — initiate attack
+- `getAttackHistory(page, limit)` — own history
+- `getBounties()` — active bounty list
+- `placeBounty(targetId, amount)` — place bounty
+
+---
+
+*(All other service files follow the same pattern — typed functions calling the api.ts client)*
+
+---
+
+### `frontend/src/services/socket.ts`
+**Purpose:** Socket.IO client singleton
+**Must contain:**
+- Socket instance creation
+- Connection with auth header
+- Export of socket instance
+- Event name constants (prevent typos)
+
+---
+
+### `frontend/src/services/analytics.ts`
+**Purpose:** Client-side analytics event tracking
+**Must contain:**
+- `trackEvent(eventName, properties)` — send analytics event
+- `trackPageView(pageName)` — page view tracking
+- `trackError(error, context)` — error tracking
+- Privacy-respecting: respect Do Not Track header
+- Queue events if analytics service is unavailable
+
+---
+
+### `frontend/src/services/features.ts`
+**Purpose:** Feature flag client
+**Must contain:**
+- `isFeatureEnabled(featureName)` — check if feature is on for current user
+- `getFeatureFlags()` — fetch all flags from backend
+- Cache flags locally for the session
+- TypeScript enum or union type of all known feature flag names
+
+---
+
+## FRONTEND SOURCE — PAGES
+
+*Each page file format:*
+- Functional React component as default export
+- Fetches its own data via service hooks (React Query)
+- Handles loading state — show skeleton
+- Handles error state — show error with retry
+- Handles empty state — show empty state component
+- Minimal logic — extract complex logic to hooks or utilities
+- Import its own CSS from the styles directory
+
+---
+
+### `frontend/src/pages/Landing.tsx`
+**Must contain:**
+- Hero section with game description
+- Features section
+- Stats section (live player count etc.)
+- Call to action to register or login
+- No authenticated content — redirect if logged in
+- SEO meta tags via document.title and meta manipulation
+
+---
+
+### `frontend/src/pages/Register.tsx`
+**Must contain:**
+- Multi-step registration flow:
+  1. Age verification
+  2. Terms acceptance
+  3. Firebase email/password form
+  4. Username selection
+  5. Referral code (optional)
+  6. Origin story selection (character creation)
+- Turnstile challenge integration
+- Error handling per step
+- Progress indicator
+
+---
+
+### `frontend/src/pages/Login.tsx`
+**Must contain:**
+- Firebase email/password form
+- Google OAuth option
+- Forgot password link
+- Redirect to game after successful login
+- Rate limit error handling with countdown display
+
+---
+
+### `frontend/src/pages/Home.tsx`
+**Purpose:** Player dashboard — the main hub after login
+**Must contain:**
+- Current stats summary (energy, nerve, health)
+- Quick action links (crimes, gym, market)
+- Active notifications/events
+- Faction summary if in a faction
+- Current missions in progress
+- Latest newspaper headline
+- Recent attack/crime activity
+
+---
+
+### `frontend/src/pages/Crimes.tsx`
+**Must contain:**
+- List of available crimes with:
+  - Name and description
+  - Nerve cost
+  - Success chance indicator
+  - Estimated reward range
+  - Minimum stat requirements
+- Commit crime button per crime
+- Outcome display (success/failure with lore-consistent message)
+- Cooldown display after committing
+- Crime history section
+
+---
+
+### `frontend/src/pages/Gym.tsx`
+**Must contain:**
+- Current stats display
+- Training options per stat
+- Energy cost per training session
+- Gain preview (how much this session will add)
+- Train button
+- Training history
+- Stat caps and progress to next milestone
+
+---
+
+### `frontend/src/pages/Attack.tsx`
+**Must contain:**
+- Target search (by username)
+- Target preview (public stats, current district)
+- Attack options (attack, mug)
+- Pre-attack eligibility check (player in hospital? immune?)
+- Attack outcome display with round-by-round summary
+- Hospital/loss result handling
+- Bounty placement option
+
+---
+
+### `frontend/src/pages/Market.tsx`
+**Must contain:**
+- Browse listings with filters (item type, price range)
+- Search by item name
+- Each listing: item name, condition, quantity, price, seller
+- Buy button with confirmation
+- My listings section
+- Create listing form
+- Price history chart per item
+
+---
+
+### `frontend/src/pages/Gang.tsx`
+**Must contain:**
+- Gang info if member (name, rank, territory, treasury)
+- Member list with ranks
+- Gang actions based on rank (invite, kick, promote)
+- Join gang section if not in one
+- Create gang form
+- Gang news/announcements
+
+---
+
+### `frontend/src/pages/Profile.tsx`
+**Must contain:**
+- Public profile view for any player
+- Stats (with privacy-respecting hiding of sensitive stats)
+- Faction and rank
+- Reputation and titles
+- Achievement badges
+- Recent activity log (public events only)
+- Message button
+- Report user button
+
+---
+
+### `frontend/src/pages/Settings.tsx`
+**Must contain:**
+- Account section: email change, password change, 2FA setup
+- Privacy section: which stats are public
+- Notification preferences
+- Active sessions list with logout option
+- Data export request
+- Account deletion request (with strong confirmation)
+
+---
+
+### `frontend/src/pages/Admin.tsx`
+**Must contain:**
+- Only renders for admin users (AdminRoute wrapper)
+- Dashboard sections:
+  - Player management (search, view, ban)
+  - Economy health metrics
+  - Report queue (player reports)
+  - Announcements management
+  - Audit log
+  - Game config editor
+  - Newspaper management
+
+---
+
+*(All other pages follow the same data-fetching, loading-state, error-state pattern)*
+
+---
+
+## FRONTEND SOURCE — COMPONENTS
+
+---
+
+### `frontend/src/components/Shell.tsx`
+**Purpose:** Authenticated page layout wrapper
+**Must contain:**
+- Side navigation or top navigation
+- Header with player name, currency display, notification bell
+- Main content area
+- Footer
+- Socket connection status indicator
+- Energy/Nerve bars in persistent view
+
+---
+
+### `frontend/src/components/Header.tsx`
+**Must contain:**
+- Logo/game name
+- Navigation links (context-aware: different for logged in vs. out)
+- Theme toggle
+- Notification indicator
+- Player mini-profile (avatar, name, level)
+- Mobile menu trigger
+
+---
+
+### `frontend/src/components/ProtectedRoute.tsx`
+**Must contain:**
+- Check auth state from context
+- Redirect to login if not authenticated
+- Show loading spinner during auth check (not redirect during loading)
+- Optional role requirement prop
+
+---
+
+### `frontend/src/components/AdminRoute.tsx`
+**Must contain:**
+- Extends ProtectedRoute
+- Additionally checks for admin role
+- Redirects to home if authenticated but not admin
+
+---
+
+### `frontend/src/components/ErrorBoundary.tsx`
+**Must contain:**
+- Class component (required for error boundary)
+- Catches render errors
+- Logs to error tracking service
+- Shows friendly error UI (not stack trace)
+- Provides refresh/home button
+
+---
+
+### `frontend/src/components/ui/Toast.tsx`
+**Must contain:**
+- Toast notification display
+- Types: success, error, warning, info
+- Auto-dismiss with configurable duration
+- Manual dismiss button
+- Animation in and out
+- Accessible (role="alert")
+
+---
+
+### `frontend/src/components/ui/Modal.tsx`
+**Must contain:**
+- Overlay with backdrop click to close
+- Focus trap (using useFocusTrap hook)
+- Escape key close
+- Accessible: role="dialog", aria-modal, aria-labelledby
+- Animation open/close
+- Portal rendering (not inline in DOM)
+
+---
+
+### `frontend/src/components/ui/Skeleton.tsx`
+**Purpose:** Loading placeholder matching content shape
+**Must contain:**
+- Configurable width and height
+- Animated shimmer effect
+- Variants: text, card, avatar, table row
+
+---
+
+### `frontend/src/components/ui/EmptyState.tsx`
+**Must contain:**
+- Icon prop
+- Title and description props
+- Optional action button
+- Consistent styling for all empty lists/states
+
+---
+
+## FRONTEND SOURCE — UTILS
+
+---
+
+### `frontend/src/utils/apiError.ts`
+**Purpose:** Typed API error class
+**Must contain:**
+- `ApiError` class with `code`, `message`, `statusCode`, `fieldErrors`
+- Factory function to create from fetch response
+- `isApiError(error)` type guard
+
+---
+
+### `frontend/src/utils/toast.ts`
+**Purpose:** Programmatic toast triggering
+**Must contain:**
+- `showSuccess(message)`, `showError(message)`, `showWarning(message)`, `showInfo(message)`
+- Queue management for multiple toasts
+- Integration with Toast component
+
+---
+
+### `frontend/src/utils/ageVerification.ts`
+**Must contain:**
+- `verifyAge(birthDate)` — check minimum age requirement
+- `isAgeVerificationComplete()` — check localStorage flag
+- `markAgeVerified()` — set localStorage flag
+- Age calculation from date of birth
+
+---
+
+### `frontend/src/utils/cookieConsent.ts`
+**Must contain:**
+- `hasConsented()` — check if player accepted cookies
+- `grantConsent()` — record consent with timestamp
+- `revokeConsent()` — clear consent
+- Consent categories: necessary, analytics, marketing
+- `hasCategoryConsent(category)` — per-category check
+
+---
+
+### `frontend/src/utils/integrityCheck.ts`
+**Purpose:** Client-side integrity verification
+**Must contain:**
+- Detect developer tools open (optional, for anti-cheat signal)
+- Detect script injection attempts
+- Verify critical DOM elements haven't been manipulated
+- Report anomalies to backend behavior engine
+
+---
+
+### `frontend/src/utils/firebaseErrors.ts`
+**Must contain:**
+- Map of Firebase error codes to human-readable messages
+- `getFirebaseErrorMessage(code)` — returns player-friendly message
+- Covers all common Firebase auth errors
+
+---
+
+### `frontend/src/utils/userEvents.ts`
+**Purpose:** Client-side user behavior tracking for analytics
+**Must contain:**
+- `trackClick(element, context)` — track meaningful clicks
+- `trackFormSubmit(formName)` — track form submissions
+- `trackPageTime(pageName, duration)` — time on page
+- Privacy-respecting implementation
+
+---
+
+## FRONTEND SOURCE — TYPES
+
+---
+
+### `frontend/src/types/index.ts`
+**Purpose:** All TypeScript types for the frontend
+**Must contain:**
+- `User` type matching backend user shape
+- `PlayerStats` type
+- `Item` and `InventoryItem` types
+- `Crime` and `CrimeOutcome` types
+- `Attack` and `CombatResult` types
+- `Gang` and `GangMember` types
+- `Mission` and `MissionProgress` types
+- `MarketListing` type
+- `Notification` type
+- `PaginatedResponse<T>` generic type
+- `ApiError` type
+- All types exported as named exports — no default export
+
+---
+
+## FRONTEND SOURCE — STYLES
+
+*Each CSS file corresponds to its component or page.*
+*All CSS files use CSS custom properties from the design system.*
+
+---
+
+### `frontend/src/styles/design-system.css`
+**Purpose:** The single source of design truth
+**Must contain:**
+- Color tokens: `--color-bg-primary`, `--color-text-primary`, `--color-accent-primary`, etc.
+- Typography tokens: `--font-family-base`, `--font-size-sm`, `--font-size-md`, etc.
+- Spacing scale: `--space-1` through `--space-16`
+- Border radius tokens
+- Shadow tokens
+- Animation duration tokens
+- Breakpoint definitions as CSS custom properties or commented reference values
+- Dark theme as `:root[data-theme="dark"]` — toggled by ThemeContext
+
+---
+
+### `frontend/src/styles/global-polish.css`
+**Purpose:** Global styles and CSS resets
+**Must contain:**
+- CSS reset/normalize
+- Base body and html styles
+- Typography base styles
+- Link styles
+- Selection styles
+- Scrollbar styling
+- Focus ring styles for accessibility
+- Print styles
+
+---
+
+# ═══════════════════════════════
+# TEST FILES FORMAT SPECIFICATION
+# ═══════════════════════════════
+
+---
+
+## UNIT TEST FORMAT
+
+*Every unit test file (`*.test.ts`) must follow this format:*
+
+```
+DESCRIBE block: [ServiceName] or [UtilityName]
+  
+  BEFORE EACH: Reset mocks, set up minimal fixtures
+
+  DESCRIBE block: [functionName]
+    
+    IT: should [expected behavior] when [condition]
+    IT: should throw [ErrorType] when [invalid condition]  
+    IT: should return [expected shape] for valid input
+    
+  DESCRIBE block: [another function]
+    ...
+```
+
+**Every unit test file must contain:**
+- Mock of all external dependencies (database, Redis, external APIs)
+- At minimum: happy path test, error case test, edge case test
+- No real database calls
+- No real network calls
+- No real timers (use fake timers)
+- Test data as typed constants at top of file — not inline
+
+---
+
+## INTEGRATION TEST FORMAT
+
+*Every integration test file in `__tests__/integration/api/` must follow:*
+
+```
+DESCRIBE block: [Route Group] API
+
+  BEFORE ALL: Start test server, run migrations on test DB, seed minimal data
+
+  AFTER ALL: Drop test data, close connections
+
+  BEFORE EACH: Reset to known state for the specific test
+
+  DESCRIBE block: [HTTP Method] [route path]
+    
+    IT: returns [status code] for authenticated request with valid data
+    IT: returns 401 for unauthenticated request
+    IT: returns 422 for invalid request body
+    IT: returns 403 for insufficient permissions
+    IT: applies rate limiting after [n] requests
+```
+
+---
+
+## SPECIFIC TEST FILE REQUIREMENTS
+
+---
+
+### `backend/src/__tests__/crimeEngine.test.ts`
+**Must test:**
+- Success chance calculation for each crime type at various stat levels
+- That higher stats increase success chance
+- That stats at minimum requirement give non-zero chance
+- Reward range calculation
+- Nerve cost per crime type
+- Edge cases: zero stats, max stats, stats exactly at threshold
+
+---
+
+### `backend/src/__tests__/attackService.test.ts`
+**Must test:**
+- Combat outcome calculation with known stat inputs
+- Strategy modifiers apply correctly
+- Critical hit and fumble rate within expected variance over large sample
+- Hospital duration calculation from fight severity
+- Eligibility check blocks attack on immune players
+- Eligibility check blocks attack when attacker is in hospital
+
+---
+
+### `backend/src/__tests__/bankService.test.ts`
+**Must test:**
+- Deposit moves money from cash to bank correctly
+- Withdrawal fails with insufficient bank balance
+- Loan cannot be taken if existing loan outstanding
+- Interest accrual calculation
+- Loan marked delinquent after missed payments
+
+---
+
+### `backend/src/__tests__/behaviorEngine.test.ts`
+**Must test:**
+- Bot-like action patterns (identical timing) increase anomaly score
+- Human-like action patterns (variable timing) keep score low
+- Score caps at maximum value
+- Old actions age out of the analysis window
+
+---
+
+### `backend/src/__tests__/trustEngine.test.ts`
+**Must test:**
+- Score starts at midpoint for new players
+- Positive events increase score
+- Negative events decrease score
+- Score clamps to 0-100 range
+- Score history is recorded
+
+---
+
+### `backend/src/__tests__/integration/api/auth.test.ts`
+**Must test:**
+- Registration with valid Firebase token creates user record
+- Registration with invalid token returns 401
+- Registration with taken username returns 409
+- Login route returns user data for valid session
+- Logout invalidates session
+- Account with 2FA requires OTP
+
+---
+
+### `backend/src/__tests__/integration/api/crimes.test.ts`
+**Must test:**
+- Authenticated user can commit crime
+- Crime deducts correct nerve amount
+- Insufficient nerve returns 400
+- Crime below stat requirement returns 400
+- Crime outcome recorded in history
+- Rate limit applies after threshold
+
+---
+
+### `backend/src/__tests__/integration/api/e2e-smoke.test.ts`
+**Purpose:** End-to-end smoke test of the full game loop
+**Must test:**
+- Register → verify → login → commit crime → earn money → buy from market → train at gym → attack player → join gang
+- Each step verified with database assertions
+- Complete flow from new player to basic engagement
+
+---
+
+### `frontend/src/context/__tests__/AuthContext.test.tsx`
+**Must test:**
+- Loading state during Firebase auth initialization
+- User state populated after successful login
+- User state cleared after logout
+- Backend profile fetched after Firebase auth
+- Children don't render during loading state
+
+---
+
+# ═══════════════════════════════
+# COVERAGE REQUIREMENTS
+# ═══════════════════════════════
+
+| File Category | Statements | Branches | Functions | Lines |
+|---|---|---|---|---|
+| Services | 85% | 80% | 85% | 85% |
+| Utils | 90% | 85% | 90% | 90% |
+| Models | 80% | 75% | 80% | 80% |
+| Middleware | 85% | 80% | 85% | 85% |
+| Config | 70% | 65% | 70% | 70% |
+| Frontend Utils | 90% | 85% | 90% | 90% |
+| Frontend Services | 80% | 75% | 80% | 80% |
+
+---
+
+# ═══════════════════════════════
+# IMPORT ORDER STANDARD
+# ═══════════════════════════════
+
+*Every TypeScript/JavaScript file must organize imports in this order:*
+
+```
+1. Node built-in modules (path, fs, crypto)
+2. Third-party packages (express, zod, firebase-admin)
+3. Internal path aliases (@config/*, @services/*, @utils/*)
+4. Relative imports (./localFile, ../siblingFile)
+5. Type-only imports (import type ...)
+
+— blank line between each group —
+```
+
+---
+
+# ═══════════════════════════════
+# RESPONSE SHAPE STANDARD
+# ═══════════════════════════════
+
+*Every API endpoint must return one of these shapes:*
+
+**Success — Single item:**
+```
+{
+  data: { ...item },
+  meta: { requestId: string }
+}
+```
+
+**Success — List:**
+```
+{
+  data: [ ...items ],
+  meta: { 
+    page: number,
+    limit: number, 
+    total: number,
+    totalPages: number,
+    requestId: string
+  }
+}
+```
+
+**Error:**
+```
+{
+  error: {
+    code: string,
+    message: string,
+    fields?: { fieldName: string[] },
+    requestId: string
+  }
+}
+```
+
+---
+
+# FOUNDER'S FINAL NOTE
+
+> Every file in this project has a job. One job. Files that do too much get split. Files that do too little get merged. The format defined here is not a suggestion — it is the contract between every developer who will ever touch this codebase. Follow the format and Undercity's code will be as strong as its design. Deviate from it and you introduce the entropy that kills games.
+
+---
+
+*Undercity File Structure Specification v1.0*
+*Status: AUTHORITATIVE — Do not modify without founder approval*

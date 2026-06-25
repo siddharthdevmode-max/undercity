@@ -28,7 +28,6 @@ export default function FeatureTile({ feature, delay = 0 }: Props) {
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
     >
-      {/* Tag badge */}
       {feature.tag && (
         <div
           className="feature-tag"
@@ -41,20 +40,16 @@ export default function FeatureTile({ feature, delay = 0 }: Props) {
         </div>
       )}
 
-      {/* Icon */}
       <div className="feature-icon" aria-hidden="true">
         <Icon name={feature.icon} size={32} />
       </div>
 
-      {/* Name */}
       <div className="feature-name">{feature.name}</div>
 
-      {/* Description — shown when not hovered */}
       <div className={`feature-desc ${hovered ? 'feature-desc--hidden' : ''}`}>
         {feature.description}
       </div>
 
-      {/* Detail — shown on hover */}
       <div className={`feature-detail ${hovered ? 'feature-detail--visible' : ''}`}>
         {feature.detail}
       </div>

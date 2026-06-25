@@ -48,7 +48,6 @@ export async function getThreads(
   page        = 1
 ): Promise<{ threads: Thread[]; total: number }> {
   const perPage = 20;
-  // BUG FIX: clamp page to avoid NaN/negative offset
   const safePage = Math.max(1, isNaN(page) ? 1 : page);
   const offset   = (safePage - 1) * perPage;
 
@@ -64,8 +63,6 @@ export async function getThreads(
     ? `WHERE ${conditions.join(" AND ")}`
     : "";
 
-  // BUG FIX: use parameterized $n for LIMIT and OFFSET
-  // Never interpolate user-derived values into SQL strings
   params.push(perPage);
   const limitParam  = params.length;
   params.push(offset);

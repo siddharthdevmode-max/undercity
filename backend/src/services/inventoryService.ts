@@ -66,7 +66,6 @@ export async function useItem(
   itemId:   number,
   quantity = 1
 ): Promise<{ effects: Record<string, number>; remaining: number }> {
-  // 1. Check inventory
   const invR = await pool.query<{ quantity: number }>(
     `SELECT quantity FROM user_inventory
      WHERE user_id = $1 AND item_id = $2 LIMIT 1`,
@@ -76,7 +75,6 @@ export async function useItem(
     throw new ValidationError("You don't have enough of this item");
   }
 
-  // 2. Check item
   const itemR = await pool.query<{
     id: number; name: string; category: string;
     usable: boolean; base_price: number;
@@ -91,7 +89,6 @@ export async function useItem(
 
   const effects: Record<string, number> = {};
 
-  // 3. Apply effects
   switch (item.category) {
     case "medical": {
       const healAmount = quantity * 25;
@@ -168,14 +165,12 @@ export async function useItem(
     }
   }
 
-  // 4. Deduct inventory
   await pool.query(
     `UPDATE user_inventory SET quantity = quantity - $3
      WHERE user_id = $1 AND item_id = $2`,
     [userId, itemId, quantity]
   );
 
-  // 5. Log usage
   await pool.query(
     `INSERT INTO bank_transactions
        (user_id, type, amount, balance_before, balance_after, description)
@@ -183,7 +178,6 @@ export async function useItem(
     [userId, `Used ${quantity}x ${item.name}`]
   );
 
-  // 6. Get remaining
   const remainingR = await pool.query<{ quantity: number }>(
     `SELECT quantity FROM user_inventory
      WHERE user_id = $1 AND item_id = $2 LIMIT 1`,

@@ -33,7 +33,6 @@ export default function Hospital() {
   const hospitalSeconds = getSecondsRemaining(user?.hospitalUntil ?? null, now);
   const isHospitalized  = hospitalSeconds > 0;
 
-  // ── Auto-refresh when discharged ─────────────────────────
   useEffect(() => {
     if (isHospitalized) {
       wasHospitalizedRef.current = true;

@@ -1,17 +1,3 @@
-// ============================================================
-// INTERNAL ONLY MIDDLEWARE — UNDERCITY
-//
-// Restricts access to internal-only endpoints.
-// Used on: GET /health/metrics (Prometheus scrape endpoint)
-//
-// Allowed:
-//   - 127.0.0.1 / ::1           (loopback)
-//   - 10.0.0.0/8                (Docker internal)
-//   - 172.16.0.0/12             (Docker bridge)
-//   - 192.168.0.0/16            (private LAN)
-//
-// Everything else → 403 with no body (route appears to not exist)
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
@@ -40,12 +26,10 @@ function inRange(ip: string, cidr: string): boolean {
 }
 
 function isPrivateIp(ip: string): boolean {
-  // Strip IPv4-mapped IPv6 for range checks
   const clean = ip.startsWith("::ffff:") ? ip.slice(7) : ip;
 
   if (isLoopback(ip) || isLoopback(clean)) return true;
 
-  // Pure IPv6 (not mapped) — block unless loopback
   if (clean.includes(":")) return false;
 
   return (

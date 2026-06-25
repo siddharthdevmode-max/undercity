@@ -2,11 +2,6 @@ import { useEffect } from 'react';
 import { Modal } from './Modal';
 import '../../styles/ConfirmModal.css';
 
-// ============================================================
-// CONFIRM MODAL
-// Built on top of Modal — adds confirm/cancel actions
-// Enter key triggers confirm
-// ============================================================
 
 interface ConfirmModalProps {
   isOpen: boolean;
@@ -29,7 +24,6 @@ export function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  // Enter key triggers confirm
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {

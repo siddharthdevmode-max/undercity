@@ -1,10 +1,3 @@
-// ============================================================
-// SENTRY CONFIG — UNDERCITY
-// ============================================================
-// Initializes Sentry error tracking when DSN is provided.
-// In development (no DSN), exports safe no-ops so the rest
-// of the codebase doesn't need conditional imports.
-// ============================================================
 
 import { config } from "./index";
 import { logger } from "../utils/logger";
@@ -20,8 +13,6 @@ export function initSentry(): void {
   }
 
   try {
-    // Dynamic import so @sentry/node is only loaded when needed
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const SentryNode = require("@sentry/node");
 
     SentryNode.init({
@@ -48,14 +39,9 @@ export async function flushSentry(timeoutMs: number): Promise<void> {
   try {
     await _sentry.close(timeoutMs);
   } catch {
-    // non-fatal
   }
 }
 
-/**
- * Proxy object that delegates to real Sentry when available,
- * otherwise provides safe no-ops.
- */
 export const Sentry = {
   captureException(err: unknown): void {
     if (_sentry) {
@@ -63,7 +49,6 @@ export const Sentry = {
     }
   },
 
-  // FIX: use SeverityLevel union instead of any
   captureMessage(msg: string, level?: SeverityLevel): void {
     if (_sentry) {
       _sentry.captureMessage(msg, level);
@@ -74,7 +59,5 @@ export const Sentry = {
     if (_sentry?.setupExpressErrorHandler) {
       _sentry.setupExpressErrorHandler(app);
     }
-    // No-op when Sentry is not initialized — error handler
-    // in errorHandler.ts still catches everything.
   },
 };

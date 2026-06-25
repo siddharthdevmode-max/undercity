@@ -98,7 +98,6 @@ export async function buyProperty(
 export async function collectIncome(
   userId: number
 ): Promise<{ message: string; totalIncome: number; money: number }> {
-  // Query 1: eligible properties with 24h cooldown filter
   const propsR = await pool.query(
     `SELECT p.id, p.name, p.daily_income
      FROM user_properties up
@@ -123,19 +122,16 @@ export async function collectIncome(
     totalIncome += (row as { daily_income: number }).daily_income;
   }
 
-  // Query 2: credit money
   await pool.query(
     `UPDATE users SET money = money + $2, updated_at = NOW() WHERE id = $1`,
     [userId, totalIncome]
   );
 
-  // Query 3: get updated balance
   const userR = await pool.query<{ money: number }>(
     `SELECT money FROM users WHERE id = $1 LIMIT 1`,
     [userId]
   );
 
-  // Query 4: stamp last_collected_at (non-critical, fire-and-forget)
   const propertyIds = propsR.rows.map((r: { id: number }) => r.id);
   pool.query(
     `UPDATE user_properties

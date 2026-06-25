@@ -1,23 +1,7 @@
-// ============================================================
-// ALERT UTILITY — UNDERCITY
-// ============================================================
-// Fire-and-forget alert system with:
-//   - Discord + Slack webhook delivery
-//   - Deduplication with cooldown (5 min per key)
-//   - Bounded queue (max 50 pending alerts)
-//   - 1 alert/second rate limiting to respect webhook limits
-//   - No-op in test environment
-//   - Forced alerts in dev via FORCE_ALERTS=true
-//
-// Usage:
-//   void Alerts.serverStarted(port, env)    ← fire-and-forget
-//   await sendAlert({ ... })                ← awaitable
-// ============================================================
 
 import { logger } from "./logger";
 import { config  } from "../config";
 
-// ── Types ─────────────────────────────────────────────────
 
 export type AlertSeverity = "info" | "warning" | "critical";
 
@@ -30,7 +14,6 @@ export interface AlertPayload {
   dedupeKey?: string;
 }
 
-// ── Visual Constants ──────────────────────────────────────
 
 const DISCORD_COLORS: Record<AlertSeverity, number> = {
   info:     0x3498db, // Blue
@@ -44,10 +27,6 @@ const SEVERITY_EMOJI: Record<AlertSeverity, string> = {
   critical: "🚨",
 };
 
-// ── Deduplication ─────────────────────────────────────────
-// Prevents alert spam when the same event fires repeatedly.
-// Cooldown: 5 minutes per dedupeKey.
-// Memory bound: prune entries older than 24h when map exceeds 500.
 
 const DEDUPE_COOLDOWN_MS = 5 * 60 * 1_000;   // 5 minutes
 const DEDUPE_MAX_AGE_MS  = 24 * 60 * 60 * 1_000; // 24 hours
@@ -75,10 +54,6 @@ function markSent(payload: AlertPayload): void {
   if (dedupeMap.size > DEDUPE_PRUNE_SIZE) pruneDedupe();
 }
 
-// ── Alert Queue ───────────────────────────────────────────
-// Processes one alert per second to respect webhook rate limits.
-// Drops the OLDEST alert when full to ensure recent alerts
-// (like shutdown/crash) are always delivered.
 
 const MAX_QUEUE_SIZE    = 50;
 const QUEUE_INTERVAL_MS = 1_000;
@@ -87,7 +62,6 @@ const alertQueue: AlertPayload[]                   = [];
 let   isProcessing                                 = false;
 let   queueInterval: ReturnType<typeof setInterval> | null = null;
 
-// ── Webhook Senders ───────────────────────────────────────
 
 async function sendDiscordAlert(payload: AlertPayload): Promise<void> {
   const webhookUrl = config.discordAlertWebhook;
@@ -179,7 +153,6 @@ async function sendSlackAlert(payload: AlertPayload): Promise<void> {
   }
 }
 
-// ── Queue Processor ───────────────────────────────────────
 
 async function processQueue(): Promise<void> {
   if (isProcessing || alertQueue.length === 0) return;
@@ -188,7 +161,6 @@ async function processQueue(): Promise<void> {
   const payload   = alertQueue.shift()!;
 
   try {
-    // Send to both channels in parallel — one failure doesn't block the other
     await Promise.allSettled([
       sendDiscordAlert(payload),
       sendSlackAlert(payload),
@@ -205,7 +177,6 @@ async function processQueue(): Promise<void> {
 function ensureQueueStarted(): void {
   if (queueInterval || config.isTest) return;
   queueInterval = setInterval(() => void processQueue(), QUEUE_INTERVAL_MS);
-  // unref() — alert queue must not block graceful shutdown
   queueInterval.unref();
 }
 
@@ -216,17 +187,10 @@ export function stopAlertQueue(): void {
   logger.info("[Alerts] Queue stopped");
 }
 
-// ── Core sendAlert ────────────────────────────────────────
 
-/**
- * Enqueues an alert for delivery to Discord and/or Slack.
- * No-op in test. No-op in dev unless FORCE_ALERTS=true.
- * Returns a Promise so callers can await or fire-and-forget.
- */
 export async function sendAlert(payload: AlertPayload): Promise<void> {
   if (!config.isProduction && !config.forceAlerts) return;
 
-  // Always log — even if webhook delivery is skipped
   const logFn =
     payload.severity === "critical" ? logger.error.bind(logger) :
     payload.severity === "warning"  ? logger.warn.bind(logger)  :
@@ -244,7 +208,6 @@ export async function sendAlert(payload: AlertPayload): Promise<void> {
 
   markSent(payload);
 
-  // Drop oldest if queue is full — ensures recent alerts always get in
   if (alertQueue.length >= MAX_QUEUE_SIZE) {
     alertQueue.shift();
     logger.warn("[Alerts] Queue full — oldest alert dropped");
@@ -254,7 +217,6 @@ export async function sendAlert(payload: AlertPayload): Promise<void> {
   alertQueue.push(payload);
 }
 
-// ── Shorthand Helpers ─────────────────────────────────────
 
 export const alertCritical = (
   title:      string,
@@ -280,13 +242,9 @@ export const alertInfo = (
 ): Promise<void> =>
   sendAlert({ title, message, severity: "info", fields, dedupeKey });
 
-// ── Alerts Object ─────────────────────────────────────────
-// Named, typed, deduplicated alert events for the whole system.
-// Import and call: void Alerts.serverStarted(port, env)
 
 export const Alerts = {
 
-  // ── Server lifecycle ────────────────────────────────────
   serverStarted: (port: number, env: string) =>
     alertInfo(
       "Server Started",
@@ -311,7 +269,6 @@ export const Alerts = {
       "scheduled-jobs-failed"
     ),
 
-  // ── Infrastructure ──────────────────────────────────────
   redisDown: (label: string) =>
     alertCritical(
       "Redis Connection Lost",
@@ -352,7 +309,6 @@ export const Alerts = {
       "high-error-rate"
     ),
 
-  // ── Game systems ────────────────────────────────────────
   gameTickSlow: (durationMs: number) =>
     alertCritical(
       "Game Tick Slow",
@@ -385,7 +341,6 @@ export const Alerts = {
       "backup-succeeded"
     ),
 
-  // ── Security ────────────────────────────────────────────
   hardBan: (uid: string, reason: string, ip?: string) =>
     alertCritical(
       "User Hard Banned",
@@ -426,7 +381,6 @@ export const Alerts = {
       `mass-violation:${uid}:${violationType}`
     ),
 
-  // ── Payments ────────────────────────────────────────────
   paymentFailed: (uid: string, amount: number, reason: string) =>
     alertWarning(
       "Payment Failed",
@@ -435,7 +389,6 @@ export const Alerts = {
       `payment-failed:${uid}`
     ),
 
-  // Covers both LemonSqueezy and Razorpay webhook failures
   webhookFailed: (
     provider: "lemonsqueezy" | "razorpay",
     reason:   string,
@@ -453,7 +406,6 @@ export const Alerts = {
       `webhook-failed:${provider}`
     ),
 
-  // ── Admin actions ────────────────────────────────────────
   maintenanceToggled: (enabled: boolean, adminUid: string) =>
     alertCritical(
       `Maintenance Mode ${enabled ? "ENABLED" : "DISABLED"}`,
@@ -470,7 +422,6 @@ export const Alerts = {
       "registration-toggle"
     ),
 
-  // ── User milestones ──────────────────────────────────────
   newUser: (username: string, uid: string) =>
     alertInfo(
       "New User Registered",
@@ -478,7 +429,6 @@ export const Alerts = {
       { uid: uid.slice(0, 8) }
     ),
 
-  // ── Generic escape hatch ─────────────────────────────────
   systemError: (
     title:    string,
     message:  string,

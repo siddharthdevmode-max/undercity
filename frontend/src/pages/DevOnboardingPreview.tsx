@@ -1,11 +1,3 @@
-/**
- * DEV-ONLY preview of the Onboarding flow.
- * - No auth required
- * - No API calls (finish() just navigates)
- * - Auto-disabled in production builds
- *
- * Visit: http://localhost:5173/dev/onboarding
- */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
@@ -45,7 +37,6 @@ export default function DevOnboardingPreview() {
     <div className="onboarding-page">
       <Header />
 
-      {/* DEV banner */}
       <div style={{
         position: "fixed", top: 0, left: 0, right: 0,
         background: "#ff9800", color: "#000", textAlign: "center",
@@ -67,7 +58,6 @@ export default function DevOnboardingPreview() {
           ))}
         </div>
 
-        {/* Dev quick-nav buttons */}
         <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
           {Array.from({ length: TOTAL_STEPS }, (_, i) => (
             <button

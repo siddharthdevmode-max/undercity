@@ -10,8 +10,6 @@ export interface LeaderboardEntry {
 
 type LeaderboardType = "level" | "money" | "crimes" | "points";
 
-// BUG FIX: strict whitelist maps — never interpolate user input into SQL
-// Each type maps to exact SQL column reference used in ORDER BY and SELECT
 const ORDER_MAP: Record<LeaderboardType, string> = {
   level:  "u.level DESC, u.points DESC",
   money:  "u.money DESC",
@@ -31,7 +29,6 @@ export async function getLeaderboard(
   limit  = 20,
   offset = 0
 ): Promise<{ entries: LeaderboardEntry[]; total: number }> {
-  // Validate type against whitelist
   if (!ORDER_MAP[type]) {
     type = "level";
   }
@@ -39,7 +36,6 @@ export async function getLeaderboard(
   const orderCol = ORDER_MAP[type]!;
   const valueCol = VALUE_COL_MAP[type]!;
 
-  // BUG FIX: correct table name — user_crime_progress not crime_progress
   const joinClause = type === "crimes"
     ? `JOIN (
          SELECT user_id, SUM(attempts) AS total_crimes

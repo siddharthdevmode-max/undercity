@@ -1,9 +1,3 @@
-// ============================================================
-// MFA ROUTES — UNDERCITY
-// FIX: authAdmin.getUser() now guarded with config.isTest
-//      In test env, authAdmin is a Proxy that throws on access.
-//      Guard prevents integration test crashes.
-// ============================================================
 
 import { Router }              from "express";
 import { verifyFirebaseToken } from "../middleware/firebaseAuth";
@@ -60,9 +54,6 @@ async function invalidateMfaCache(uid: string): Promise<void> {
   } catch { /* Non-fatal */ }
 }
 
-// ============================================================
-// GET /api/mfa/status
-// ============================================================
 router.get(
   "/status",
   mfaLimiter,
@@ -70,14 +61,11 @@ router.get(
   asyncHandler(async (req, res) => {
     const { uid } = req.firebaseUser!;
 
-    // FIX: Skip Firebase Admin call in test — authAdmin is a Proxy
-    // that throws on any property access in test environment
     if (config.isTest) {
       res.json({ mfaEnabled: false, factors: [], _test: true });
       return;
     }
 
-    // Try cache first
     const cached = await getCachedMfaStatus(uid);
     if (cached) {
       res.json({ ...cached, _cached: true });
@@ -107,15 +95,11 @@ router.get(
         uid:   uid.substring(0, 8),
         error: err instanceof Error ? err.message : String(err),
       });
-      // Fail gracefully — return unknown state, don't crash
       res.json({ mfaEnabled: false, factors: [], _error: "status_unavailable" });
     }
   })
 );
 
-// ============================================================
-// GET /api/mfa/instructions
-// ============================================================
 router.get(
   "/instructions",
   mfaLimiter,
@@ -141,9 +125,6 @@ router.get(
   })
 );
 
-// ============================================================
-// POST /api/mfa/log-change
-// ============================================================
 router.post(
   "/log-change",
   mfaLimiter,

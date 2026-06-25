@@ -6,7 +6,6 @@ export function useCountUp(target: number, duration = 1500, start = false) {
   const lastTargetRef = useRef(target);
 
   useEffect(() => {
-    // Reset animation if target changes (e.g. data refresh)
     if (lastTargetRef.current !== target) {
       animatedRef.current = false;
       lastTargetRef.current = target;

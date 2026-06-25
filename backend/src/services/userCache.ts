@@ -44,7 +44,6 @@ export async function invalidateUserCache(uid: string): Promise<void> {
   try {
     await redis.del(cacheKey(uid));
   } catch {
-    // non-fatal
   }
 }
 

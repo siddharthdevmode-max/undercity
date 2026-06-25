@@ -1,23 +1,3 @@
-// ============================================================
-// TIER CONFIGURATION — UNDERCITY
-//
-// TIERS:
-//   player      = free (default)
-//   citizen     = Black Card — one-time $4.99 (31 days)
-//   contributor = monthly subscription $7.99/month
-//
-// NERVE REGEN:
-//   player/citizen:  1 nerve every 5 minutes (300s)
-//   contributor:     1 nerve every 3 minutes (180s)
-//
-// ENERGY REGEN:
-//   player:      +5 energy every 15 minutes (900s)
-//   citizen:     +5 energy every 12 minutes (720s)
-//   contributor: +5 energy every 10 minutes (600s)
-//
-// Single source of truth — used by:
-//   gameTick.ts, nerveService.ts, paymentService.ts
-// ============================================================
 
 export type UserTier = "player" | "citizen" | "contributor";
 

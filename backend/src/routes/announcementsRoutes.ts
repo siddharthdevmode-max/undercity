@@ -25,7 +25,6 @@ const updateSchema = z.object({
 const router = Router();
 router.use(noCache);
 
-// Public — get active announcements
 router.get("/", asyncHandler(async (_req, res) => {
   const r = await pool.query(
     `SELECT id, title, body, priority, created_at
@@ -37,7 +36,6 @@ router.get("/", asyncHandler(async (_req, res) => {
   res.json({ announcements: r.rows });
 }));
 
-// Admin — create announcement
 router.post("/", verifyFirebaseToken, requireAdmin, validate(createSchema), asyncHandler(async (req, res) => {
   const { title, body, priority, active } = req.body;
   const userR = await pool.query("SELECT id FROM users WHERE firebase_uid = $1", [req.firebaseUser!.uid]);
@@ -49,7 +47,6 @@ router.post("/", verifyFirebaseToken, requireAdmin, validate(createSchema), asyn
   res.status(201).json({ announcement: r.rows[0] });
 }));
 
-// Admin — list all announcements
 router.get("/all", verifyFirebaseToken, requireAdmin, asyncHandler(async (_req, res) => {
   const r = await pool.query(
     "SELECT * FROM announcements ORDER BY created_at DESC LIMIT 100"
@@ -57,7 +54,6 @@ router.get("/all", verifyFirebaseToken, requireAdmin, asyncHandler(async (_req, 
   res.json({ announcements: r.rows });
 }));
 
-// Admin — update announcement
 router.patch("/:id", verifyFirebaseToken, requireAdmin, validate(updateSchema), asyncHandler(async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) throw new ValidationError("Invalid ID");
@@ -85,7 +81,6 @@ router.patch("/:id", verifyFirebaseToken, requireAdmin, validate(updateSchema), 
   res.json({ announcement: r.rows[0] });
 }));
 
-// Admin — delete announcement
 router.delete("/:id", verifyFirebaseToken, requireAdmin, asyncHandler(async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (isNaN(id)) throw new ValidationError("Invalid ID");

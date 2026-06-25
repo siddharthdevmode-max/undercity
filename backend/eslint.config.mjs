@@ -3,7 +3,6 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    // Ignore scripts and test files entirely
     ignores: [
       "dist/",
       "node_modules/",
@@ -20,7 +19,7 @@ export default tseslint.config(
       "no-console": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
     },
   }

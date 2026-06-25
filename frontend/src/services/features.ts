@@ -7,16 +7,9 @@ export interface Feature {
   tag?:        string;
 }
 
-// ── Order: LIVE first, then by category ──
-// Row 1 (LIVE): Crimes, Jail, Hospital
-// Row 2 (Combat): Gym, Attack, Headhunt
-// Row 3 (Money): Jobs, Bank, Stocks, Exchange, Back Alley, Trade
-// Row 4 (Social): Gangs, Gang War, Districts, Forum, Newspaper, Calendar
-// Row 5 (World): Missions, Events, Flying, Properties, Casino, Education
 
 export const FEATURES: Feature[] = [
 
-  // ── LIVE ─────────────────────────────────────────────────
   {
     id:          'crimes',
     icon:        'crime',
@@ -42,7 +35,6 @@ export const FEATURES: Feature[] = [
     tag:         'LIVE',
   },
 
-  // ── COMBAT ───────────────────────────────────────────────
   {
     id:          'gym',
     icon:        'gym',
@@ -68,7 +60,6 @@ export const FEATURES: Feature[] = [
     tag:         'SOON',
   },
 
-  // ── ECONOMY ──────────────────────────────────────────────
   {
     id:          'jobs',
     icon:        'job',
@@ -118,7 +109,6 @@ export const FEATURES: Feature[] = [
     tag:         'SOON',
   },
 
-  // ── UNDERWORLD ────────────────────────────────────────────
   {
     id:          'gangs',
     icon:        'gang',
@@ -168,7 +158,6 @@ export const FEATURES: Feature[] = [
     tag:         'SOON',
   },
 
-  // ── WORLD ─────────────────────────────────────────────────
   {
     id:          'missions',
     icon:        'missions',

@@ -7,16 +7,6 @@ import { getAuth, signOut } from 'firebase/auth';
 import { toast } from '../utils/toast';
 import { apiCall } from '../services/api';
 
-// ============================================================
-// SETTINGS PAGE — UNDERCITY
-// FIX: GDPR endpoint paths corrected to include /v1/
-//   /gdpr/my-data      → /gdpr/my-data
-//   /gdpr/delete-account → /gdpr/delete-account
-// apiCall prepends API_BASE_URL (/api), so full paths become:
-//   /api/gdpr/my-data
-//   /api/gdpr/delete-account
-// These match the backend routes defined in gdprRoutes.ts
-// ============================================================
 
 export default function Settings() {
   const { user }  = useAuth();
@@ -37,12 +27,9 @@ export default function Settings() {
     }
   };
 
-  // GDPR Art. 20 — data portability
-  // Uses apiCall() so Firebase Bearer token is injected automatically
   const handleExportData = async () => {
     setExportingData(true);
     try {
-      // FIX: /gdpr/export — was /gdpr/export (already correct here)
       const blob = await apiCall<Blob>('/gdpr/export', {
         headers: { Accept: 'application/json' },
       });
@@ -62,10 +49,8 @@ export default function Settings() {
     }
   };
 
-  // GDPR Art. 15 — right of access
   const handleViewData = async () => {
     try {
-      // FIX: was '/gdpr/my-data' → missing /v1/ prefix → 404
       const data = await apiCall('/gdpr/my-data');
       const url  = URL.createObjectURL(
         new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -77,7 +62,6 @@ export default function Settings() {
     }
   };
 
-  // GDPR Art. 17 — right to erasure
   const handleDeleteAccount = async () => {
     if (confirmText !== 'DELETE MY ACCOUNT') {
       toast.error('Type exactly: DELETE MY ACCOUNT');
@@ -85,7 +69,6 @@ export default function Settings() {
     }
     setDeleting(true);
     try {
-      // FIX: was '/gdpr/delete-account' → missing /v1/ prefix → 404
       await apiCall('/gdpr/delete-account', {
         method: 'DELETE',
         body:   JSON.stringify({ confirmPhrase: 'DELETE MY ACCOUNT' }),
@@ -120,7 +103,6 @@ export default function Settings() {
           Settings
         </h1>
 
-        {/* Account Info */}
         <div style={S.card}>
           <h3 style={S.label}>ACCOUNT INFO</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -141,7 +123,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* GDPR */}
         <div style={S.card}>
           <h3 style={S.label}>YOUR DATA</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -160,7 +141,6 @@ export default function Settings() {
           </div>
         </div>
 
-        {/* Session */}
         <div style={S.card}>
           <h3 style={S.label}>SESSION</h3>
           <button onClick={handleLogout} style={S.btn}>
@@ -168,7 +148,6 @@ export default function Settings() {
           </button>
         </div>
 
-        {/* Danger zone */}
         <div style={S.danger}>
           <h3 style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: 'var(--color-error)', letterSpacing: '0.1em' }}>
             DANGER ZONE

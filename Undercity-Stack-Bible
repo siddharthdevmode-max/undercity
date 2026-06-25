@@ -1,0 +1,871 @@
+# UNDERCITY — COMPLETE TECHNOLOGY STACK SPECIFICATION
+### *Every Technology Choice, Why It Was Made, and How It Fits*
+
+---
+
+# FOUNDER'S NOTE
+
+> Every technology in this stack was chosen for one reason — it is the **best tool for what Undercity needs right now** while being **capable of scaling to what Undercity will become**. No hype-driven choices. No resume-driven choices. No "we used it before" choices. Every pick is justified. Read the justification. If you want to change a technology, you must justify it better than this document does.
+
+---
+
+# ═══════════════════════════════
+# THE COMPLETE STACK AT A GLANCE
+# ═══════════════════════════════
+
+```
+FRONTEND          React 18 + TypeScript + Vite
+STYLING           CSS Modules + Custom Properties (no Tailwind)
+STATE             React Query (server) + Context API (client)
+REALTIME          Socket.IO Client
+AUTH CLIENT       Firebase Auth SDK
+
+BACKEND           Node.js + Express + TypeScript
+AUTH SERVER       Firebase Admin SDK + JWT
+DATABASE          PostgreSQL 16
+CACHE             Redis 7
+QUEUE             BullMQ (Redis-backed)
+REALTIME SERVER   Socket.IO
+ORM/QUERY         Knex.js (query builder, NOT full ORM)
+VALIDATION        Zod
+EMAIL             Nodemailer + Resend (production)
+PAYMENTS          Stripe
+ERROR TRACKING    Sentry
+LOGGING           Pino
+
+TESTING           Vitest (unit + integration)
+LINTING           ESLint + Prettier
+COMMITS           Commitlint + Conventional Commits
+
+INFRA (LOCAL)     Docker + Docker Compose
+INFRA (PROD)      Railway or Render → then AWS
+CDN               Cloudflare
+STORAGE           Cloudflare R2
+MONITORING        Grafana + Prometheus
+SECRETS           Doppler
+CI/CD             GitHub Actions
+```
+
+---
+
+# ═══════════════════════════════════
+# SECTION 1 — FRONTEND STACK
+# ═══════════════════════════════════
+
+---
+
+## 1.1 — RUNTIME & LANGUAGE
+
+### **TypeScript 5.x**
+**Why:** Type safety catches entire categories of bugs at compile time, not runtime. In a game with complex stat systems, economy calculations, and inter-system interactions, type errors caught at compile time are bugs that never reach players. TypeScript also makes refactoring safe — when you change a service function's return type, every file that uses it tells you immediately. No JavaScript in this project. Not a single `.js` file in source.
+
+**Configuration standard:**
+- `strict: true` — all strict checks enabled
+- `noUncheckedIndexedAccess: true` — array access returns `T | undefined`
+- `exactOptionalPropertyTypes: true` — optional properties must be explicitly undefined
+- `noImplicitReturns: true` — all code paths must return
+
+---
+
+## 1.2 — UI FRAMEWORK
+
+### **React 18**
+**Why:** React is the dominant UI library for a reason. Its ecosystem is unmatched, its hiring pool is the largest, and React 18's concurrent features (Suspense, transitions) are directly useful for a game that loads different panels simultaneously. We are not using Next.js because Undercity is a single-page application — there is no meaningful SEO benefit for authenticated game pages, and SSR would add complexity without benefit.
+
+**Key React 18 features in use:**
+- `Suspense` for data loading boundaries
+- `useTransition` for non-blocking state updates (combat result displays)
+- `useDeferredValue` for deprioritizing expensive renders (leaderboard updates)
+- Concurrent rendering for smooth UI during heavy socket events
+
+**Not using:**
+- Next.js — unnecessary complexity for an SPA
+- Remix — same reason
+- Vue/Svelte/Angular — React ecosystem depth wins for this project
+
+---
+
+## 1.3 — BUILD TOOL
+
+### **Vite 5**
+**Why:** Vite starts the dev server instantly regardless of project size. Webpack dev servers get slower as the project grows — Vite stays fast. Its native ES module support means individual file changes are reflected in the browser in milliseconds. Production builds use Rollup under the hood which produces optimal bundles with excellent tree-shaking. The configuration is also dramatically simpler than Webpack.
+
+**Vite configuration points:**
+- Code splitting by route — each page is its own chunk, players only download what they visit
+- Dynamic imports for heavy components (casino games, complex market charts)
+- Asset optimization pipeline built in
+- Environment variable handling with `VITE_` prefix enforcement
+
+---
+
+## 1.4 — STYLING
+
+### **CSS Modules + CSS Custom Properties (Design Tokens)**
+**Why not Tailwind:** Tailwind is excellent for marketing sites. For a game with a deep visual identity — Undercity's noir dystopian aesthetic — utility classes produce HTML that tells you nothing about what it renders. CSS Modules give component-scoped styles that don't leak. CSS Custom Properties give design tokens that power the theme system. The combination is both maintainable and expressive.
+
+**Why not styled-components or Emotion:** Runtime CSS-in-JS adds JavaScript execution overhead. For a game where the UI is always updating, eliminating runtime style computation is the right call.
+
+**Structure:**
+- `design-system.css` — all tokens (colors, spacing, typography, shadows)
+- `global-polish.css` — resets and base styles
+- `[ComponentName].css` — component-scoped styles imported as CSS Module
+
+**Theme switching:** Done via `data-theme` attribute on root element, switching CSS custom property values. Zero JavaScript overhead after initial toggle.
+
+---
+
+## 1.5 — DATA FETCHING & SERVER STATE
+
+### **TanStack Query (React Query) v5**
+**Why:** Undercity's UI displays game data that changes constantly — player stats, market prices, attack results, faction treasury. Managing this with useState and useEffect leads to inconsistent UI, stale data, and race conditions. React Query handles: caching, background refetching, optimistic updates, request deduplication, loading states, error states, and cache invalidation. It eliminates 80% of the data-fetching boilerplate that would otherwise exist in every component.
+
+**Usage pattern in Undercity:**
+- Short stale times for game-critical data (stats: 30 seconds)
+- Longer stale times for reference data (item definitions: 10 minutes)
+- WebSocket events trigger query invalidation (attack result → invalidate stats)
+- Optimistic updates for instant UI feedback on crime attempts
+
+---
+
+## 1.6 — CLIENT STATE
+
+### **React Context API (not Redux)**
+**Why not Redux:** Redux is appropriate when you have complex client-side state with many actions and reducers — enterprise dashboards, complex forms, large collaborative tools. Undercity's client state is simple: the current authenticated user, the current theme, and a few UI states (modal open/close, notification panel). Context API handles this perfectly without the overhead of Redux's boilerplate, middleware system, and bundle size.
+
+**Context stores:**
+- `AuthContext` — current user, Firebase user, auth functions
+- `ThemeContext` — current theme, toggle function
+- No global game state in Context — that's React Query's job
+
+---
+
+## 1.7 — REALTIME CLIENT
+
+### **Socket.IO Client 4**
+**Why:** Socket.IO handles the WebSocket connection management that would otherwise be complex to implement — automatic reconnection, fallback to long polling, room management, namespace support. It pairs directly with Socket.IO server on the backend. For Undercity this powers: live chat, real-time attack notifications, live combat updates, faction announcements, and market activity feeds.
+
+**Why not raw WebSocket:** Browser WebSocket API requires manual reconnection logic, heartbeat management, and binary/text protocol handling. Socket.IO solves all of this.
+
+---
+
+## 1.8 — AUTHENTICATION CLIENT
+
+### **Firebase Auth SDK**
+**Why:** Firebase Auth handles email/password authentication, OAuth providers (Google), email verification, password reset, and token management with battle-tested security. The Firebase JWT token is verified on the backend by Firebase Admin SDK. This offloads the most security-critical part of the application to Google's infrastructure. We are not storing passwords ourselves.
+
+**What Firebase handles:** Password hashing, token rotation, email verification, OAuth, 2FA via TOTP.
+
+**What we handle:** The game user record linked to the Firebase UID, session management beyond Firebase tokens, our own rate limiting.
+
+---
+
+## 1.9 — FRONTEND TESTING
+
+### **Vitest + React Testing Library**
+**Why Vitest:** It uses the same config as Vite, making setup nearly zero effort. It's significantly faster than Jest for TypeScript projects because it uses native ES modules and doesn't need Babel. The API is identical to Jest so anyone who knows Jest can use it immediately.
+
+**Why React Testing Library:** Tests components as users use them — not implementation details. Tests that query by role, label, and text are resilient to refactoring. Tests that query by class names or internal state break every time you touch the component.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 2 — BACKEND STACK
+# ═══════════════════════════════════
+
+---
+
+## 2.1 — RUNTIME
+
+### **Node.js 20 LTS**
+**Why:** Node.js is the right runtime for Undercity's backend profile — high concurrency, I/O-heavy workloads (database queries, cache reads, external API calls), and real-time WebSocket connections. Node's event loop handles thousands of concurrent connections with minimal resource usage compared to thread-per-connection models. Version 20 LTS has excellent performance improvements and will receive long-term support until 2026.
+
+**Why not Bun:** Bun is impressive but still maturing. Production stability, ecosystem compatibility, and debuggability are more important than raw performance benchmarks for a game that needs reliability above all.
+
+**Why not Go or Rust:** The team's existing knowledge base, the richness of the Node.js ecosystem for game-adjacent libraries, and the speed of development in JavaScript/TypeScript outweigh the performance benefits of lower-level languages at Undercity's scale. This decision should be revisited at 100,000 daily active users.
+
+**Why not Python (Django/FastAPI):** Python's async ecosystem is powerful but Node.js's single-threaded event loop model is more straightforward for the real-time requirements of a game.
+
+---
+
+## 2.2 — WEB FRAMEWORK
+
+### **Express 4**
+**Why:** Express is the most battle-tested Node.js web framework in existence. Its middleware system is exactly what a game backend needs — clear, composable, and in the right order. The Undercity architecture (modular monolith, clear middleware chains, route organization) is a natural fit for Express.
+
+**Why not Fastify:** Fastify is faster than Express at the HTTP layer but the performance difference doesn't matter at Undercity's scale — the bottleneck is always the database, not the HTTP framework. Express's ecosystem depth and team familiarity wins.
+
+**Why not NestJS:** NestJS's decorator-based approach and deep abstraction layers add complexity without proportional benefit for a project that already has a well-defined architecture. The abstractions would fight against the custom modular monolith structure defined in the architecture document.
+
+**Why not Hono:** Emerging, excellent for edge functions, but not the right fit for a stateful game server with complex middleware requirements.
+
+---
+
+## 2.3 — LANGUAGE
+
+### **TypeScript 5.x (same as frontend)**
+**Why:** Same reasoning as frontend. Critically, TypeScript enables sharing type definitions between frontend and backend — the same `CrimeOutcome` type can be used in the service that computes it and the component that displays it. Eliminates an entire category of frontend/backend contract bugs.
+
+**Shared types strategy:** A `shared/types` directory (or package in the monorepo) contains types that both frontend and backend import. No duplication.
+
+---
+
+## 2.4 — DATABASE
+
+### **PostgreSQL 16**
+**Why PostgreSQL over MySQL:** PostgreSQL's advanced features are directly useful for Undercity — JSONB columns for flexible game data, powerful full-text search for forum and market, excellent support for complex queries with window functions (leaderboards), and row-level security for future multi-tenant considerations.
+
+**Why not MongoDB:** Undercity's data is highly relational. Players have items. Items belong to players. Players are in gangs. Gangs have wars. Gangs have territories. Markets have listings that reference items that reference players. This is a relational data model. A document database would fight against this at every turn.
+
+**Why not SQLite:** Not suitable for concurrent writes in a multi-player game. SQLite's write lock would be a serious bottleneck.
+
+**Why not MySQL:** PostgreSQL's feature set is a strict superset of what MySQL offers. Full-text search, JSONB, window functions, and CTEs are all superior in PostgreSQL.
+
+**Critical PostgreSQL features in use:**
+- `JSONB` — for flexible game configuration data, mission parameters, item metadata
+- Full-text search — forum posts, player search, item search
+- Window functions — leaderboard ranking queries
+- CTEs (WITH queries) — complex economy queries
+- Partial indexes — index only rows matching a condition (e.g., index only active market listings)
+- Transactions with serializable isolation for economy operations
+- `pg_stat_statements` extension — query performance monitoring
+
+---
+
+## 2.5 — QUERY BUILDER / DATABASE ACCESS
+
+### **Knex.js**
+**Why not a full ORM (Prisma, TypeORM, Sequelize):** Full ORMs abstract the database in a way that creates performance problems for game backends. When you need to write complex leaderboard queries, economy aggregations, or atomic stat updates, ORM-generated SQL is frequently suboptimal and difficult to optimize. With Knex, you write near-SQL with type safety and the migration system. You have complete control over what hits the database.
+
+**Why Knex over raw SQL strings:** Knex provides: parameterized queries by default (SQL injection prevention), the migration system we rely on, composable query building, and TypeScript support through `knex` type definitions.
+
+**Why not Drizzle:** Drizzle is excellent and worth revisiting. At time of this decision, Knex had more production track record and the team had more experience with it. Drizzle is the recommended alternative if starting fresh today.
+
+**Knex usage pattern:**
+- All queries in model files — never in services
+- No raw string interpolation — always parameterized
+- Transactions for any multi-step operation
+- Query results typed via generic parameter
+
+---
+
+## 2.6 — CACHE
+
+### **Redis 7**
+**Why Redis:** Redis is the industry standard for game server caching and there is excellent reason for it. It supports: string caching (user sessions, rate limit counters), sorted sets (leaderboards — natively supported with O(log n) operations), pub/sub (WebSocket message broadcasting across multiple server instances), lists (queue-like operations), and atomic operations (prevent race conditions in economy transactions).
+
+**Redis usage in Undercity:**
+- Session data and JWT refresh tokens
+- Rate limit counters (per-user, per-IP)
+- User data cache (frequently read player stats)
+- Leaderboard sorted sets
+- Pub/Sub for Socket.IO adapter (enables multiple server instances)
+- Job queue broker (via BullMQ)
+- Idempotency key storage
+- Feature flag caching
+- Ban status caching
+
+**Why not Memcached:** Memcached is faster for pure key-value caching but Redis's data structures (sorted sets, pub/sub) are essential for Undercity's requirements. Redis does what Memcached does and much more.
+
+---
+
+## 2.7 — JOB QUEUE
+
+### **BullMQ**
+**Why:** Undercity has many operations that should not happen synchronously in the request cycle — sending emails, processing payment webhooks, running trust score calculations, processing behavior analysis. BullMQ provides: reliable job delivery (jobs survive server restarts), retry with exponential backoff, job prioritization, delayed jobs (for game timers), rate-limited job processing, and a monitoring UI (Bull Board). It runs on Redis so no additional infrastructure is needed.
+
+**Queues in Undercity:**
+- `email-queue` — outbound transactional emails
+- `notification-queue` — in-app notification delivery
+- `behavior-analysis-queue` — anti-cheat analysis jobs
+- `trust-update-queue` — trust score recalculations
+- `game-event-queue` — deferred game events (timer completions)
+- `payment-processing-queue` — payment webhook handling
+
+**Why not cloud queues (SQS, Cloud Tasks):** Adding cloud queue dependencies before the product has proven itself adds operational complexity and cost. BullMQ on the existing Redis instance is sufficient for the scale we're building toward and simpler to operate locally.
+
+---
+
+## 2.8 — VALIDATION
+
+### **Zod**
+**Why:** Zod is TypeScript-first validation. Unlike Joi or Yup, Zod schemas automatically produce TypeScript types — write the schema once, get the type for free. This means the validation schema and the TypeScript type are the same thing — they can never drift apart. For a game with dozens of API endpoints each with their own request shapes, this is a significant advantage.
+
+**Why not Joi:** Joi requires separate TypeScript type definitions that can drift from the validation schema. It also doesn't integrate as cleanly with TypeScript inference.
+
+**Why not class-validator:** Decorator-based validation is harder to compose and doesn't produce inferred types as cleanly.
+
+**Zod usage pattern:**
+- Schema defined once in a `schemas.ts` file
+- Inferred TypeScript type exported alongside schema
+- Middleware factory accepts schema and validates request
+- Validated body is typed — no `as any` in controllers
+
+---
+
+## 2.9 — AUTHENTICATION
+
+### **Firebase Admin SDK + Custom JWT**
+**Why this combination:** Firebase Admin SDK verifies Firebase tokens on the backend — we trust Google's authentication infrastructure for credential management. After verifying the Firebase token, we look up our own user record in PostgreSQL and attach it to the request. This means our game logic never deals with raw Firebase tokens — it deals with typed game user objects.
+
+**Custom JWT usage:** For features that don't fit the Firebase token model (API keys for future third-party integrations, internal service-to-service auth), we issue our own JWTs signed with RS256 (asymmetric — private key signs, public key verifies).
+
+---
+
+## 2.10 — REALTIME SERVER
+
+### **Socket.IO 4**
+**Why:** Pairs directly with the Socket.IO client. Handles WebSocket with automatic fallback to long polling. Critically for production: Socket.IO's Redis adapter allows multiple server instances to share the same WebSocket namespace — a message emitted on server 1 is received by clients connected to server 2.
+
+**Socket.IO namespaces in Undercity:**
+- `/game` — general game events (stat updates, notifications)
+- `/chat` — chat messages by district room
+- `/faction` — faction-private events
+- `/combat` — real-time combat updates
+
+**Why not raw WebSocket (ws library):** Manual reconnection logic, no room support, no Redis adapter for multi-instance scaling, no fallback transport.
+
+---
+
+## 2.11 — EMAIL
+
+### **Resend (production) + Nodemailer with Mailtrap/Mailhog (development)**
+**Why Resend for production:** Resend is built specifically for transactional email from developer products. Excellent deliverability, React Email template support, webhooks for bounce/complaint handling, and a clean API. Better developer experience than SendGrid or Mailchimp for transactional email.
+
+**Why Nodemailer locally:** Nodemailer is the Node.js email standard. In development it points to Mailhog (a local email capture server in Docker) so no real emails are ever sent during development.
+
+**Email templates:** Using React Email — write email templates as React components, render to HTML for sending. Reuses React knowledge, templates are type-safe, and they can be previewed in the browser during development.
+
+---
+
+## 2.12 — PAYMENTS
+
+### **Stripe**
+**Why:** Stripe is the industry standard for a reason. It handles: PCI compliance (we never store card data), subscription billing, one-time payments, webhooks for payment events, dispute handling, and international payments. The Stripe dashboard is excellent for non-technical staff managing payments. Stripe's test mode is comprehensive.
+
+**Why not PayPal as primary:** PayPal as an additional payment method is planned, but as the primary processor Stripe's developer experience, reliability, and feature set are superior.
+
+**Stripe features in use:**
+- Payment Intents for one-time Shard purchases
+- Customer objects linked to game users
+- Webhooks for asynchronous payment confirmation
+- Stripe Billing for VIP subscriptions
+- Stripe Radar for fraud detection
+
+---
+
+## 2.13 — LOGGING
+
+### **Pino**
+**Why:** Pino is the fastest Node.js logging library. In a game where the backend processes thousands of events per minute, logging performance matters. Pino logs in JSON format to stdout (infrastructure handles log routing), has excellent TypeScript support, supports child loggers with preset context (per-request loggers with request ID), and integrates with log aggregation services.
+
+**Why not Winston:** Winston is slower and its configuration is more complex. Pino's performance advantage is meaningful at game server scale.
+
+**Why not console.log:** No structure, no log levels, no JSON format, no performance optimization. Never in production code.
+
+**Pino configuration:**
+- Development: pretty-printed with colors (pino-pretty)
+- Production: JSON output, structured for aggregation service
+- Log levels controlled by environment variable
+- Sensitive field redaction configured globally (passwords, tokens)
+
+---
+
+## 2.14 — ERROR TRACKING
+
+### **Sentry**
+**Why:** Sentry captures unhandled errors in production with full context — stack trace, request data, user information (anonymized), breadcrumb trail of events before the error. Without Sentry, production errors are invisible until a player reports them. Sentry's performance monitoring also captures slow API responses.
+
+**Sentry integration points:**
+- Express error handler middleware
+- Unhandled promise rejection handler
+- Frontend ErrorBoundary component
+- Manual error capture for important non-thrown errors (payment failures, etc.)
+
+---
+
+## 2.15 — BACKEND TESTING
+
+### **Vitest**
+**Same reasoning as frontend.** Consistent tooling across the monorepo. The integration tests use a real PostgreSQL test database spun up in Docker — not mocks — because testing database interactions with mocks gives false confidence.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 3 — INFRASTRUCTURE STACK
+# ═══════════════════════════════════
+
+---
+
+## 3.1 — LOCAL DEVELOPMENT
+
+### **Docker + Docker Compose**
+**Why:** Every developer runs the exact same environment. No "works on my machine" problems. The entire stack — PostgreSQL, Redis, backend, frontend, Mailhog, Bull Board — starts with one command. Docker Compose orchestrates dependencies (backend waits for PostgreSQL health check before starting).
+
+**Docker Compose services:**
+```
+postgres:16-alpine     — Primary database
+redis:7-alpine         — Cache and queue
+backend                — API server with volume mount for hot reload
+frontend               — Vite dev server with volume mount
+mailhog                — Local email capture UI
+bullboard              — Queue monitoring UI
+```
+
+**Why not running services natively:** Native services have version inconsistency across developer machines, require manual setup, and don't have the health check and dependency management of Docker Compose.
+
+---
+
+## 3.2 — PRODUCTION HOSTING (PHASE 1)
+
+### **Railway**
+**Why Railway to start:** Railway deploys directly from GitHub with zero server configuration. PostgreSQL, Redis, and Node.js services are all first-class Railway citizens. It handles SSL, custom domains, environment variables, and deployment pipelines. For a game going from 0 to its first 10,000 players, Railway's simplicity and cost efficiency are the right choice. No DevOps specialist needed.
+
+**Railway services deployed:**
+- Backend Node.js service (auto-scaling with Railway's plan)
+- PostgreSQL managed database
+- Redis managed instance
+- Bull Board service
+
+**What Railway provides for free:**
+- Automatic HTTPS
+- Custom domain support
+- GitHub-triggered deployments
+- Deployment rollback
+- Environment variable management
+- Basic metrics
+
+**Migration trigger:** When monthly Railway costs exceed the cost of an equivalent AWS/GCP setup, or when specific AWS services are needed (ElasticSearch, advanced Redis Cluster, multi-region), migrate to AWS.
+
+---
+
+## 3.3 — PRODUCTION HOSTING (PHASE 2 — SCALING)
+
+### **AWS**
+**Target services:**
+- **ECS (Fargate)** — Container hosting for backend, no server management
+- **RDS PostgreSQL** — Managed PostgreSQL with automatic failover and read replicas
+- **ElastiCache Redis** — Managed Redis Cluster with automatic failover
+- **ALB** — Application Load Balancer for distributing traffic
+- **ECR** — Container image registry
+- **CloudWatch** — Logs and metrics
+- **Route 53** — DNS management
+
+**Why AWS over GCP or Azure:** AWS has the largest ecosystem, the most community knowledge, and the deepest set of services. The specific services Undercity needs (ECS, RDS, ElastiCache) are AWS's strongest offerings.
+
+---
+
+## 3.4 — CDN & EDGE
+
+### **Cloudflare**
+**Why:** Cloudflare is used for everything edge-related in Undercity:
+
+**Cloudflare services in use:**
+- **CDN** — Static asset delivery from edge locations globally
+- **DDoS Protection** — Essential for a game that will be targeted
+- **WAF (Web Application Firewall)** — Block common attack patterns
+- **Turnstile** — CAPTCHA alternative for bot protection on registration
+- **R2** — Object storage for user avatars, game assets (compatible with S3 API, no egress fees)
+- **DNS** — Fast, reliable DNS with DDoS protection
+- **Analytics** — Traffic analytics without impacting page performance
+
+**Why Cloudflare over AWS CloudFront:** Cloudflare's free and pro tier features (DDoS protection, WAF, Turnstile) are significantly more generous than CloudFront's equivalents. The R2 storage with no egress fees is a major cost advantage at scale.
+
+---
+
+## 3.5 — MONITORING
+
+### **Prometheus + Grafana**
+**Why:** Prometheus scrapes metrics from the backend's `/metrics` endpoint and stores them as time-series data. Grafana visualizes them as dashboards. This gives full visibility into game health — not just server metrics but game-specific metrics (crimes per minute, active players, economy transaction volume, attack frequency).
+
+**Dashboards to build:**
+- System health (CPU, memory, request rate, error rate)
+- Game economy (currency in circulation, transactions per minute, market volume)
+- Player activity (active players, crimes per minute, attacks per minute, new registrations)
+- Infrastructure (database connections, Redis memory, queue depth)
+- Business (revenue, conversion rate, churn indicators)
+
+**Why not just DataDog or New Relic:** Cost. Both are expensive at scale. Prometheus + Grafana is open source and powerful enough for everything Undercity needs. DataDog can be added later for specific features if justified.
+
+---
+
+## 3.6 — SECRET MANAGEMENT
+
+### **Doppler**
+**Why:** Doppler syncs secrets across environments — development, staging, production — without developers ever seeing production secrets. The Doppler CLI injects environment variables at runtime. No `.env` files in production. No secrets in code. Secrets rotated in Doppler propagate to all running services.
+
+**Why not AWS Secrets Manager or Vault:** Doppler is simpler to operate and has better developer UX. AWS Secrets Manager is considered when fully on AWS. Vault is considered at enterprise scale.
+
+**Local development:** `.env.local` file used with Docker Compose. This file is in `.gitignore`. Doppler CLI can also be used locally to pull secrets directly.
+
+---
+
+## 3.7 — CI/CD
+
+### **GitHub Actions**
+**Why:** Already integrated with GitHub (where the repository lives). Generous free tier. Excellent ecosystem of pre-built actions. The workflow as code (YAML in repository) means CI/CD configuration is versioned and reviewed like any other code.
+
+**GitHub Actions workflows:**
+
+**`ci.yml` — runs on every pull request:**
+```
+1. Checkout code
+2. Setup Node.js (version from .nvmrc)
+3. Install dependencies (cached)
+4. Run TypeScript type check
+5. Run ESLint
+6. Run unit tests with coverage
+7. Check coverage thresholds
+8. Run security audit (npm audit)
+9. Build frontend (verify no build errors)
+10. Comment PR with coverage report
+```
+
+**`deploy-staging.yml` — runs on merge to main:**
+```
+1. Run full CI workflow
+2. Run integration tests against test database
+3. Build Docker images
+4. Push to container registry
+5. Deploy to staging environment
+6. Run smoke tests against staging
+7. Notify team of deployment status
+```
+
+**`deploy-production.yml` — manual trigger or release tag:**
+```
+1. Require manual approval
+2. Run integration tests against staging data
+3. Deploy to production (rolling deployment)
+4. Run smoke tests against production
+5. Monitor error rate for 10 minutes
+6. Auto-rollback if error rate exceeds threshold
+7. Notify team
+```
+
+---
+
+## 3.8 — CODE QUALITY
+
+### **ESLint 9 + Prettier**
+**Why ESLint:** Static analysis catches bugs before testing — unused variables, unreachable code, no-explicit-any violations, security issues (no eval, no unsafe innerHTML). ESLint with TypeScript-ESLint rules makes the codebase more consistent and catches real bugs.
+
+**Why Prettier:** Eliminates code formatting debates entirely. Every developer's editor formats code the same way on save. Code reviews focus on logic, not semicolons.
+
+**ESLint rules of note:**
+- `@typescript-eslint/no-explicit-any` — error
+- `@typescript-eslint/no-unused-vars` — error
+- `@typescript-eslint/explicit-function-return-type` — warning for services
+- `no-console` — error (use logger)
+- `import/order` — enforced import ordering
+
+---
+
+## 3.9 — COMMIT STANDARDS
+
+### **Commitlint + Conventional Commits + Husky**
+**Why:** Conventional commit messages are machine-readable. They enable automatic changelog generation, automatic version bumping, and clear communication of what changed and why in every commit. Husky runs the commitlint check before the commit is accepted, making it impossible to bypass.
+
+**Commit format:**
+```
+<type>(<scope>): <subject>
+
+[optional body]
+
+[optional footer]
+```
+
+**Types:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `security`, `revert`
+
+**Scopes:** `backend`, `frontend`, `infra`, `migrations`, `scripts`, `shared`
+
+**Husky hooks:**
+- `pre-commit` — run ESLint and Prettier check on staged files
+- `commit-msg` — run Commitlint
+- `pre-push` — run unit tests (catches failures before they reach CI)
+
+---
+
+# ═══════════════════════════════════
+# SECTION 4 — SECURITY STACK
+# ═══════════════════════════════════
+
+---
+
+## 4.1 — WEB SECURITY HEADERS
+
+### **Helmet.js**
+**Why:** Helmet sets security headers that protect against common web vulnerabilities with minimal configuration. In production, these headers are essential.
+
+**Headers Helmet sets for Undercity:**
+- `Content-Security-Policy` — restrict resource loading to trusted sources
+- `X-Frame-Options: DENY` — prevent clickjacking
+- `X-Content-Type-Options: nosniff` — prevent MIME sniffing
+- `Referrer-Policy: strict-origin-when-cross-origin` — limit referrer info
+- `Permissions-Policy` — disable browser features not needed
+- `Strict-Transport-Security` — force HTTPS (production only)
+
+---
+
+## 4.2 — RATE LIMITING
+
+### **express-rate-limit + redis-store**
+**Why rate-limit backed by Redis:** In-memory rate limiting only works on a single server. When running multiple backend instances, an in-memory rate limiter allows each server to be hit independently — a bot can make 5 requests to server 1 and 5 requests to server 2. Redis-backed rate limiting shares the counter across all instances — 10 requests total across all servers before limiting.
+
+---
+
+## 4.3 — INPUT SANITIZATION
+
+### **DOMPurify (server-side via jsdom) + Custom Sanitize Utilities**
+**Why:** User-submitted content (forum posts, messages, player bios) that allows any HTML must be sanitized before storage and display. DOMPurify is the gold standard XSS sanitizer. For plain text fields, custom sanitization strips all HTML.
+
+---
+
+## 4.4 — DDOS PROTECTION
+
+### **Cloudflare (Layer 3/4/7)**
+**Why:** Cloudflare's DDoS protection operates at the network level before traffic reaches the application servers. This is infrastructure-level protection that no application-level library can replicate. Every Undercity game server sits behind Cloudflare — real server IPs are never exposed.
+
+---
+
+## 4.5 — BOT PROTECTION
+
+### **Cloudflare Turnstile**
+**Why Turnstile over reCAPTCHA:** Turnstile is privacy-preserving (no tracking cookies), has no user-visible puzzles in most cases (challenges are invisible), and is free. reCAPTCHA sends data to Google and has accessibility concerns. Turnstile is applied on registration, login attempts after failures, and payment initiation.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 5 — MOBILE STACK (PLANNED)
+# ═══════════════════════════════════
+
+*Not built in Phase 1. Designed for in Phase 1 so the API is mobile-ready from the start.*
+
+---
+
+## 5.1 — MOBILE APP (PHASE 3)
+
+### **React Native + Expo**
+**Why React Native:** The frontend team already knows React. React Native reuses component logic, hooks, and service layer code. The game is primarily text-based with some UI interaction — React Native is ideal for this profile.
+
+**Why Expo:** Expo's managed workflow handles native code, over-the-air updates, push notifications, and app store deployment without requiring native development knowledge for most features.
+
+**Why not a native iOS/Android app:** Development would require two separate codebases, two separate teams, and twice the maintenance cost. React Native delivers 90% of the native experience at 40% of the cost for Undercity's use case.
+
+**Why not PWA as the mobile solution:** PWAs lack push notification support on iOS (improving but not there), can't access the native notification system properly, and don't appear in app stores (discoverability). A React Native app is the right long-term mobile investment.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 6 — DATA & ANALYTICS STACK
+# ═══════════════════════════════════
+
+---
+
+## 6.1 — ANALYTICS
+
+### **PostHog (self-hosted or cloud)**
+**Why PostHog:** PostHog provides product analytics (funnel analysis, session recordings, feature flags, A/B testing) with a self-hosted option that keeps player data in-house. This is important for privacy compliance and for a game that doesn't want player behavior data at Google or Mixpanel.
+
+**PostHog features in use:**
+- Event tracking for all meaningful player actions
+- Funnel analysis (registration → tutorial → first crime → retention)
+- Session recordings (for UX debugging — with sensitive content masked)
+- Feature flags (aligned with backend feature flag system)
+- A/B testing for game mechanic experiments
+- Cohort analysis for retention tracking
+
+**Why not Google Analytics:** Google Analytics sends data to Google, has complex GDPR implications, and is primarily designed for content sites not applications. PostHog's event model is far better for game analytics.
+
+**Why not Amplitude or Mixpanel:** Cost at scale and data residency concerns. PostHog self-hosted means zero per-event cost and full data control.
+
+---
+
+## 6.2 — DATABASE ANALYTICS
+
+### **PostgreSQL + Metabase**
+**Why Metabase:** The game admin and business team need to query game data without writing SQL. Metabase connects to PostgreSQL and provides a visual query builder. The team can build dashboards for economy health, player progression stats, and revenue metrics without developer involvement.
+
+**Why not Tableau or Looker:** Cost. Metabase's free open-source version does everything needed at this scale.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 7 — DEVELOPMENT TOOLS
+# ═══════════════════════════════════
+
+---
+
+## 7.1 — PACKAGE MANAGEMENT
+
+### **npm (with lockfile)**
+**Why npm over yarn or pnpm:** npm is the default, has the largest compatibility surface, and the workspaces feature handles the monorepo needs. `package-lock.json` is committed and enforced — CI fails if lockfile is out of date. The `npm ci` command is used in CI for reproducible installs.
+
+**Why not pnpm:** pnpm's symlink-based approach occasionally causes compatibility issues with packages that don't follow the Node.js module resolution spec strictly. npm's straightforward approach is more predictable.
+
+---
+
+## 7.2 — EDITOR STANDARD
+
+### **VS Code (recommended, not required)**
+**Why VS Code:** The project includes a `.vscode/settings.json` and `.vscode/extensions.json` that configure the editor for the project automatically — ESLint on save, Prettier on save, TypeScript path resolution.
+
+**Required extensions:**
+- ESLint
+- Prettier
+- TypeScript and JavaScript (built-in, latest version)
+- GitLens
+- REST Client (for testing API endpoints)
+- Thunder Client or similar for API testing
+
+**Settings configured in `.vscode/settings.json`:**
+- Format on save: enabled
+- Default formatter: Prettier
+- TypeScript import suggestions: enabled
+- ESLint validate: TypeScript and TSX
+
+---
+
+## 7.3 — API DOCUMENTATION
+
+### **Swagger UI / OpenAPI 3.0**
+**Why:** The API is documented in OpenAPI 3.0 format. Swagger UI serves an interactive documentation page in development. The OpenAPI spec is also used to generate TypeScript types for the frontend — a single source of truth for the API contract.
+
+**Generation approach:** The OpenAPI spec is written by hand for critical endpoints and auto-generated from Zod schemas for standard CRUD endpoints. Both are validated by CI.
+
+---
+
+## 7.4 — DATABASE GUI
+
+### **TablePlus (recommended)**
+**Why:** TablePlus is the best database GUI for PostgreSQL on Mac and Windows. It supports multiple connections (local, staging), has an excellent query editor, and handles the schema browsing needed during development. It is recommended but not required — any PostgreSQL GUI works.
+
+---
+
+# ═══════════════════════════════════
+# SECTION 8 — STACK DECISIONS LOG
+# ═══════════════════════════════════
+
+*Why specific alternatives were rejected — so these decisions aren't relitigated.*
+
+---
+
+| Decision | Chosen | Rejected | Reason |
+|---|---|---|---|
+| Frontend framework | React 18 | Next.js | No SSR needed for authenticated SPA |
+| Frontend framework | React 18 | Vue 3 | Ecosystem depth, team knowledge |
+| Build tool | Vite | Webpack | Speed, simplicity |
+| Styling | CSS Modules | Tailwind | Brand expression, visual identity |
+| Styling | CSS Modules | styled-components | Runtime CSS overhead |
+| State management | React Query + Context | Redux | Complexity not warranted |
+| Backend framework | Express | NestJS | Architecture overhead vs. benefit |
+| Backend framework | Express | Fastify | Bottleneck is DB not HTTP layer |
+| Runtime | Node.js 20 | Bun | Production maturity |
+| Runtime | Node.js 20 | Go | Dev speed, ecosystem |
+| Database | PostgreSQL | MongoDB | Relational data model |
+| Database | PostgreSQL | MySQL | Feature superset |
+| Query layer | Knex | Prisma | SQL control for complex game queries |
+| Query layer | Knex | TypeORM | Simpler, less magic |
+| Cache | Redis | Memcached | Data structures needed (sorted sets, pub/sub) |
+| Queue | BullMQ | SQS | Simpler, uses existing Redis |
+| Validation | Zod | Joi | TypeScript inference |
+| Auth | Firebase | Auth0 | Cost at scale, Google trust |
+| Auth | Firebase | Passport.js | Managing auth complexity ourselves vs offloading |
+| Email | Resend | SendGrid | Developer experience |
+| Payments | Stripe | PayPal primary | Developer experience, reliability |
+| Logging | Pino | Winston | Performance |
+| Error tracking | Sentry | Datadog | Cost, feature fit |
+| CI/CD | GitHub Actions | Jenkins | Simplicity, no server to maintain |
+| Secrets | Doppler | HashiCorp Vault | Simplicity at current scale |
+| Hosting Phase 1 | Railway | Heroku | Heroku killed free tier, Railway is superior |
+| Hosting Phase 1 | Railway | DigitalOcean App Platform | Feature parity, simpler |
+| CDN | Cloudflare | AWS CloudFront | Cost (R2 no egress), DDoS protection |
+| Analytics | PostHog | Google Analytics | Privacy, data ownership, event model |
+| Mobile (Phase 3) | React Native | Flutter | React knowledge reuse |
+| Mobile (Phase 3) | React Native | PWA only | iOS push, app store presence |
+
+---
+
+# ═══════════════════════════════════
+# SECTION 9 — VERSION PINNING POLICY
+# ═══════════════════════════════════
+
+**Critical rule:** Major versions are pinned. Minor and patch versions receive automated updates via Dependabot with automatic merging if all tests pass.
+
+**Current pinned major versions:**
+
+| Technology | Pinned Version | Next Review |
+|---|---|---|
+| Node.js | 20 LTS | When 22 LTS releases |
+| React | 18 | When 19 is stable |
+| TypeScript | 5 | Automatic minor updates |
+| PostgreSQL | 16 | Annual review |
+| Redis | 7 | Annual review |
+| Express | 4 | When 5 is stable |
+| Socket.IO | 4 | Annual review |
+| Vite | 5 | Annual review |
+
+**Dependabot configuration:**
+- Daily checks for security updates — auto-merge if tests pass
+- Weekly checks for non-security updates — PR created for review
+- Major version updates — PR created, never auto-merged, requires human review
+
+---
+
+# ═══════════════════════════════════
+# SECTION 10 — ESTIMATED COSTS
+# ═══════════════════════════════════
+
+---
+
+## LOCALHOST (Development) — Cost: $0
+- Docker runs everything locally
+- All external services use free tier or sandbox mode
+
+---
+
+## PHASE 1 PRODUCTION — 0 to 10,000 players
+*Estimated monthly cost: $80 - $150/month*
+
+| Service | Cost |
+|---|---|
+| Railway (backend + postgres + redis) | $50-80/month |
+| Cloudflare (CDN, DDoS, Turnstile) | $0-20/month |
+| Firebase Auth | $0 (free tier covers early scale) |
+| Resend (email) | $0-20/month |
+| Sentry | $0-26/month |
+| PostHog | $0 (self-hosted) |
+| Doppler | $0 (free tier) |
+| GitHub Actions | $0 (free tier) |
+| **Total** | **$50-146/month** |
+
+---
+
+## PHASE 2 PRODUCTION — 10,000 to 100,000 players
+*Estimated monthly cost: $800 - $2,000/month*
+
+| Service | Cost |
+|---|---|
+| AWS ECS (3-5 backend instances) | $200-400/month |
+| AWS RDS PostgreSQL (with read replica) | $200-400/month |
+| AWS ElastiCache Redis | $100-200/month |
+| AWS ALB | $20-40/month |
+| Cloudflare Pro | $20/month |
+| Cloudflare R2 | $15-50/month |
+| Firebase Auth | $0-100/month |
+| Resend | $20-90/month |
+| Sentry (Team) | $26/month |
+| Grafana Cloud | $0-50/month |
+| Doppler | $0-10/month |
+| **Total** | **$601-1386/month** |
+
+---
+
+# FOUNDER'S FINAL NOTE
+
+> This stack is not over-engineered and it is not under-engineered. It starts simple enough to be run by one developer on a laptop. It scales to hundreds of thousands of players without rewriting the foundation. Every choice has a justification. Every justification is documented. When someone asks "why are we using X?" the answer is in this document. When someone wants to change X, they must update this document with a better justification. That discipline is what keeps the technology stack coherent as the team grows.
+
+---
+
+*Undercity Technology Stack Specification v1.0*
+*Status: AUTHORITATIVE*
+*Review cycle: Quarterly*

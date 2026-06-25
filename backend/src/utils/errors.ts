@@ -1,23 +1,4 @@
-// ============================================================
-// APP ERRORS — UNDERCITY
-// Consistent error hierarchy with type guard and serialization.
-//
-// Error Code Ranges:
-//   ERR_1xxx  — Auth & Access
-//   ERR_2xxx  — Validation & Input
-//   ERR_3xxx  — Game State (jail, nerve, energy, hospital)
-//   ERR_4xxx  — Resources (items, inventory)
-//   ERR_5xxx  — Social (gangs, players)
-//   ERR_6xxx  — Economy (funds, market, debt)
-//   ERR_7xxx  — System (maintenance, feature flags)
-//   ERR_8xxx  — Idempotency & Concurrency
-//   ERR_9xxx  — Rate & Abuse
-//   ERR_10xxx — Generic (not found, conflict, internal)
-// ============================================================
 
-// ─── Money type ───────────────────────────────────────────
-// BUG FIX: DB BIGINT returns as string — money must support
-// string | number | bigint to avoid precision loss
 
 type MoneyValue = string | number | bigint;
 
@@ -27,7 +8,6 @@ function formatMoney(val: MoneyValue): string {
     : Number(val).toLocaleString();
 }
 
-// ─── Base Error ───────────────────────────────────────────
 
 export class AppError extends Error {
   public readonly statusCode:    number;
@@ -52,7 +32,6 @@ export class AppError extends Error {
 
   toJSON(): Record<string, unknown> {
     return {
-      // BUG FIX: include statusCode so frontend can use it without parsing body
       statusCode: this.statusCode,
       message:    this.message,
       code:       this.code,
@@ -61,13 +40,11 @@ export class AppError extends Error {
   }
 }
 
-// ─── Type Guard ───────────────────────────────────────────
 
 export function isAppError(err: unknown): err is AppError {
   return err instanceof AppError;
 }
 
-// ─── Auth & Access (ERR_1xxx) ─────────────────────────────
 
 export class UnauthorizedError extends AppError {
   constructor(message = "Unauthorized") {
@@ -107,15 +84,12 @@ export class BannedError extends AppError {
   toJSON() {
     return {
       ...super.toJSON(),
-      // Security: never reveal ban type to shadow-banned players
       banType:   this.banType === "shadow" ? undefined : this.banType,
       expiresAt: this.expiresAt?.toISOString(),
     };
   }
 }
 
-// BUG FIX: specific error for onboarding-not-completed
-// Frontend uses this to redirect to /onboarding instead of /login
 export class OnboardingRequiredError extends AppError {
   constructor() {
     super(
@@ -127,7 +101,6 @@ export class OnboardingRequiredError extends AppError {
   }
 }
 
-// ─── Validation & Input (ERR_2xxx) ────────────────────────
 
 export class ValidationError extends AppError {
   public readonly details?: unknown;
@@ -145,7 +118,6 @@ export class ValidationError extends AppError {
   }
 }
 
-// ─── Game State (ERR_3xxx) ────────────────────────────────
 
 export class JailError extends AppError {
   public readonly secondsRemaining: number;
@@ -155,7 +127,6 @@ export class JailError extends AppError {
     const prefix = jailType === "federal" ? "federal " : "";
     super(
       `You are currently in ${prefix}jail.`,
-      // Using 403 (not 423 WebDAV) — more standard, fewer client issues
       403,
       "IN_JAIL",
       jailType === "federal" ? "ERR_3002" : "ERR_3001"
@@ -284,8 +255,6 @@ export class CrimeCooldownError extends AppError {
   }
 }
 
-// ─── Idempotency & Concurrency (ERR_8xxx) ─────────────────
-// BUG FIX: new named class — was previously a raw AppError(409)
 
 export class IdempotencyError extends AppError {
   constructor(message = "Duplicate request detected. This action has already been processed.") {
@@ -304,11 +273,8 @@ export class ConcurrentModificationError extends AppError {
   }
 }
 
-// ─── Economy (ERR_6xxx) ───────────────────────────────────
 
 export class InsufficientFundsError extends AppError {
-  // BUG FIX: MoneyValue supports string | number | bigint
-  // DB BIGINT returns as string — using number causes precision loss
   public readonly currentMoney:  MoneyValue;
   public readonly requiredMoney: MoneyValue;
 
@@ -355,7 +321,6 @@ export class DebtError extends AppError {
   }
 }
 
-// ─── System (ERR_7xxx) ────────────────────────────────────
 
 export class MaintenanceError extends AppError {
   public readonly estimatedDuration?: string;
@@ -378,7 +343,6 @@ export class MaintenanceError extends AppError {
   }
 }
 
-// ─── Rate & Abuse (ERR_9xxx) ──────────────────────────────
 
 export class RateLimitError extends AppError {
   public readonly retryAfterSeconds?: number;
@@ -396,7 +360,6 @@ export class RateLimitError extends AppError {
   }
 }
 
-// ─── Internal / System (ERR_7xxx continued) ────────────────
 
 export class SocketNotInitializedError extends AppError {
   constructor() {
@@ -404,7 +367,6 @@ export class SocketNotInitializedError extends AppError {
   }
 }
 
-// ─── Generic (ERR_10xxx) ──────────────────────────────────
 
 export class NotFoundError extends AppError {
   constructor(resource = "Resource") {

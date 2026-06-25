@@ -8,7 +8,6 @@ import {
 describe("integrityCheck", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    // Set navigator.webdriver to false for clean tests
     Object.defineProperty(navigator, "webdriver", {
       value:    false,
       writable: true,
@@ -35,7 +34,6 @@ describe("integrityCheck", () => {
     const encoded = encodeIntegrityReport(report);
     expect(typeof encoded).toBe("string");
     expect(encoded.length).toBeGreaterThan(0);
-    // Should be decodeable
     const decoded = JSON.parse(atob(encoded));
     expect(decoded).toHaveProperty("p");
     expect(decoded).toHaveProperty("f");
@@ -48,7 +46,6 @@ describe("integrityCheck", () => {
 
   it("clean environment passes integrity check", () => {
     const report = runIntegrityCheck();
-    // In test environment (jsdom) score should be low
     expect(report.score).toBeLessThan(80);
   });
 });

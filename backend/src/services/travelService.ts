@@ -63,7 +63,6 @@ export async function startFlight(userId: number, cityId: number): Promise<{ mes
     throw new ValidationError(`Need $${(city.flight_cost as number).toLocaleString()} for the flight`);
   }
 
-  // Check if already traveling
   const activeR = await pool.query(
     `SELECT id FROM travel_history WHERE user_id = $1 AND returned = FALSE AND arrived_at > NOW() LIMIT 1`,
     [userId]

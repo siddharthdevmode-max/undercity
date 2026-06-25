@@ -1,8 +1,3 @@
-// ============================================================
-// ICON — SVG sprite consumer
-// Usage: <Icon name="crime" size={20} className="icon-accent" />
-// All icons use currentColor — inherit from CSS
-// ============================================================
 
 interface IconProps {
   name: string;

@@ -1,13 +1,9 @@
-// ============================================================
-// PROTECTED ROUTE — UNIT TESTS
-// ============================================================
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ProtectedRoute from '../../components/ProtectedRoute';
 
-// ── Mock useAuth ───────────────────────────────────────────
 
 const mockUseAuth = vi.fn();
 
@@ -15,7 +11,6 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-// ── Helpers ────────────────────────────────────────────────
 
 function makeUser(overrides = {}) {
   return {
@@ -68,9 +63,6 @@ function renderProtected(initialPath = '/home') {
   );
 }
 
-// ============================================================
-// TESTS
-// ============================================================
 
 describe('ProtectedRoute', () => {
   beforeEach(() => vi.clearAllMocks());

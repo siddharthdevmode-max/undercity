@@ -1,8 +1,3 @@
-// ============================================================
-// RATE LIMITER — UNDERCITY
-// Redis-backed rate limiting with memory fallback alerting.
-// Falls back to memory store if Redis is unavailable.
-// ============================================================
 
 import rateLimit, { Options, Store } from "express-rate-limit";
 import { RedisStore }                from "rate-limit-redis";
@@ -12,9 +7,6 @@ import { config }     from "../config";
 import { logger }     from "../utils/logger";
 import { sendAlert }  from "../utils/alerts";
 
-// ─── Alert state ──────────────────────────────────────────
-// BUG FIX: track per-prefix, reset after 10 minutes
-// so re-failures after recovery still alert
 
 const fallbackAlertedAt = new Map<string, number>();
 const FALLBACK_ALERT_COOLDOWN_MS = 10 * 60 * 1_000;
@@ -41,7 +33,6 @@ function alertRedisStoreFallback(prefix: string): void {
   });
 }
 
-// ─── Store factory ─────────────────────────────────────────
 
 function makeRedisStore(prefix: string): Store | undefined {
   if (config.isTest) return undefined;
@@ -61,7 +52,6 @@ function makeRedisStore(prefix: string): Store | undefined {
   }
 }
 
-// ─── Key generators ────────────────────────────────────────
 
 const keyByUidOrIp = (req: Request): string =>
   req.firebaseUser?.uid
@@ -70,21 +60,15 @@ const keyByUidOrIp = (req: Request): string =>
 
 const keyByIp = (req: Request): string => `ip:${req.ip ?? "unknown"}`;
 
-// ─── Health check skip ─────────────────────────────────────
 
 const skipHealthCheck = (req: Request): boolean =>
   req.path.startsWith("/api/health") ||
   req.path.startsWith("/api/v1/health");
 
-// ─── Trust proxy config ────────────────────────────────────
-// BUG FIX: env-driven instead of a code comment
-// CLOUDFLARE_PROXY=true → validate X-Forwarded-For header
-// This allows rate limiting on real client IP behind Cloudflare
 
 const behindCloudflare =
   process.env["CLOUDFLARE_PROXY"]?.trim() === "true";
 
-// ─── Limiter factory ───────────────────────────────────────
 
 function makeLimiter(
   prefix:  string,
@@ -118,7 +102,6 @@ function makeLimiter(
   });
 }
 
-// ─── Limiters ──────────────────────────────────────────────
 
 export const globalLimiter = makeLimiter("global", {
   windowMs:     config.rateLimit.windowMs,
@@ -187,8 +170,6 @@ export const supportLimiter = makeLimiter("support", {
   message:      "Too many support requests. Please wait.",
 });
 
-// BUG FIX: raised from 3 to 10 — 3/day was too strict for beta
-// Players accidentally triggering GDPR endpoints get locked out for 24h
 export const gdprLimiter = makeLimiter("gdpr", {
   windowMs:     24 * 60 * 60 * 1_000,
   max:          10,
@@ -245,7 +226,6 @@ export const leaderboardLimiter = makeLimiter("leaderboard", {
   message:      "Too many leaderboard requests. Slow down.",
 });
 
-// ─── IP Blacklist ──────────────────────────────────────────
 
 export const ipBlacklist = async (
   req:  Request,
@@ -277,7 +257,6 @@ export const ipBlacklist = async (
   }
 };
 
-// ─── Brute Force Protection ────────────────────────────────
 
 export const bruteForceProtection = async (
   req:  Request,
@@ -309,8 +288,6 @@ export const bruteForceProtection = async (
     res.on("finish", () => {
       const status = res.statusCode;
 
-      // BUG FIX: only increment on 401 (wrong credentials)
-      // NOT on 403 (banned users — that's not a brute force attempt)
       if (status === 401) {
         redis
           .multi()
@@ -326,7 +303,6 @@ export const bruteForceProtection = async (
           })
           .catch(() => {});
       } else if (status >= 200 && status < 300) {
-        // Successful auth — reset fail counter
         void redis.del(failKey).catch(() => {});
       }
     });

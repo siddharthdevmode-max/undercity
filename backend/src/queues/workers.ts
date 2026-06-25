@@ -1,25 +1,3 @@
-// ============================================================
-// BULLMQ WORKERS — UNDERCITY
-// ============================================================
-// Defines all background job processors.
-//
-// CRITICAL — LAZY INITIALIZATION:
-//   Workers are NOT created at module load time.
-//   Importing this file in tests will NOT create connections.
-//   Call initWorkers() once at server startup (server.ts).
-//   This prevents test suite from needing real Redis/BullMQ.
-//
-// WORKER RESPONSIBILITIES:
-//   trust-recovery    — daily trust score recovery for users
-//   database-backup   — pg_dump to local backups/ directory
-//   idempotency-cleanup — expire old idempotency keys (batched)
-//   email             — send transactional emails via Resend
-//   payment-webhook   — process LemonSqueezy + Razorpay events
-//
-// PAYMENT WEBHOOK ROUTING:
-//   Both LemonSqueezy and Razorpay events go through the
-//   payment-webhook queue. The worker routes by provider field.
-// ============================================================
 
 import { Worker, Job }       from "bullmq";
 import { logger }            from "../utils/logger";
@@ -39,7 +17,6 @@ import type {
 
 const execFileAsync = promisify(execFile);
 
-// ── Types ─────────────────────────────────────────────────
 
 interface BackupResult {
   file:      string;
@@ -47,16 +24,9 @@ interface BackupResult {
   timestamp: string;
 }
 
-// ── Worker Registry ───────────────────────────────────────
-// Populated by initWorkers(). Null until initialized.
 
 let workers: Worker[] | null = null;
 
-// ── Worker Event Attachment ───────────────────────────────
-/**
- * Attaches standard completed/failed/error/stalled handlers
- * to a worker. Called for every worker on initialization.
- */
 function attachWorkerEvents(worker: Worker, name: string): void {
   worker.on("completed", (job: Job) => {
     const duration =
@@ -83,7 +53,6 @@ function attachWorkerEvents(worker: Worker, name: string): void {
       final:       isFinal,
     });
 
-    // Only alert on final failure — intermediate retries are expected
     if (isFinal) {
       void Alerts.systemError(
         `[${name}] Job permanently failed`,
@@ -104,12 +73,8 @@ function attachWorkerEvents(worker: Worker, name: string): void {
   });
 }
 
-// ── Worker Factories ──────────────────────────────────────
-// Each function creates ONE worker with its own Redis connection.
-// BullMQ requires separate connections per worker (blocking cmds).
 
 function createTrustRecoveryWorker(): Worker {
-  // Lazy import — avoid loading service modules at worker module load time
   const worker = new Worker<Record<string, unknown>, Record<string, unknown>>(
     "trust-recovery",
     async (job: Job) => {
@@ -156,7 +121,6 @@ function createBackupWorker(): Worker {
       const backupDir  = path.resolve(process.cwd(), "backups");
       const backupFile = path.resolve(backupDir, `undercity-${timestamp}.sql`);
 
-      // Path traversal guard — backup file must be inside backupDir
       if (!backupFile.startsWith(backupDir + path.sep)) {
         throw new Error("Path traversal detected in backup path");
       }
@@ -177,8 +141,6 @@ function createBackupWorker(): Worker {
           "--no-password",
         ],
         {
-          // PGPASSWORD: use undefined not "" when no password.
-          // pg_dump prompts interactively when env var is set to "".
           env:       { ...process.env, PGPASSWORD: password || undefined },
           timeout:   300_000,   // 5 min max for pg_dump
           maxBuffer: 100 * 1024 * 1024,
@@ -190,7 +152,6 @@ function createBackupWorker(): Worker {
       const stats  = fs.statSync(backupFile);
       const sizeMb = Math.round((stats.size / 1024 / 1024) * 100) / 100;
 
-      // Rotate backups — keep the 7 most recent, delete the rest
       pruneOldBackups(backupDir, 7);
 
       await job.updateProgress(100);
@@ -232,9 +193,6 @@ function createIdempotencyCleanupWorker(): Worker {
 
       let totalDeleted  = 0;
       const BATCH_SIZE  = 1_000;
-      // Safety cap: never loop more than 100 batches (100k rows max per run).
-      // Prevents infinite loop if clock skew causes rows to be perpetually
-      // "expired" but immediately re-inserted. Next hourly run catches the rest.
       const MAX_BATCHES = 100;
       let   batchCount  = 0;
 
@@ -258,10 +216,8 @@ function createIdempotencyCleanupWorker(): Worker {
           Math.min(90, (batchCount / MAX_BATCHES) * 90)
         );
 
-        // Done when we got fewer rows than the batch size
         if (batchDeleted < BATCH_SIZE) break;
 
-        // Yield between batches — prevents monopolizing the DB connection
         await new Promise<void>((resolve) => setTimeout(resolve, 100));
       }
 
@@ -346,9 +302,6 @@ function createPaymentWebhookWorker(): Worker {
 
       await job.updateProgress(10);
 
-      // Route by payment provider
-      // Both LemonSqueezy and Razorpay funnel through this worker.
-      // The provider field determines which handler processes the event.
       if (provider === "razorpay") {
         const { processWebhookEvent: processRazorpayWebhookEvent } = await import(
           "../services/paymentService"
@@ -389,7 +342,6 @@ function createPaymentWebhookWorker(): Worker {
         return result;
       }
 
-      // Default: LemonSqueezy
       const { processWebhookEvent } = await import("../services/paymentService");
 
       let payload: unknown;
@@ -429,8 +381,6 @@ function createPaymentWebhookWorker(): Worker {
     },
     {
       connection:  createBullMQConnection() as unknown as import("bullmq").ConnectionOptions,
-      // Process one payment at a time — no race conditions on
-      // user tier updates. Order matters for payment events.
       concurrency:    1,
       maxStalledCount: 3,
     }
@@ -440,12 +390,6 @@ function createPaymentWebhookWorker(): Worker {
   return worker;
 }
 
-// ── Init ──────────────────────────────────────────────────
-/**
- * Creates all workers. Call once at server startup.
- * Safe to call multiple times — subsequent calls are no-ops.
- * Workers are NOT created on import — safe for test environments.
- */
 export function initWorkers(): void {
   if (workers !== null) {
     logger.debug("[Workers] Already initialized — skipping");
@@ -473,12 +417,6 @@ export function initWorkers(): void {
   });
 }
 
-// ── Shutdown ──────────────────────────────────────────────
-/**
- * Gracefully closes all workers.
- * Called by gracefulShutdown.ts in Step 5.
- * Workers finish their current job before closing.
- */
 export async function closeWorkers(): Promise<void> {
   if (!workers || workers.length === 0) {
     logger.debug("[Workers] No workers to close");
@@ -504,10 +442,6 @@ export async function closeWorkers(): Promise<void> {
   logger.info("[Workers] All workers closed");
 }
 
-// ── Status ────────────────────────────────────────────────
-/**
- * Returns worker status for the health endpoint.
- */
 export function getWorkerStatuses(): Array<{
   name:    string;
   running: boolean;
@@ -519,13 +453,7 @@ export function getWorkerStatuses(): Array<{
   }));
 }
 
-// ── Private Helpers ───────────────────────────────────────
 
-/**
- * Parses a PostgreSQL connection URL into components.
- * Validates each component against a strict allowlist to
- * prevent shell injection via DATABASE_URL.
- */
 interface PgParts {
   host:     string;
   port:     string;
@@ -537,7 +465,6 @@ interface PgParts {
 function parsePgUrl(dbUrl: string): PgParts {
   const url = new URL(dbUrl);
 
-  // Strict allowlist — only alphanumeric, dash, dot, underscore
   const safeIdent = /^[a-zA-Z0-9_\-.]+$/;
 
   const host = url.hostname;
@@ -561,16 +488,10 @@ function parsePgUrl(dbUrl: string): PgParts {
     port,
     db,
     user,
-    // Use undefined not "" when no password.
-    // pg_dump with PGPASSWORD="" prompts interactively — hangs the process.
     password: url.password || "",
   };
 }
 
-/**
- * Keeps the N most recent backup files, deletes the rest.
- * Files are sorted by modification time (newest first).
- */
 function pruneOldBackups(backupDir: string, keepCount: number): void {
   try {
     const files = fs
@@ -588,7 +509,6 @@ function pruneOldBackups(backupDir: string, keepCount: number): void {
       logger.info("[Worker:backup] Old backup deleted", { file: old.name });
     }
   } catch (err) {
-    // Pruning failure is not fatal — log and continue
     logger.warn("[Worker:backup] Backup pruning failed", {
       error: err instanceof Error ? err.message : String(err),
     });

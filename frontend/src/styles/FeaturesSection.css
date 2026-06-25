@@ -56,7 +56,6 @@
   margin-bottom: 32px;
 }
 
-/* ── Grid — 6 columns, symmetric ── */
 .features-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -64,7 +63,6 @@
   width: 100%;
 }
 
-/* ── Tile base ── */
 .feature-tile {
   background: var(--bg-primary);
   border: 1px solid var(--border);
@@ -80,17 +78,14 @@
   min-height: 140px;
   outline: none;
 
-  /* Start hidden — animation fills in */
   opacity: 0;
   transform: translateY(16px);
   transition:
     border-color 0.25s ease,
     box-shadow   0.25s ease,
     background   0.25s ease;
-  /* NOTE: no transform in transition — hover uses separate class */
 }
 
-/* Animate in when section is visible */
 .features-grid.is-visible .feature-tile {
   animation: fadeUpTile 0.45s ease both;
 }
@@ -100,7 +95,6 @@
   to   { opacity: 1; transform: translateY(0);    }
 }
 
-/* Hover — use transform directly, not via transition conflict */
 .feature-tile--hovered,
 .feature-tile:focus-visible {
   border-color: var(--accent);
@@ -109,11 +103,9 @@
     0 0 0 1px var(--accent);
   background: var(--bg-elevated);
   z-index: 2;
-  /* Lift without fighting animation transform */
   transform: translateY(-6px) !important;
 }
 
-/* After animation completes, tiles must stay visible */
 .features-grid.is-visible .feature-tile--hovered,
 .features-grid.is-visible .feature-tile:focus-visible {
   animation: none;
@@ -121,7 +113,6 @@
   transform: translateY(-6px);
 }
 
-/* ── Tag badge ── */
 .feature-tag {
   position: absolute;
   top: 8px;
@@ -147,7 +138,6 @@
   50%       { opacity: 0.5; transform: scale(0.8); }
 }
 
-/* ── Icon ── */
 .feature-icon {
   color: var(--text-secondary);
   transition: color 0.2s ease;
@@ -159,7 +149,6 @@
   color: var(--accent);
 }
 
-/* ── Name ── */
 .feature-name {
   font-size: 11px;
   letter-spacing: 1.5px;
@@ -174,7 +163,6 @@
   color: var(--accent);
 }
 
-/* ── Description ── */
 .feature-desc {
   font-size: 11px;
   color: var(--text-secondary);
@@ -189,7 +177,6 @@
   position: absolute;
 }
 
-/* ── Detail (hover expanded) ── */
 .feature-detail {
   font-size: 11px;
   color: var(--text-primary);
@@ -211,7 +198,6 @@
   pointer-events: auto;
 }
 
-/* ── Responsive ── */
 @media (max-width: 1200px) {
   .features-grid { grid-template-columns: repeat(5, 1fr); }
 }

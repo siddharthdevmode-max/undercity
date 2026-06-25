@@ -1,7 +1,3 @@
-// ============================================================
-// COOKIE CONSENT HELPERS
-// Separated from CookieBanner so fast refresh works correctly
-// ============================================================
 
 export type ConsentState = {
   essential:  true;

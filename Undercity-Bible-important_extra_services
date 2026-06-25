@@ -1,0 +1,1332 @@
+# UNDERCITY — 5-YEAR FUTURE-PROOF MASTER SPECIFICATION
+### *Every Feature, System, and Standard Required to Stay Dominant for 5 Years*
+
+---
+
+# FOUNDER'S NOTE
+
+> This document answers one question: **If we build Undercity correctly today, what does "correctly" mean for 2029?** A game that launches perfectly but stops evolving is dead in 18 months. A game built on weak foundations collapses under its own growth. This plan ensures Undercity is built for where it will be, not just where it starts. Read this before writing a single line of code. Every section is a minimum standard — not a maximum ceiling.
+
+---
+
+# ═══════════════════════════════════════
+# PART 1 — GAME CONTENT MINIMUMS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.1 — WORLD COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum World State
+- **8 fully realized districts** — each with unique name, visual identity, description, dominant faction, danger rating, available crimes specific to that district, and at least 3 named locations within it
+- **5 founding faction histories** written and accessible in lore
+- **52 weeks of pre-written Underground Gazette articles** — one year of weekly lore content ready before launch so the newspaper never goes dark
+- **1 complete main storyline arc** — 12 chapters playable at launch
+- **200 named NPCs** with personality profiles, at minimum a name, role, personality, and two lines of unique dialogue each
+- **Undercity calendar** fully functional with day count, month names, and season system
+- **World map** — visual representation of districts and their relationships
+
+### YEAR 1 ADDITIONS (minimum)
+- 2 new districts unlocked through world events
+- Main story arc 2 launched (another 12 chapters)
+- 50 new NPCs added
+- District lore expanded — each district gets a deeper history document accessible in-game
+
+### YEAR 2 ADDITIONS (minimum)
+- 2 more districts
+- Underground locations — secret areas discoverable through specific actions
+- Rival city lore introduced — world is bigger than just Undercity
+- NPC relationship web — NPCs reference each other
+
+### YEAR 3-5 (minimum)
+- Surface world exploration as endgame content
+- Political system evolution — districts change hands based on player actions
+- Generational lore — events from Year 1 referenced as history in Year 3 content
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.2 — CHARACTER SYSTEM COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Character State
+- **7 core stats** fully functional: Strength, Speed, Stealth, Intelligence, Charisma, Endurance, Luck
+- **6 origin stories** with distinct starting bonuses and unique opening narrative paragraph
+- **Skill tree** with minimum 3 tiers per stat — 21 total skill nodes at launch
+- **Reputation system** with 8 levels: Unknown, Noticed, Known, Respected, Feared, Notorious, Legendary, Mythic
+- **Title system** with minimum 50 earnable titles at launch
+- **Avatar system** with minimum 100 cosmetic options at launch
+- **Character journal** automatically logging major milestones
+- **Prestige system** available from day one even if most players don't reach it for months
+
+### YEAR 1 ADDITIONS (minimum)
+- 30 new titles
+- 50 new cosmetics
+- Skill tree tier 4 unlocked — veteran players have new goals
+- Character backstory system expanded — more choices
+
+### YEAR 2-5 (minimum)
+- Stat specialization paths — players can develop hybrid paths
+- Legacy system — prestige characters leave a mark on the world
+- Character relationship system — tracked relationships with NPCs
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.3 — COMBAT SYSTEM COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Combat State
+- **5 combat styles** fully implemented with distinct mechanics
+- **4 pre-fight strategies** with meaningful mathematical differences
+- **Weapon classes**: Melee (blunt, blade, improvised), Ranged (pistol, rifle, thrown), Special (tech weapons, chemical) — minimum 40 unique weapons at launch
+- **Armor tiers**: Light, Medium, Heavy, Reinforced — minimum 15 unique armor pieces at launch
+- **Hospital system** with time based on fight severity — 5 severity levels
+- **Bounty system** fully functional
+- **NPC enemy types**: minimum 20 distinct enemy types across districts
+- **Combat log** — detailed readable account of every fight round
+- **Escape mechanic** with speed calculation
+- **Mugging option** as alternative to full combat
+
+### YEAR 1 ADDITIONS (minimum)
+- Gang war combat fully implemented
+- 20 new weapons
+- 5 new enemy types
+- Combat ranked season — competitive combat leaderboard with seasonal reset
+
+### YEAR 2-5 (minimum)
+- Tournament system — organized combat events with brackets
+- Weapon crafting — players can craft unique weapons
+- Combat school — specialized training for combat styles
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.4 — CRIME SYSTEM COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Crime State
+- **12 crime categories** fully implemented with sub-types
+- **Minimum 60 distinct crimes** across all categories
+- **Jail system** with bust mechanics fully functional
+- **Organized crime heists** — minimum 3 heist types at launch requiring 2-4 players
+- **Crime syndicate system** — create or join a syndicate separate from gang
+- **Money laundering mechanic** — crime income must be processed
+- **Black market** — player-driven illegal economy
+- **Law enforcement NPC faction** — responds to player crime activity
+- **Crime reputation** — separate tracking of criminal career
+
+### YEAR 1 ADDITIONS (minimum)
+- 20 new crimes
+- 3 new heist types
+- Federal crime tier — highest risk, highest reward crimes
+- International smuggling — travel-connected crime
+
+### YEAR 2-5 (minimum)
+- Criminal empire mechanic — players can control criminal operations
+- Crime family system — hereditary criminal organizations with history
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.5 — ECONOMY COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Economy State
+- **Dual currency**: Credits (standard) and Shards (premium, earnable in-game)
+- **Marketplace** — player-driven with minimum 200 item types tradeable
+- **Banking system** — deposits, withdrawals, loans, interest
+- **Stock market** — minimum 15 in-lore company stocks
+- **Property system** — minimum 30 purchasable properties across districts
+- **Player-owned businesses** — minimum 5 business types at launch
+- **Crafting system** — minimum 50 recipes at launch
+- **Item conditions** — 5 condition levels affecting value
+- **Auction house** — for rare items with time-limited bidding
+- **Direct trade** — player-to-player with escrow
+- **Economy monitoring dashboard** for admin
+- **3 types of currency sinks** — market fees, property taxes, hospital fees
+
+### YEAR 1 ADDITIONS (minimum)
+- 5 new business types
+- Stock market events — scripted economic events
+- Black market expansion — 30 new tradeable contraband items
+- Investment instruments — bonds, funds
+
+### YEAR 2-5 (minimum)
+- Player-controlled monopolies — owning majority of a resource
+- Economic crises as world events
+- Inter-district trade routes — controlled by factions
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.6 — FACTION SYSTEM COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Faction State
+- **Full faction creation** with name, emblem, type, home district
+- **8 rank tiers** with customizable names
+- **Territory control** — minimum 20 contestable zones at launch
+- **Faction treasury** with permission-based access
+- **Faction upgrades** — minimum 15 upgrade types at launch
+- **War system** — declaration, active combat, resolution
+- **Alliance and treaty system**
+- **Faction news board** — internal communication channel
+- **Linked gangs system** — inter-faction cooperation
+- **Faction leaderboard** — multiple ranking categories
+
+### YEAR 1 ADDITIONS (minimum)
+- Faction politics — voting systems for internal decisions
+- Neutral zones — areas factions can negotiate over
+- Faction history log — visible record of major faction events
+
+### YEAR 2-5 (minimum)
+- Faction government types — affects how decisions are made
+- Cross-server faction events — if multiple game regions exist
+- Faction legacy — old factions leave historical records
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.7 — MISSION & EVENT COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Mission State
+- **Mission board** with minimum 30 rotating daily missions
+- **Story missions** — 12 main story chapters
+- **Faction missions** — minimum 10 faction-specific mission types
+- **NPC quest givers** — minimum 15 named quest-giving NPCs
+- **Challenge system** — minimum 100 long-term challenges
+- **World event** — minimum 1 major server-wide event ready for first month
+- **Seasonal events** — all 4 seasons planned and content ready before launch
+- **Random events** — minimum 20 random event types in rotation
+- **Contract board** — player-posted contracts for other players to fulfill
+
+### YEAR 1 (minimum)
+- Story arc 2 missions (12 more chapters)
+- 3 new world event types
+- 50 new daily mission types
+- Player-created events — formal system for player-organized events
+
+### YEAR 2-5 (minimum)
+- Procedurally influenced missions — missions that reference player's history
+- Persistent consequences — mission outcomes that change the world state
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 1.8 — SOCIAL SYSTEM COMPLETENESS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### AT LAUNCH — Minimum Social State
+- **Chat system** — district, faction, global, private — all functional
+- **Forum** — minimum 8 categories, full threading, search
+- **Player profiles** — complete with all visible fields
+- **Friends and rivals** system
+- **Private messaging** — full inbox with conversations
+- **Mentorship system** — matched and rewarded
+- **Player council** — election system ready for first election 90 days post-launch
+- **Reputation comments** — moderated player wall
+- **In-game events board** — for player-organized events
+- **Block and report** — full moderation pipeline
+
+### YEAR 1 (minimum)
+- Player-run newspapers — players can publish their own faction or district newspapers
+- Guild-like social clubs below faction level
+- Reaction system on forum posts
+
+### YEAR 2-5 (minimum)
+- In-game voice chat integration (optional, per-faction)
+- Player-created content tools — missions, locations
+
+---
+
+# ═══════════════════════════════════════
+# PART 2 — TECHNICAL MINIMUMS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.1 — PERFORMANCE STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### These numbers are minimums — they must be met at ALL times, not just at launch
+
+**API Response Times:**
+| Endpoint Type | Target (p95) | Maximum Acceptable (p99) |
+|---|---|---|
+| Authentication | < 200ms | < 500ms |
+| Player stats read | < 100ms | < 300ms |
+| Crime commit | < 300ms | < 800ms |
+| Combat initiation | < 500ms | < 1000ms |
+| Market browse | < 200ms | < 500ms |
+| Chat message send | < 100ms | < 200ms |
+| Leaderboard | < 150ms | < 400ms |
+| Admin panel | < 500ms | < 2000ms |
+
+**Frontend Performance:**
+| Metric | Target | Tool |
+|---|---|---|
+| First Contentful Paint | < 1.5s on 4G | Lighthouse |
+| Largest Contentful Paint | < 2.5s on 4G | Lighthouse |
+| Time to Interactive | < 3.5s on 4G | Lighthouse |
+| Cumulative Layout Shift | < 0.1 | Lighthouse |
+| Bundle size (initial) | < 200KB gzipped | Vite Bundle Analyzer |
+| Bundle size (per route) | < 50KB gzipped | Vite Bundle Analyzer |
+
+**Database Performance:**
+| Operation | Target | Maximum |
+|---|---|---|
+| User lookup by ID | < 5ms | < 20ms |
+| Combat calculation write | < 50ms | < 150ms |
+| Market query with filters | < 50ms | < 200ms |
+| Leaderboard query | < 20ms (Redis) | < 100ms |
+| Economy aggregate | < 200ms | < 500ms |
+
+**These targets must be verified:**
+- On every pull request via automated performance tests
+- Weekly against production metrics
+- After every major deployment
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.2 — UPTIME & RELIABILITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Service Level Objectives (SLOs)
+
+| Metric | Year 1 Target | Year 3 Target | Year 5 Target |
+|---|---|---|---|
+| Monthly uptime | 99.5% | 99.9% | 99.95% |
+| Max planned downtime/month | 3.6 hours | 43 minutes | 22 minutes |
+| Max unplanned downtime/incident | 2 hours | 30 minutes | 15 minutes |
+| Mean Time to Detect (MTTD) | < 5 minutes | < 2 minutes | < 1 minute |
+| Mean Time to Resolve (MTTR) | < 2 hours | < 45 minutes | < 30 minutes |
+| Deployments without downtime | 100% | 100% | 100% |
+
+**What 99.9% uptime means:** 8.7 hours of downtime per year allowed. Every minute of unplanned downtime must be logged, analyzed, and prevented from recurring.
+
+**Maintenance windows:**
+- Announced minimum 48 hours in advance
+- Never during peak hours (identify peak hours from analytics — will vary by server region)
+- Maximum 30 minutes per maintenance window
+- Rollback plan prepared before every maintenance
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.3 — SECURITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### These are non-negotiable minimums — not aspirational targets
+
+**Authentication:**
+- Passwords: Argon2id hashing — minimum cost parameters that keep hash time between 100-500ms
+- JWT tokens: RS256 (asymmetric) — 15 minute access token, 7 day refresh token with rotation
+- 2FA: TOTP (authenticator app) available from day one — SMS 2FA explicitly not used (SIM swap vulnerable)
+- Session management: All active sessions visible and individually revocable
+- New device: Email alert + 24 hour freeze on large transactions
+
+**Transport:**
+- HTTPS everywhere — HTTP redirects to HTTPS, HSTS with minimum 1 year max-age
+- TLS 1.2 minimum, TLS 1.3 preferred
+- Certificate pinning in mobile app (Phase 3)
+- All WebSocket connections over WSS
+
+**Data at rest:**
+- Database encryption at rest (handled by managed database service)
+- Backups encrypted before storage
+- Secrets never in code, environment variables, or logs
+- PII fields encrypted at column level for highest-sensitivity data (email, IP addresses)
+
+**API Security:**
+- All endpoints authenticated except: `/health`, `/register`, `/login`, `/legal`
+- Input validation on every endpoint — no exceptions
+- SQL injection impossible by policy (parameterized queries enforced by linter rule)
+- XSS prevention — all user content sanitized on write, escaped on read
+- CSRF protection on all state-changing requests
+- Rate limiting on every endpoint — no unprotected endpoints
+
+**External security requirements:**
+- Penetration test: Before launch, then annually
+- Dependency security audit: Automated weekly via Dependabot, manual quarterly
+- Security headers audit: Monthly via securityheaders.com
+- OWASP Top 10 review: Quarterly
+- Bug bounty program: Live from launch day
+
+**Incident response:**
+- Security incident response plan: Written before launch
+- Contact list: Who to call for what type of incident
+- Player notification: Within 24 hours of any breach affecting player data
+- Regulatory notification: Within 72 hours as required by GDPR
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.4 — DATABASE STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Schema Standards (enforced from day one)
+- Every table has `id`, `created_at`, `updated_at` — no exceptions
+- Every table that involves user data has `deleted_at` (soft delete) — no exceptions
+- All foreign keys have explicit indexes — enforced by migration linter
+- No `NULL` in columns where empty string or 0 is appropriate — intentional use of NULL only
+- Column names: snake_case — enforced
+- Table names: plural snake_case — enforced
+- Money values: stored as integers (cents/smallest unit) — never floating point — enforced
+
+### Backup Standards
+| Backup Type | Frequency | Retention | Storage Location |
+|---|---|---|---|
+| Full database | Daily | 35 days | Cloud storage (different region) |
+| Transaction logs | Continuous | 7 days | Same region + remote |
+| Schema only | On every migration | Forever | Git repository |
+| Pre-migration snapshot | Before every migration | 30 days | Cloud storage |
+
+**Backup restoration test:** Monthly — a random backup is restored to a test environment and verified complete. This is not optional. Unverified backups are not backups.
+
+### Performance Standards
+- No query takes more than 100ms under normal load — queries exceeding this are flagged in monitoring
+- No N+1 queries — detected by query logging in development
+- All queries in production use prepared statements
+- Database CPU stays below 70% at peak load — if it exceeds this, scale before it becomes critical
+- Connection pool: minimum 10, maximum 100 per application instance
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.5 — API STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### API Design Rules (non-negotiable)
+- RESTful resource naming — `/api/v1/crimes`, not `/api/v1/doCrime`
+- Versioning: `/api/v1/` from day one — changing the API without incrementing version breaks clients
+- Consistent response shape — defined in file structure spec — never deviated from
+- Pagination: All list endpoints are paginated — no endpoint returns unlimited results
+- Filtering: All list endpoints support filtering — no client-side filtering of server data
+- Sorting: All list endpoints support sort parameter
+- HTTP status codes used correctly:
+  - 200: success with body
+  - 201: created
+  - 204: success with no body
+  - 400: bad request (client error, fixable by client)
+  - 401: not authenticated
+  - 403: authenticated but not authorized
+  - 404: resource not found
+  - 409: conflict (username taken, already in gang)
+  - 422: validation error (with field details)
+  - 429: rate limited (with retry-after)
+  - 500: server error (never expose details)
+
+### API Versioning Policy
+- Breaking changes require a new API version (`/api/v2/`)
+- Old versions supported for minimum 6 months after new version launches
+- Deprecation notices added to response headers before retirement
+- Version retirement announced to players who use the API (future third-party developers)
+
+### API Documentation Standards
+- Every endpoint documented before it is deployed to production
+- Documentation includes: description, authentication required, request shape, response shape, error cases, rate limit
+- Postman/Insomnia collection maintained and published
+- OpenAPI spec always up to date — verified by CI
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.6 — CODE QUALITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Test Coverage Minimums (enforced by CI — build fails if not met)
+
+| Area | Statement | Branch | Function | Line |
+|---|---|---|---|---|
+| Game services (combat, crimes, economy) | 90% | 85% | 90% | 90% |
+| Security middleware | 95% | 90% | 95% | 95% |
+| Payment processing | 95% | 90% | 95% | 95% |
+| Authentication | 95% | 90% | 95% | 95% |
+| Other services | 85% | 80% | 85% | 85% |
+| Utilities | 90% | 85% | 90% | 90% |
+| Frontend services | 80% | 75% | 80% | 80% |
+| Frontend components | 75% | 70% | 75% | 75% |
+
+### Code Review Standards
+- Every pull request reviewed by minimum 1 developer before merge
+- Security-related changes: minimum 2 reviewers
+- Payment-related changes: minimum 2 reviewers + founder review
+- Database schema changes: minimum 2 reviewers + migration plan documented
+- No self-merging — ever
+- Review response time target: 24 hours for normal PR, 4 hours for urgent
+
+### Technical Debt Policy
+- Technical debt is tracked in a dedicated issue label
+- 20% of every sprint dedicated to technical debt reduction
+- No new feature on top of acknowledged technical debt in the same system
+- Debt review: monthly — any debt older than 6 months either fixed or formally accepted with rationale
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.7 — ACCESSIBILITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### WCAG 2.1 AA compliance — minimum — every page, every feature
+
+**Visual:**
+- Color contrast: minimum 4.5:1 for normal text, 3:1 for large text
+- Color is never the only indicator of state — always combined with text or icon
+- Colorblind mode: Deuteranopia, Protanopia, Tritanopia — all three supported
+- Text resizable to 200% without horizontal scrolling
+- No flashing content faster than 3 times per second
+
+**Interaction:**
+- Full keyboard navigation — every action achievable without mouse
+- Visible focus indicators — not removed, styled appropriately
+- No keyboard traps except modals (which have escape key exit)
+- Touch targets minimum 44x44px on mobile
+- No time limits on any game action (or time limit can be extended)
+
+**Content:**
+- All images have meaningful alt text or are marked decorative
+- All form inputs have visible labels (not just placeholder text)
+- Error messages reference the specific field and describe what's wrong
+- Instructions don't rely on color, position, or shape alone
+
+**Testing:**
+- Automated: axe-core runs on every CI build against all pages
+- Manual: Screen reader test (NVDA + Chrome, VoiceOver + Safari) monthly
+- Manual: Keyboard-only navigation test monthly
+- User testing: With disabled users quarterly by Year 2
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 2.8 — SCALABILITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Capacity Targets
+
+| Metric | Launch | Year 1 | Year 3 | Year 5 |
+|---|---|---|---|---|
+| Concurrent users | 500 | 5,000 | 25,000 | 100,000 |
+| Requests per second | 100 | 1,000 | 5,000 | 20,000 |
+| Database size | 10GB | 100GB | 500GB | 2TB |
+| Active player accounts | 10,000 | 100,000 | 500,000 | 2,000,000 |
+| Messages per day | 50,000 | 1,000,000 | 10,000,000 | 50,000,000 |
+
+### Scaling Rules
+- Auto-scaling must be configured before the first 1,000 concurrent users
+- Load testing must be run at each capacity milestone before reaching it
+- Database read replicas added before read load exceeds 60% of primary capacity
+- Cache hit rate must stay above 80% — below this means caching strategy review
+- No single point of failure in production infrastructure by Year 2
+
+### Architecture Evolution Plan
+| Phase | Architecture | Trigger |
+|---|---|---|
+| 0-10K players | Modular monolith on Railway | Launch |
+| 10K-50K players | Modular monolith on AWS ECS, read replicas | Monthly cost > $500 or performance degradation |
+| 50K-200K players | Extract high-traffic services (chat, realtime) | Specific service bottlenecked |
+| 200K+ players | Full microservices for independent scaling | Clear service boundary bottlenecks identified |
+
+---
+
+# ═══════════════════════════════════════
+# PART 3 — PLAYER EXPERIENCE MINIMUMS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 3.1 — ONBOARDING STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### The First 30 Minutes Must Achieve:
+- Player understands where they are and why (lore context delivered)
+- Player has committed at least 1 crime
+- Player has earned their first currency
+- Player has seen the market and understands trading
+- Player has been told about factions (not required to join but informed)
+- Player has a clear "next goal" they chose themselves
+- Player has received at least 2 notifications that feel meaningful
+
+### The First 7 Days Must Achieve:
+- Player has joined or interacted with a faction or syndicate
+- Player has used the bank
+- Player has fought at least one combat encounter
+- Player has completed at least 3 missions
+- Player has interacted with at least 1 other real player
+
+### Metrics That Prove Onboarding Works:
+- Day 1 retention: minimum 60% (players who log in the next day after registering)
+- Day 7 retention: minimum 30%
+- Day 30 retention: minimum 15%
+- Tutorial completion rate: minimum 70%
+
+**If any metric falls below threshold:** Onboarding is broken. Fix it in the next sprint. No exceptions.
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 3.2 — PLAYER SUPPORT STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Response Time SLAs
+
+| Priority | Type | First Response | Resolution |
+|---|---|---|---|
+| P0 — Critical | Account locked, payment taken but not credited | 2 hours | 4 hours |
+| P1 — High | Game bug affecting gameplay, harassment | 8 hours | 24 hours |
+| P2 — Normal | General questions, minor bugs | 24 hours | 72 hours |
+| P3 — Low | Feedback, suggestions | 72 hours | Acknowledged, tracked |
+
+### Support Quality Standards
+- Every closed ticket gets a satisfaction rating request
+- Satisfaction score target: minimum 80% positive
+- If satisfaction drops below 70% for 2 consecutive weeks: support process review
+- No copy-paste responses without personalization — form templates are starting points only
+- Every bug report verified before ticket is closed
+- Appeals for bans reviewed by different person than who issued the ban
+
+### Self-Service Standards
+- FAQ covers minimum 80% of common questions
+- FAQ is searchable — not just a list
+- FAQ is updated within 48 hours of any new common question being identified
+- Known issues board updated within 1 hour of a widespread issue being confirmed
+- Status page updated within 5 minutes of any service degradation
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 3.3 — PLAYER COMMUNICATION STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Communication Calendar (Minimum Requirements)
+
+**Weekly:**
+- Underground Gazette article published (lore newspaper)
+- Community update post in forum (what the team is working on, in plain language)
+- Patch notes for any changes made (no silent patches ever)
+
+**Monthly:**
+- Developer letter — founder/lead developer writes directly to the community
+- Transparency report — moderation actions taken (numbers, not names)
+- Economy health report — simple version for players to understand economy state
+- Upcoming content preview — what's coming next month
+
+**Quarterly:**
+- Roadmap update — high-level next 3 months
+- Balance report — what was changed, why, what data drove it
+- Community survey — player satisfaction, top issues, feature requests
+- Survey results published and responded to
+
+**Annually:**
+- Anniversary message from the founder
+- Year in review — major milestones, player statistics, best moments
+- Next year preview — major themes and planned additions
+
+### Communication Standards
+- Plain language — no corporate speak, no vague statements
+- Honest about problems — when something went wrong, say so clearly
+- Never silent during incidents — update every 30 minutes minimum during active incidents
+- Patch notes format: What changed, Why it changed, What to expect
+- Criticism of the game addressed directly — not deflected or ignored
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 3.4 — MODERATION STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Moderation Coverage
+- 24/7 moderation coverage by Year 1 (can be volunteer moderators with clear guidelines)
+- Maximum time for reported content to be reviewed: 4 hours
+- Maximum time for severe content (threats, CSAM): 30 minutes — escalated immediately
+
+### Moderation Fairness Standards
+- Written moderation guidelines — public, clear, no ambiguity
+- Consistent application — same action for same violation regardless of who the player is
+- All bans reviewed by a second moderator before being final for bans over 7 days
+- Appeals always available — minimum 14 days to appeal any action
+- Moderators cannot action their own reports — different person reviews
+- Moderator conduct standards — moderators held to higher standards than players
+
+### Moderation Transparency
+- Monthly report: how many reports received, how many actioned, how many appealed, how many overturned
+- Overturned bans tracked — if a moderator's bans are frequently overturned, retraining is required
+- Player notified of action outcome — not just "your report was reviewed"
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 3.5 — MONETIZATION ETHICS STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Hard Rules — Never Crossed
+- No pay-to-win — premium currency cannot buy combat advantage, stat boosts, or crime success bonuses
+- No loot boxes with real-money — any randomized reward for real money is gambling and legally complex — not in Undercity
+- No artificial scarcity driven by FOMO — limited time items return eventually
+- No dark patterns — no misleading price displays, no confusing currency conversions, no hidden fees
+- Children under 16 cannot make purchases — age verification enforced
+- Spending limits — players can set a monthly spending limit — we enforce it
+- No harassment-based monetization — never punish free players, never make them feel lesser
+
+### Ethical Monetization Allowed
+- Cosmetic items — skins, avatar options, profile decorations
+- Convenience — VIP speeds up some timers but doesn't make you stronger
+- Supporter packs — buy this to support development, get a badge
+- Expansion content — new districts or major content accessible with purchase or grindable for free
+- Premium Gazette subscription — extra lore content, cosmetic gazette themes
+
+### Pricing Transparency
+- All prices displayed in real currency equivalent before purchase
+- Shard to credit conversion rate always visible
+- No misleading "sale" prices — discounts only from real previous prices
+- Refund policy clearly stated before any purchase
+
+---
+
+# ═══════════════════════════════════════
+# PART 4 — BUSINESS & LEGAL MINIMUMS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 4.1 — LEGAL DOCUMENTS REQUIRED AT LAUNCH
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Documents That Must Be Live Before First Player Registers
+
+**Terms of Service:**
+- Account ownership (developer owns the account and all in-game items)
+- Acceptable use policy (what players cannot do)
+- Intellectual property (we own the IP, players own their accounts for playing purposes only)
+- Termination rights (when and how we can close accounts)
+- Dispute resolution process
+- Governing law and jurisdiction
+- Must be reviewed by a lawyer — not generated from a template
+
+**Privacy Policy:**
+- What data is collected (exhaustive list)
+- Why each type of data is collected (legal basis)
+- How long data is retained
+- Who data is shared with (and why)
+- Player rights: access, correction, deletion, portability
+- Cookie policy included or linked
+- Contact for privacy concerns (a real email that is monitored)
+- GDPR and CCPA compliant — reviewed by a lawyer
+
+**Cookie Policy:**
+- What cookies are used
+- Which are necessary vs. optional
+- How to manage preferences
+- Consistent with the cookie consent banner
+
+**Refund Policy:**
+- When refunds are available
+- How to request one
+- Processing time
+- Exceptions clearly stated
+- Must comply with regional consumer protection laws
+
+**DMCA Policy:**
+- How to submit a takedown notice
+- Counter-notice process
+- Safe harbor compliance statement
+- Contact for DMCA notices
+
+**Rules of Conduct:**
+- Plain language version of what gets you banned
+- Progressive discipline system explained
+- What is immediate permanent ban territory
+- What is appealable vs. not
+
+### Ongoing Legal Obligations
+- Review all legal documents annually with legal counsel
+- Update documents within 30 days of any material change to practices
+- Notify players of material changes to ToS with 30-day notice before enforcement
+- Keep record of when each player agreed to each version of the ToS
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 4.2 — PRIVACY & DATA STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Data Minimization
+- Collect only what is needed — if a data point isn't used, don't collect it
+- Audit data collection quarterly — remove any collected data that doesn't serve a documented purpose
+- No selling player data — ever — stated explicitly in Privacy Policy and enforced technically
+
+### Data Subject Rights (must be automated by Year 2, manually handled at launch)
+- **Right to access:** Player can download all their data within 30 days of request — target 7 days
+- **Right to erasure:** Account deletion removes PII within 30 days — game world actions remain anonymized
+- **Right to portability:** Data export in machine-readable format (JSON)
+- **Right to correction:** Players can correct their own data through settings — support available for what they can't self-serve
+- **Right to object:** Players can opt out of non-essential data processing
+
+### Data Retention Schedule
+| Data Type | Retention Period | After Retention |
+|---|---|---|
+| Active player data | While account active + 3 years | Anonymized or deleted |
+| Payment records | 7 years (tax law) | Deleted |
+| Security logs | 2 years | Deleted |
+| Moderation logs | 5 years | Anonymized |
+| Analytics events | 2 years | Aggregated only |
+| Email logs | 1 year | Deleted |
+| Deleted account PII | 30 days post deletion | Purged |
+
+### Data Breach Response
+- Detection to internal notification: within 1 hour
+- Assessment of scope: within 4 hours
+- Regulatory notification (GDPR: 72 hours): automated calendar reminder on detection
+- Player notification: within 24 hours if player data is at risk
+- Public statement: within 48 hours
+- Post-breach audit: within 2 weeks
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 4.3 — FINANCIAL STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Financial Tracking Minimums
+- Monthly P&L statement — revenue minus all costs — reviewed by founder
+- Cash runway always calculated and visible — how many months until money runs out at current burn
+- Minimum 6 months cash reserve maintained — do not drop below this
+- Revenue diversification target: No single revenue source more than 60% of total by Year 2
+
+### Revenue Targets (internal planning — not public)
+| Period | Monthly Revenue Target | Player Count Target |
+|---|---|---|
+| Month 3 | $2,000 | 1,000 active players |
+| Month 6 | $5,000 | 3,000 active players |
+| Year 1 | $15,000/month | 10,000 active players |
+| Year 2 | $50,000/month | 40,000 active players |
+| Year 3 | $150,000/month | 120,000 active players |
+| Year 5 | $500,000/month | 400,000 active players |
+
+*These targets drive staffing and infrastructure decisions. If revenue is below target, marketing and retention must be addressed before adding new features.*
+
+### Financial Controls
+- Two-person approval for any payment over $1,000
+- Monthly reconciliation of payment processor records vs. internal records
+- Annual accounting review (full audit by Year 2)
+- All expenses tracked by category — no mystery costs
+- Budget allocated per department before spending
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 4.4 — TEAM & OPERATIONS STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Minimum Team for Launch
+| Role | Minimum | Notes |
+|---|---|---|
+| Lead Developer | 1 | Full-time |
+| Backend Developer | 1 | Full-time |
+| Frontend Developer | 1 | Full-time |
+| Game Designer | 1 | Full-time |
+| Content Writer | 1 | Part-time minimum |
+| Community Manager | 1 | Part-time minimum |
+| Moderators | 3 | Volunteer minimum |
+| Support | 1 | Part-time minimum |
+
+### Minimum Team for Year 2
+| Addition | When Triggered |
+|---|---|
+| Second Backend Developer | > 50,000 active players |
+| Artist/Designer | Before first major expansion |
+| Full-time Community Manager | > 20,000 active players |
+| Dedicated QA | Before any major new system |
+| Full-time Support | > 1,000 tickets/month |
+
+### Operational Standards
+- Daily standup: 15 minutes — what was done, what's next, what's blocking
+- Weekly planning: 1 hour — prioritize next week
+- Monthly retrospective: 1 hour — what worked, what didn't, what to change
+- Quarterly strategy review: 3 hours — review plan against reality, adjust
+- All decisions documented — why was this choice made (the decision log)
+- Vacation and coverage plan — who covers each role when primary is unavailable
+
+---
+
+# ═══════════════════════════════════════
+# PART 5 — ANTI-CHEAT & INTEGRITY MINIMUMS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 5.1 — ANTI-CHEAT STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Detection Systems Required at Launch
+- **Behavior analysis** — action timing, pattern repetition, superhuman precision
+- **Multi-account detection** — IP, device fingerprint, behavior correlation
+- **Economy anomaly detection** — unusual wealth accumulation, mass transfers
+- **VPN/proxy detection** — not a ban trigger alone, but a risk signal
+- **Rate limit violation tracking** — repeated violations flagged for review
+- **Trust score system** — composite score from all signals
+- **Shadow punishment** — degraded experience for suspected cheaters before evidence is conclusive for ban
+
+### Response Framework
+| Trust Score | Status | Action |
+|---|---|---|
+| 80-100 | Good standing | Normal gameplay |
+| 60-79 | Watch list | Increased logging, mild checks |
+| 40-59 | Suspicious | Shadow effects, human review queued |
+| 20-39 | High risk | Significant shadow effects, priority review |
+| 0-19 | Near ban | Severe restrictions, manual review required |
+
+### Ban Standards
+- **Evidence required:** Ban log with specific evidence items — no bans based on suspicion alone
+- **Proportionality:** First offenses get warnings for minor violations, immediate ban for severe
+- **Permanent bans:** Reviewed by 2 people minimum
+- **Appeals:** All bans except CSAM/threats are appealable
+- **False positive rate target:** Less than 1% of bans overturned on appeal
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 5.2 — ECONOMY INTEGRITY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Exploit Prevention
+- All economy transactions use database transactions with serializable isolation
+- Race condition tests run in CI — concurrent transaction scenarios tested
+- Integer arithmetic only for currency — no floating point ever
+- Negative balance impossible — checked at database constraint level
+- All currency creation logged with source — every credit in the system traceable
+
+### Monitoring Triggers (auto-flag for review)
+- Player gains more than 10x average wealth in 24 hours
+- More than 50 trades in 1 hour between two players
+- Item price deviates more than 500% from 7-day average
+- Player's net worth increases by more than 1,000% in 7 days
+- Multiple accounts transacting with same player repeatedly
+
+### Real Money Trading (RMT) Policy
+- Prohibition stated in ToS
+- Detection: monitoring for patterns consistent with RMT (large transfers, item dumps)
+- Enforcement: both buyer and seller accounts investigated
+- Response: warnings first for ambiguous cases, ban for confirmed RMT
+- No economy rollbacks for individual players — it's too disruptive — prevention is the strategy
+
+---
+
+# ═══════════════════════════════════════
+# PART 6 — CONTENT STANDARDS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 6.1 — CONTENT PIPELINE MINIMUMS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Content Buffer Required
+- Always have minimum 3 months of content in pipeline before publishing
+- If buffer drops below 6 weeks: content sprint immediately
+- Never release content that hasn't been QA tested
+- Never release content that conflicts with existing lore
+
+### Content Release Schedule (Minimum Commitments to Players)
+
+| Frequency | Content Type | Size |
+|---|---|---|
+| Weekly | Underground Gazette | 1 article minimum |
+| Weekly | Patch notes (if any changes) | All changes documented |
+| Bi-weekly | New missions or items | Minimum 5 missions OR 10 items |
+| Monthly | Major content update | Meaningful new gameplay |
+| Quarterly | Major expansion | New system or district content |
+| Annually | Game anniversary event | Special permanent content |
+
+### Content Quality Standards
+- All game text reviewed by the lore consistency checker (a person, not a tool) before going live
+- No content that references real-world events, people, or places
+- No content that is discriminatory based on protected characteristics
+- Violence is thematic and consistent with noir setting — not gratuitous
+- Drug references are lore-consistent (in-game substances) — not instructions or glorification of real drugs
+- All content passes through content review checklist before publishing
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 6.2 — LORE CONSISTENCY STANDARDS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### The Lore Bible is the Law
+- Every piece of content references the Lore Bible before creation
+- Lore Bible updated when new canon is established
+- Contradictions resolved by: Lore Bible takes precedence over newer content
+- If new content contradicts Lore Bible: either fix the content or formally amend the Bible with full team sign-off
+- Player-discovered lore contradictions addressed in next Gazette issue with in-world explanation
+
+### Naming Conventions (enforced)
+- District names: evocative of function or history — never generic
+- NPC names: culturally consistent with underground society setting
+- Item names: practical or street-name style — not fantasy item names
+- Crime names: realistic criminal terminology — not game-ified
+- Faction names: menacing or utilitarian — fits the world
+
+---
+
+# ═══════════════════════════════════════
+# PART 7 — COMMUNITY STANDARDS
+# ═══════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 7.1 — COMMUNITY HEALTH METRICS
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### Metrics Tracked Weekly
+- Daily active users (DAU)
+- Weekly active users (WAU)
+- DAU/MAU ratio (engagement quality indicator — target above 0.3)
+- New registrations per week
+- Churn rate (players who haven't logged in for 14 days)
+- Forum posts per day
+- Chat messages per day
+- Reports per day (toxic behavior indicator)
+- Support tickets per day
+
+### Health Indicators
+| Metric | Healthy | Warning | Crisis |
+|---|---|---|---|
+| Day 7 retention | > 30% | 20-30% | < 20% |
+| DAU/MAU ratio | > 0.35 | 0.25-0.35 | < 0.25 |
+| Support satisfaction | > 80% | 70-80% | < 70% |
+| Toxicity reports | < 0.5% of active players/day | 0.5-1% | > 1% |
+| New player tutorial completion | > 70% | 55-70% | < 55% |
+
+**Crisis response:** Any metric in crisis state triggers immediate team review and a targeted action plan within 48 hours.
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━
+## 7.2 — COMMUNITY PROGRAMS REQUIRED
+## ━━━━━━━━━━━━━━━━━━━━━
+
+### At Launch
+- **Mentorship program** — veteran/new player pairing with rewards for both
+- **Content creator program** — streamers and YouTubers get verified status and early access
+- **Bug bounty program** — rewards for responsible vulnerability disclosure
+- **Beta tester recognition** — permanent badge for beta participants
+- **Player Council** — framework ready, first election at 90 days post-launch
+
+### By Year 1
+- **Ambassador program** — top community members representing game at events
+- **Lore contributor program** — players can submit lore entries for review and official inclusion
+- **Tournament organizer certification** — trusted players who can run official events
+- **Language community leaders** — moderators and representatives per language community
+
+### By Year 2
+- **Annual community awards** — player-voted, recognition for positive community contributions
+- **Player advisory board** — formal advisory role with developer access
+- **Community wiki officially supported** — hosting, moderation tools, and content starter kit provided by dev team
+
+---
+
+# ═══════════════════════════════════════
+# PART 8 — 5-YEAR MILESTONE CHECKLIST
+# ═══════════════════════════════════════
+
+---
+
+## YEAR 1 MILESTONES (must achieve all)
+
+**Game:**
+- [ ] All 8 launch districts fully populated with content
+- [ ] Main story arc 1 complete and arc 2 in progress
+- [ ] Gang war system fully functional with active wars
+- [ ] Economy stable — no hyperinflation or deflation crisis
+- [ ] 60+ distinct crime types live
+- [ ] Stock market functional with player activity
+
+**Technical:**
+- [ ] 99.5% uptime maintained
+- [ ] All performance targets met at 5,000 concurrent users
+- [ ] Penetration test completed and all findings resolved
+- [ ] Backup restoration tested monthly — all passed
+- [ ] Zero critical security incidents
+
+**Business:**
+- [ ] 10,000 active players
+- [ ] $15,000/month revenue
+- [ ] 6 months cash reserve maintained
+- [ ] All legal documents reviewed by lawyer
+- [ ] Player Council first election held
+
+**Community:**
+- [ ] Day 7 retention above 30%
+- [ ] Support satisfaction above 80%
+- [ ] 24/7 moderation coverage established
+- [ ] Content creator program active with 10+ creators
+- [ ] Monthly developer letter published without fail
+
+---
+
+## YEAR 2 MILESTONES (must achieve all)
+
+**Game:**
+- [ ] 2 additional districts added
+- [ ] Main story arc 3 in progress
+- [ ] Mobile app in development (React Native)
+- [ ] Player-run businesses mature and economically meaningful
+- [ ] Tournament system functional
+
+**Technical:**
+- [ ] Migrated to AWS or equivalent (if Railway limits hit)
+- [ ] 99.9% uptime maintained
+- [ ] Performance targets met at 25,000 concurrent users
+- [ ] Read replicas active
+- [ ] All analytics dashboards operational
+- [ ] GDPR data subject request handling automated
+
+**Business:**
+- [ ] 40,000 active players
+- [ ] $50,000/month revenue
+- [ ] Full-time community manager hired
+- [ ] Dedicated QA tester hired
+- [ ] Annual financial audit completed
+
+**Community:**
+- [ ] Player advisory board established
+- [ ] Annual community awards held (Year 2 anniversary)
+- [ ] Community wiki launched with 500+ articles
+- [ ] Mentorship program — 500+ active mentor pairings
+
+---
+
+## YEAR 3 MILESTONES (must achieve all)
+
+**Game:**
+- [ ] Mobile app launched (iOS and Android)
+- [ ] Surface world exploration content launched
+- [ ] Political faction system expanded
+- [ ] 4+ additional districts
+- [ ] Main story arc 4 complete
+
+**Technical:**
+- [ ] 99.9% uptime maintained
+- [ ] Performance targets met at 50,000 concurrent users
+- [ ] First microservice extracted (chat or realtime — whichever is bottlenecked)
+- [ ] Multi-region considered and decision made
+
+**Business:**
+- [ ] 120,000 active players
+- [ ] $150,000/month revenue
+- [ ] Full game development team hired (8+ people)
+- [ ] First external press coverage in gaming media
+
+---
+
+## YEAR 4 MILESTONES
+
+**Game:**
+- [ ] Major expansion launched — new city zone equivalent to 3 districts
+- [ ] Player-created content tools in beta
+- [ ] Competitive season system — annual ranked competition
+
+**Technical:**
+- [ ] Multi-region deployment if player base warrants
+- [ ] Performance targets met at 75,000 concurrent users
+- [ ] Security audit completed
+
+**Business:**
+- [ ] 250,000 active players
+- [ ] $300,000/month revenue
+- [ ] Series A funding if growth requires capital injection
+
+---
+
+## YEAR 5 MILESTONES
+
+**Game:**
+- [ ] Undercity is the undisputed #1 browser-based MMORPG
+- [ ] 10+ districts
+- [ ] Main storyline reaching conclusion of major arc with new one beginning
+- [ ] Esports potential — organized competitive play with prize pools
+
+**Technical:**
+- [ ] Performance targets met at 100,000 concurrent users
+- [ ] Full microservices architecture operational
+- [ ] Infrastructure costs optimized — cost per player declining as scale increases
+
+**Business:**
+- [ ] 400,000 active players
+- [ ] $500,000/month revenue
+- [ ] Torn City's active player base is smaller than Undercity's
+- [ ] Undercity referenced in gaming media as the game that disrupted browser MMORPGs
+
+---
+
+# ═══════════════════════════════════════
+# PART 9 — WHAT WILL KILL UNDERCITY
+### *Know the failure modes before they happen*
+# ═══════════════════════════════════════
+
+---
+
+## THE 10 WAYS UNDERCITY DIES — AND HOW TO PREVENT EACH
+
+---
+
+### **DEATH 1 — Pay to Win Creep**
+**How it happens:** Revenue is lower than expected. Someone suggests "just let players buy stat boosts." One small pay-to-win feature ships. Players barely notice. Another ships. Within a year the game is pay-to-win and the free player community evaporates.
+
+**Prevention:** Hard rule in ToS, in team culture, and in the code architecture. Premium currency literally cannot be used for stat boosts — the system prevents it, not just the policy. Founders veto any proposal that crosses this line.
+
+---
+
+### **DEATH 2 — Lore Collapse**
+**How it happens:** Content is produced fast without lore review. NPCs contradict each other. Events break established history. Players notice and trust in the world collapses. Roleplay community leaves. Lore-invested players become enemies of the game.
+
+**Prevention:** Lore Bible is law. Dedicated lore manager role. Nothing ships without lore review. Content buffer means there's never time pressure to skip lore review.
+
+---
+
+### **DEATH 3 — Economy Hyperinflation**
+**How it happens:** Currency enters faster than it leaves. After 18 months, new players can't afford anything because veterans have accumulated billions. Market is inaccessible. New player experience collapses.
+
+**Prevention:** Weekly economy monitoring. Pre-defined intervention triggers. Currency sinks that feel fair. Regular balance reviews. Economy simulation tests run quarterly.
+
+---
+
+### **DEATH 4 — Cheater Dominance**
+**How it happens:** Anti-cheat is underfunded. Bots dominate the economy. Exploiters top the leaderboards. Legitimate players feel their effort doesn't matter. They leave. The remaining players are disproportionately cheaters. The game is dead.
+
+**Prevention:** Trust and safety is never underfunded. Anti-cheat evolves as cheat methods evolve. Transparency reports show players cheating is being fought. Fast response to new exploits.
+
+---
+
+### **DEATH 5 — Content Drought**
+**How it happens:** The team focuses on technical debt or new system rewrites. No new content for 2 months. Players run out of things to do. They try another game. They don't come back.
+
+**Prevention:** Content pipeline never drops below 6 weeks buffer. 20% of team capacity is always on content. Content releases on schedule regardless of what else is happening (unless the game is on fire).
+
+---
+
+### **DEATH 6 — Community Toxicity**
+**How it happens:** Moderation is understaffed. A few high-level players bully new players systematically. New player retention collapses. The toxic veterans become the whole community. The game gets a reputation as toxic. New players don't join.
+
+**Prevention:** 24/7 moderation. Zero tolerance for targeted harassment. New player protection systems. Active community management. Culture set from day one.
+
+---
+
+### **DEATH 7 — Technical Collapse**
+**How it happens:** Technical debt accumulates. One developer who understood a critical system leaves. The system can't be maintained. A bug sits unfixed for months. Performance degrades. Players leave.
+
+**Prevention:** Documentation standards. No knowledge silos (two people understand every system). Technical debt budget. Code review requirement. Architecture decisions documented.
+
+---
+
+### **DEATH 8 — Running Out of Money**
+**How it happens:** Revenue is below projection. The team is too large. The runway runs out before the game reaches profitability.
+
+**Prevention:** 6 months cash reserve always maintained. Team size tied to revenue milestones, not time milestones. Lean team until revenue supports expansion. Monthly financial review.
+
+---
+
+### **DEATH 9 — Founder Burnout**
+**How it happens:** The founder tries to do everything. 80-hour weeks. No team. No delegation. After 18 months the founder quits and takes all institutional knowledge with them.
+
+**Prevention:** Build the team early. Document everything. Delegate with clear ownership. Sustainable work pace from the start. The business must be able to survive the founder taking a 2-week vacation.
+
+---
+
+### **DEATH 10 — Irrelevance**
+**How it happens:** Undercity launches successfully. Reaches 50,000 players. Stops innovating. A competitor launches with fresh ideas. Players migrate. Undercity becomes the old game nobody talks about.
+
+**Prevention:** Competitive analysis monthly. Player council feedback monthly. Roadmap always 12 months ahead. Innovation budget — some capacity always allocated to experimental features. Never assume current success means future survival.
+
+---
+
+# ═══════════════════════════════════════
+# PART 10 — THE MINIMUM VIABLE LAUNCH CHECKLIST
+### *Do not open registration until every item is checked*
+# ═══════════════════════════════════════
+
+---
+
+## GAME CONTENT
+- [ ] All 8 districts have complete descriptions, locations, and content
+- [ ] 60+ crimes implemented and tested
+- [ ] 40+ weapons and 15+ armors in the game
+- [ ] 5 combat styles fully functional and balanced
+- [ ] Bank, market, auction house all functional
+- [ ] Gang system — create, join, war, alliance all functional
+- [ ] 30+ daily missions in rotation
+- [ ] Main story chapter 1-12 playable
+- [ ] Tutorial completes without bugs for 95%+ of test players
+- [ ] Underground Gazette has 52 articles pre-written
+- [ ] Stock market functional with 15 stocks
+- [ ] 30+ properties purchasable
+- [ ] Crafting system with 50+ recipes
+
+## TECHNICAL
+- [ ] Load test passed at 2x expected launch day peak
+- [ ] All security tests passed (see test manifest)
+- [ ] Penetration test completed and all critical/high findings resolved
+- [ ] Backup and restore tested — successful within last 7 days
+- [ ] Monitoring dashboards all green
+- [ ] Error rate under 0.1% in staging for 7 consecutive days
+- [ ] All API endpoints documented
+- [ ] Zero known critical or high severity bugs
+- [ ] Performance targets met for all endpoint categories
+- [ ] Firebase Auth fully configured including 2FA
+- [ ] Email delivery tested — all transactional email types confirmed working
+- [ ] Payment system tested end-to-end in production mode
+- [ ] HTTPS confirmed on all endpoints
+- [ ] Rate limiting confirmed working
+- [ ] Anti-cheat systems active and logging
+
+## LEGAL
+- [ ] Terms of Service live and lawyer-reviewed
+- [ ] Privacy Policy live and lawyer-reviewed
+- [ ] Cookie policy live with functional consent system
+- [ ] Refund policy live
+- [ ] Rules of Conduct live
+- [ ] DMCA policy live
+- [ ] Age gate functional
+- [ ] GDPR data subject request process functional
+- [ ] Payment processor agreement signed
+- [ ] Business entity registered
+
+## SUPPORT & COMMUNITY
+- [ ] Support ticket system live
+- [ ] FAQ covering top 20 questions
+- [ ] Known issues board live
+- [ ] Status page live
+- [ ] Moderation team briefed with guidelines
+- [ ] Community Discord live and moderated
+- [ ] Social media accounts live
+- [ ] Announcement system tested
+
+## TEAM
+- [ ] All team members know their launch day role
+- [ ] On-call rotation live for launch week
+- [ ] Escalation paths defined and tested
+- [ ] Rollback procedure documented and tested
+- [ ] Communication plan for incidents ready
+
+---
+
+# FOUNDER'S FINAL STATEMENT
+
+> Every section of this document represents a failure mode that has killed a game before Undercity. The studios that built those games were smart. They had good ideas. They had players who wanted to love them. They failed because they didn't plan. They didn't hold the line on ethics. They didn't build for 5 years — they built for 6 months. Undercity is built differently. This document is the proof of that. Build it. Hold the line on every standard written here. The players will come. They will stay. And in 5 years, when Torn City is a footnote, Undercity will be the game they stayed for.
+
+---
+
+*Undercity 5-Year Future-Proof Specification v1.0*
+*Status: AUTHORITATIVE — Binding on all team members*
+*Review cycle: Quarterly*
+*Next review: 90 days post-launch*

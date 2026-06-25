@@ -1,13 +1,7 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
-import * as Sentry from '@sentry/react';
 import '../styles/ErrorBoundary.css';
 
-// ============================================================
-// ERROR BOUNDARY
-// Catches React rendering errors and shows fallback UI.
-// Reports to Sentry in production automatically.
-// ============================================================
 
 interface Props {
   children:  ReactNode;
@@ -37,12 +31,14 @@ class ErrorBoundary extends Component<Props, State> {
       console.error('💥 ErrorBoundary caught:', error, errorInfo);
     }
 
-    // Report to Sentry — Sentry.init() is a no-op if DSN not set
-    Sentry.captureException(error, {
-      extra: {
-        componentStack: errorInfo.componentStack,
-      },
-    });
+    import("@sentry/react")
+      .then((Sentry) => {
+        Sentry.captureException(error, {
+          extra: { componentStack: errorInfo.componentStack },
+        });
+      })
+      .catch(() => {
+      });
   }
 
   handleReset = (): void => {

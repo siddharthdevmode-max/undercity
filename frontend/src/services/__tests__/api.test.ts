@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ApiError } from '../../utils/apiError';
 
-// ── Controlled mocks ─────────────────────────────────────────
 let mockCurrentUser: { getIdToken: () => Promise<string> } | null = {
   getIdToken: () => Promise.resolve('mock-firebase-token'),
 };
@@ -32,9 +31,9 @@ import {
   publicCall,
   authAPI,
   checkUsernameAvailable,
+  __test_reset,
 } from '../api';
 
-// ── Fetch helpers ─────────────────────────────────────────────
 
 function mockFetch(body: unknown, status = 200, ok = true) {
   return vi.fn().mockResolvedValue({
@@ -58,7 +57,6 @@ function mockFetchSequence(
   });
 }
 
-// ── Fixtures ──────────────────────────────────────────────────
 
 const rawUser = {
   id:                   1,
@@ -124,9 +122,9 @@ beforeEach(() => {
   mockCurrentUser = {
     getIdToken: () => Promise.resolve('mock-firebase-token'),
   };
+  __test_reset();
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('apiCall', () => {
   it('throws UNAUTHORIZED when no firebase user', async () => {
     mockCurrentUser = null;
@@ -145,7 +143,7 @@ describe('apiCall', () => {
     expect(url).toContain('/auth/me');
     const headers = opts.headers as Record<string, string>;
     expect(headers['Authorization']).toBe('Bearer mock-firebase-token');
-    expect(headers['x-fp-visitor']).toBe('mock-visitor-id');
+    expect(headers['X-FP-Visitor']).toBe('mock-visitor-id');
     expect(result).toEqual({ data: 'test' });
   });
 
@@ -158,11 +156,10 @@ describe('apiCall', () => {
     await apiCall('/crimes/attempt', { method: 'POST', body: JSON.stringify({}) });
 
     const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];
-    // FIX: challenge URL now includes /v1/
     expect(calls[0][0]).toContain('/v1/challenge');
     const headers = calls[1][1].headers as Record<string, string>;
-    expect(headers['x-uac-challenge']).toBe('challenge-token-xyz');
-    expect(headers['x-idempotency-key']).toBe('mock-uuid-1234');
+    expect(headers['X-UAC-Challenge']).toBe('challenge-token-xyz');
+    expect(headers['X-Idempotency-Key']).toBe('mock-uuid-1234');
   });
 
   it('adds challenge headers for PUT requests', async () => {
@@ -175,7 +172,7 @@ describe('apiCall', () => {
 
     const calls = (fetch as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];
     const headers = calls[1][1].headers as Record<string, string>;
-    expect(headers['x-uac-challenge']).toBe('challenge-put');
+    expect(headers['X-UAC-Challenge']).toBe('challenge-put');
   });
 
   it('adds challenge headers for DELETE requests', async () => {
@@ -199,8 +196,8 @@ describe('apiCall', () => {
     expect(fetch).toHaveBeenCalledOnce();
     const [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
     const headers  = opts.headers as Record<string, string>;
-    expect(headers['x-uac-challenge']).toBeUndefined();
-    expect(headers['x-idempotency-key']).toBeUndefined();
+    expect(headers['X-UAC-Challenge']).toBeUndefined();
+    expect(headers['X-Idempotency-Key']).toBeUndefined();
   });
 
   it('throws ApiError on non-ok response', async () => {
@@ -238,11 +235,10 @@ describe('apiCall', () => {
 
     const [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
     const headers  = opts.headers as Record<string, string>;
-    expect(headers['x-fp-visitor']).toBeUndefined();
+    expect(headers['X-FP-Visitor']).toBeUndefined();
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('publicCall', () => {
   it('makes request without auth headers', async () => {
     globalThis.fetch = mockFetch({ available: true });
@@ -272,7 +268,6 @@ describe('publicCall', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('authAPI', () => {
   describe('authAPI.me', () => {
     it('transforms raw user from { user: RawUser } wrapper', async () => {
@@ -347,7 +342,6 @@ describe('authAPI', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('checkUsernameAvailable', () => {
   it('returns available: true for free username', async () => {
     globalThis.fetch = mockFetch({ available: true });
@@ -372,7 +366,6 @@ describe('checkUsernameAvailable', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('transformUser field mapping', () => {
   it('maps all snake_case fields to camelCase correctly', async () => {
     globalThis.fetch = mockFetch({ user: rawUser });

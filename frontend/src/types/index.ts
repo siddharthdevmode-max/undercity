@@ -10,7 +10,6 @@ export interface User {
   money: number;
   points: number;
 
-  // Stats
   nerve: number;
   maxNerve: number;
   life: number;
@@ -19,22 +18,18 @@ export interface User {
   maxEnergy: number;
   happiness: number;
 
-  // Status timers
   jailUntil: string | null;
   hospitalUntil: string | null;
   federalJailUntil: string | null;
   lastCrimeAt: string | null;
   lastSeenAt: string | null;
 
-  // Progression
   onboardingCompleted: boolean;
 
-  // Roles
   isAdmin: boolean;
   isDeveloper: boolean;
   isModerator: boolean;
 
-  // Tier
   userTier: UserTier;
   tierExpiresAt: string | null;
 

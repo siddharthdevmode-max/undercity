@@ -1,13 +1,9 @@
-/**
- * @vitest-environment jsdom
- */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { AuthProvider, AuthContext } from '../AuthContext';
 import type { Player } from '../AuthContext';
 
-// ── Firebase mock ─────────────────────────────────────────────
 let authStateCallback: ((user: unknown) => void) | null = null;
 const mockUnsubscribe = vi.fn();
 
@@ -21,7 +17,6 @@ vi.mock('firebase/auth', () => ({
 
 vi.mock('../../firebase', () => ({ auth: {} }));
 
-// ── authAPI mock ──────────────────────────────────────────────
 const mockMe = vi.fn();
 
 vi.mock('../../services/api', () => ({
@@ -30,7 +25,6 @@ vi.mock('../../services/api', () => ({
   },
 }));
 
-// ── Fixture ───────────────────────────────────────────────────
 const mockPlayer: Player = {
   id:                  1,
   firebaseUid:         'uid-123',
@@ -60,7 +54,6 @@ const mockPlayer: Player = {
   createdAt:           '2026-06-07T00:00:00.000Z',
 };
 
-// ── Test consumer ─────────────────────────────────────────────
 function TestConsumer() {
   const ctx = React.useContext(AuthContext);
   return (
@@ -82,7 +75,6 @@ function renderProvider() {
   );
 }
 
-// ── Helpers ───────────────────────────────────────────────────
 async function simulateLogin() {
   await act(async () => {
     authStateCallback?.({ uid: 'uid-123', email: 'test@undercity.com' });
@@ -101,7 +93,6 @@ beforeEach(() => {
   authStateCallback = null;
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('AuthProvider — logged out', () => {
   it('resolves loading to false when firebase user is null', async () => {
     renderProvider();
@@ -133,7 +124,6 @@ describe('AuthProvider — logged out', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('AuthProvider — logged in', () => {
   it('calls authAPI.me when firebase user signs in', async () => {
     renderProvider();
@@ -181,7 +171,6 @@ describe('AuthProvider — logged in', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('AuthProvider — error handling', () => {
   it('sets error after authAPI.me fails both attempts', async () => {
     mockMe.mockRejectedValue(new Error('Network error'));
@@ -220,7 +209,6 @@ describe('AuthProvider — error handling', () => {
   }, 10000);
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('AuthContext — defaults without provider', () => {
   it('provides correct default values when used outside provider', () => {
     function Bare() {
@@ -241,7 +229,6 @@ describe('AuthContext — defaults without provider', () => {
   });
 });
 
-// ═════════════════════════════════════════════════════════════
 describe('refreshUser', () => {
   it('re-fetches user data when called', async () => {
     renderProvider();

@@ -39,7 +39,6 @@ const SOCIAL_LINKS = [
 export default function Footer() {
   const location = useLocation();
 
-  // For hash links: if already on /, scroll. Otherwise navigate then scroll.
   const handleHashLink = (hash: string) => {
     if (location.pathname === '/') {
       document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
@@ -50,7 +49,6 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="footer-inner">
 
-        {/* ── Brand ── */}
         <div className="footer-brand">
           <Link to="/" className="footer-brand-link">
             <img src={logo} alt="Undercity" className="footer-logo" />
@@ -79,7 +77,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* ── Game Links ── */}
         <div className="footer-col">
           <h4 className="footer-col-heading">GAME</h4>
           <nav aria-label="Game links">
@@ -102,7 +99,6 @@ export default function Footer() {
           </nav>
         </div>
 
-        {/* ── Legal Links ── */}
         <div className="footer-col">
           <h4 className="footer-col-heading">LEGAL</h4>
           <nav aria-label="Legal links">
@@ -116,7 +112,6 @@ export default function Footer() {
 
       </div>
 
-      {/* ── Bottom Bar ── */}
       <div className="footer-bottom">
         <span className="copyright">
           © {new Date().getFullYear()} Undercity. All rights reserved.

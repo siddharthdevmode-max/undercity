@@ -84,7 +84,6 @@ export default function Admin() {
     }
   }, []);
 
-  // Use ref to call loadData from effect without lint violation
   const loadDataRef = useRef(loadData);
   useEffect(() => {
     loadDataRef.current = loadData;
@@ -176,7 +175,6 @@ export default function Admin() {
   return (
     <Shell>
       <div className="admin-container">
-        {/* Header */}
         <div className="admin-header">
           <h1 className="admin-title">🛡️ UAC War Room</h1>
           <div className="admin-actions">
@@ -197,7 +195,6 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Stats Grid */}
         {stats && (
           <div className="admin-stats-grid">
             <div className="admin-stat-card">
@@ -227,7 +224,6 @@ export default function Admin() {
           </div>
         )}
 
-        {/* Tabs */}
         <div className="admin-tabs">
           <button
             className={`admin-tab ${activeTab === "cheaters" ? "active" : ""}`}
@@ -261,7 +257,6 @@ export default function Admin() {
           </button>
         </div>
 
-        {/* Tab Content */}
         {activeTab === "cheaters" && (
           <div className="admin-table-wrapper">
             {cheaters.length === 0 ? (
@@ -564,7 +559,6 @@ export default function Admin() {
         )}
       </div>
 
-      {/* User Detail Modal */}
       <Modal
         isOpen={!!selectedUid}
         onClose={closeProfile}
@@ -578,7 +572,6 @@ export default function Admin() {
           </div>
         ) : userProfile ? (
           <div>
-            {/* Basic Info */}
             <div className="user-detail-section">
               <h3>👤 Basic Info</h3>
               <div className="user-detail-grid">
@@ -611,7 +604,6 @@ export default function Admin() {
               </div>
             </div>
 
-            {/* Linked Accounts */}
             {userProfile.linkedAccounts.length > 0 && (
               <div className="user-detail-section">
                 <h3>🔗 Linked Accounts ({userProfile.linkedAccounts.length})</h3>
@@ -630,7 +622,6 @@ export default function Admin() {
               </div>
             )}
 
-            {/* Recent Violations */}
             <div className="user-detail-section">
               <h3>🚨 Recent Violations ({userProfile.violations.length})</h3>
               {userProfile.violations.length === 0 ? (
@@ -659,7 +650,6 @@ export default function Admin() {
               )}
             </div>
 
-            {/* Actions */}
             <div className="user-detail-section">
               <h3>⚡ Actions</h3>
               <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>

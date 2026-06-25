@@ -1,24 +1,3 @@
-// ============================================================
-// FIREBASE ADMIN CONFIG — UNDERCITY
-// ============================================================
-// Service account loaded from (priority order):
-//
-//   1. FIREBASE_SERVICE_ACCOUNT_JSON env var  ← always use this
-//      Set this in .env (dev) or as a real env var (VPS/prod)
-//      Paste the full JSON as a single-line string
-//
-//   2. firebase-service-account.json file     ← dev fallback only
-//      Place in backend/ directory
-//      This file is git-ignored — NEVER commit it
-//      Blocked in production (throws if found)
-//
-//   3. Proxy stub                              ← test only
-//      Throws a clear error if accidentally called
-//      Mock with: vi.mock("../config/firebase")
-//
-// Uses named app ("undercity") to prevent hot-reload re-init.
-// Validates service account shape before initializing.
-// ============================================================
 
 import admin from "firebase-admin";
 import path  from "path";
@@ -26,12 +5,10 @@ import fs    from "fs";
 import { logger } from "../utils/logger";
 import { config } from "./index";
 
-// ── Constants ─────────────────────────────────────────────
 
 const APP_NAME          = "undercity";
 const VERIFY_TIMEOUT_MS = 10_000;
 
-// ── Service Account Validation ────────────────────────────
 
 interface ServiceAccountShape {
   type:                        string;
@@ -53,7 +30,6 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
 
   const sa = raw as Partial<ServiceAccountShape>;
 
-  // Minimum required fields for Firebase Admin to function
   const requiredFields: Array<keyof ServiceAccountShape> = [
     "type",
     "project_id",
@@ -81,7 +57,6 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
     );
   }
 
-  // Validate private key is a real PEM key — catches copy-paste truncation
   const key            = sa.private_key ?? "";
   const validKeyHeaders = [
     "-----BEGIN RSA PRIVATE KEY-----",
@@ -96,30 +71,19 @@ function validateServiceAccount(raw: unknown): admin.ServiceAccount {
 
   logger.info("[Firebase] Service account validated", {
     projectId:   sa.project_id,
-    // Mask the local-part of the email for security
     clientEmail: sa.client_email?.replace(/^[^@]+/, "***"),
   });
 
   return raw as admin.ServiceAccount;
 }
 
-// ── Load Service Account ──────────────────────────────────
 
-/**
- * Candidate file paths for the service account JSON file.
- * Checked in order — first existing file wins.
- *
- * backend/firebase-service-account.json  → standard dev location
- * ../firebase-service-account.json       → project root (VPS deploy scripts
- *                                          may place it here during CI)
- */
 const SERVICE_ACCOUNT_FILE_CANDIDATES = [
   path.resolve(process.cwd(), "firebase-service-account.json"),
   path.resolve(process.cwd(), "../firebase-service-account.json"),
 ] as const;
 
 function loadServiceAccount(): admin.ServiceAccount {
-  // ── Method 1: Environment variable (recommended for all envs) ──
   const envJson = config.firebaseServiceAccountJson;
 
   if (envJson) {
@@ -134,10 +98,6 @@ function loadServiceAccount(): admin.ServiceAccount {
     }
   }
 
-  // ── Method 2: File on disk ─────────────────────────────
-  // Blocked in production — file-based credentials on a server
-  // is an operational risk (file permissions, accidental exposure).
-  // VPS deployments must use the env var method.
   if (config.isProduction) {
     for (const filePath of SERVICE_ACCOUNT_FILE_CANDIDATES) {
       if (fs.existsSync(filePath)) {
@@ -155,7 +115,6 @@ function loadServiceAccount(): admin.ServiceAccount {
     );
   }
 
-  // Dev/staging: check candidate file paths
   for (const filePath of SERVICE_ACCOUNT_FILE_CANDIDATES) {
     if (!fs.existsSync(filePath)) continue;
 
@@ -183,15 +142,6 @@ function loadServiceAccount(): admin.ServiceAccount {
   );
 }
 
-// ── Token Verification ────────────────────────────────────
-/**
- * Verifies a Firebase ID token with a hard timeout.
- * Always use this instead of authAdmin.verifyIdToken() directly.
- *
- * WHY: verifyIdToken makes a network call to fetch Google's
- * JWKS public keys on the first call (then caches them).
- * Without a timeout, a slow Google response hangs the request.
- */
 export async function verifyFirebaseToken(
   token: string
 ): Promise<admin.auth.DecodedIdToken> {
@@ -206,7 +156,6 @@ export async function verifyFirebaseToken(
   ]);
 }
 
-// ── Initialize ────────────────────────────────────────────
 
 function initFirebase(): admin.app.App | null {
   if (config.isTest) {
@@ -214,7 +163,6 @@ function initFirebase(): admin.app.App | null {
     return null;
   }
 
-  // Reuse existing named app — prevents re-initialization on hot reload
   const existing = admin.apps
     .filter((a): a is admin.app.App => a !== null)
     .find((a) => a.name === APP_NAME);
@@ -245,20 +193,9 @@ function initFirebase(): admin.app.App | null {
   }
 }
 
-// ── Exports ───────────────────────────────────────────────
 
 const firebaseApp = initFirebase();
 
-/**
- * Firebase Auth admin instance.
- *
- * Production/dev: real Firebase Auth client
- * Test:           Proxy that throws on any access
- *                 (use vi.mock("../config/firebase") in tests)
- *
- * Always use verifyFirebaseToken() instead of
- * authAdmin.verifyIdToken() — it adds the timeout wrapper.
- */
 export const authAdmin: admin.auth.Auth =
   firebaseApp
     ? firebaseApp.auth()

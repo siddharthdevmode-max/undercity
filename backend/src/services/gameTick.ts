@@ -1,18 +1,3 @@
-// ============================================================
-// GAME TICK ENGINE — UNDERCITY HEARTBEAT
-//
-// Tick interval: config.game.tickIntervalMs (default 60s)
-//
-// REGEN STRATEGY:
-//   Nerve:     TIER-AWARE, per-user timestamp (nerveService)
-//   Energy:    TIER-AWARE, per-user timestamp (mirrors nerve)
-//   Life:      global timer (+2 every 3 min)
-//   Happiness: global timer, decay for inactive users only
-//
-// CIRCUIT BREAKER:
-//   3 consecutive outer failures → pause 5 minutes
-//   3 consecutive ticks with any sub-task failure → alert
-// ============================================================
 
 import { logger }           from "../utils/logger";
 import { tickPool as pool } from "../config/database";
@@ -23,6 +8,8 @@ import { TIER_CONFIG, type UserTier } from "../config/tiers";
 import { Alerts }           from "../utils/alerts";
 import { regenNerveByTier } from "./nerveService";
 import { expireListings } from "./marketService";
+import { processVaultMaturities, processOverseasMaturities } from "./bankService";
+import { processTithes } from "./churchService";
 
 const TICK_INTERVAL_MS       = config.game.tickIntervalMs;
 const SLOW_TICK_THRESHOLD_MS = 30_000;
@@ -105,16 +92,11 @@ async function isDue(key: string, intervalMs: number): Promise<boolean> {
   return Date.now() - lastRun >= intervalMs;
 }
 
-// ── BUG FIX: Tier-aware energy regen (mirrors nerve regen) ──
-// Each tier has different energy regen rate from TIER_CONFIG.
-// Uses per-user last_energy_update timestamp for accuracy.
 
 async function regenEnergyByTier(): Promise<{ updated: number }> {
   const BATCH_SIZE = 500;
   let totalUpdated = 0;
 
-  // BUG FIX: player and citizen have different energy regen rates
-  // citizen: 720s, player: 900s — must run separately
   const tierGroups: { tiers: UserTier[]; regenSec: number }[] = [
     { tiers: ["player"],      regenSec: TIER_CONFIG.player.energyRegenSec },
     { tiers: ["citizen"],     regenSec: TIER_CONFIG.citizen.energyRegenSec },
@@ -207,7 +189,6 @@ async function getOnlineCount(): Promise<number> {
 }
 
 async function checkTierExpiry(): Promise<{ downgraded: number }> {
-  // BUG FIX: capture old tier before update for accurate logging
   const result = await pool.query(`
     WITH expired AS (
       SELECT id, username, user_tier AS old_tier
@@ -289,6 +270,10 @@ export async function runGameTick(): Promise<TickResult | null> {
         getOnlineCount(),
         checkTierExpiry(),
         expireListings(),
+        processVaultMaturities(),
+        processOverseasMaturities(),
+        processTithes(),
+        processVaultMaturities(),
       ]);
 
     const energy    = energyR.status    === "fulfilled" ? energyR.value    : { updated: 0 };

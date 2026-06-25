@@ -1,5 +1,5 @@
 {
+  "databaseUrl": "${DATABASE_URL}",
   "migrations-dir": "migrations",
-  "database-url-var": "DATABASE_URL",
-  "migration-file-language": "js"
+  "direction": "up"
 }

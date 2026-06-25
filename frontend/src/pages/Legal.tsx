@@ -241,7 +241,6 @@ export default function Legal() {
     <div className="landing-page">
       <Header />
 
-      {/* Everything between header and footer gets the image behind it */}
       <div
         className="legal-shell"
         style={{ backgroundImage: `url(${content.image})` }}
@@ -249,7 +248,6 @@ export default function Legal() {
         <div className="legal-shell-overlay" />
         <div className="legal-shell-content">
 
-          {/* Hero */}
           <div className="legal-hero">
             <div className="legal-hero-content">
               <span className="section-eyebrow">LEGAL</span>
@@ -264,7 +262,6 @@ export default function Legal() {
             </div>
           </div>
 
-          {/* Main content */}
           <div className="legal-page">
             <div className="legal-inner">
 

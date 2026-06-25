@@ -1,14 +1,3 @@
-// ============================================================
-// SERVER BOOT — UNDERCITY
-// ============================================================
-// Responsibility: connect infrastructure, initialize queueing,
-// bind port, start game systems.
-//
-// IMPORTANT:
-//   This file assumes env has ALREADY been loaded + validated
-//   by src/run.ts before this module is imported.
-//   Do not load dotenv here. Do not call validateEnv() here.
-// ============================================================
 
 import { config }  from "./config";
 import { logger }  from "./utils/logger";
@@ -46,7 +35,6 @@ async function boot(): Promise<void> {
     node: process.version,
   });
 
-  // ── Database ────────────────────────────────────────────
   try {
     await withTimeout(
       testDatabaseConnection(),
@@ -61,7 +49,6 @@ async function boot(): Promise<void> {
     process.exit(1);
   }
 
-  // ── Redis ───────────────────────────────────────────────
   try {
     await withTimeout(connectRedis(),         10_000, "Redis connect");
     await withTimeout(testRedisConnection(),   5_000, "Redis ping");
@@ -73,7 +60,6 @@ async function boot(): Promise<void> {
     process.exit(1);
   }
 
-  // ── Queues + workers ────────────────────────────────────
   try {
     const { initQueues, initQueueEvents } = await import("./queues/index");
     initQueues();
@@ -90,7 +76,6 @@ async function boot(): Promise<void> {
     process.exit(1);
   }
 
-  // ── HTTP server ─────────────────────────────────────────
   await new Promise<void>((resolve) => {
     httpServer.listen(config.port, () => resolve());
   });
@@ -107,7 +92,6 @@ async function boot(): Promise<void> {
     }),
   });
 
-  // ── Game systems ────────────────────────────────────────
   if (config.game.tickEnabled) {
     try {
       const { setupScheduledJobs } = await import("./queues/scheduler");

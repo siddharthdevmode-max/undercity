@@ -314,3 +314,213 @@
 .bank-confirm-yes { background: var(--accent); color: var(--bg-primary); }
 .bank-confirm-no { background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border); }
 .bank-confirm-yes:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Dual Bank System additions ─────────────────────────── */
+
+.bank-wallet-quick {
+  display:     flex;
+  align-items: center;
+  gap:         0.4rem;
+  font-size:   0.9rem;
+  color:       var(--color-muted);
+}
+
+.bank-panel {
+  display:        flex;
+  flex-direction: column;
+  gap:            1.5rem;
+}
+
+.bank-section { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.bank-section-title {
+  font-size:      0.8rem;
+  letter-spacing: 0.1em;
+  color:          var(--color-muted);
+  text-transform: uppercase;
+  margin:         0;
+}
+
+.bank-section-desc {
+  display:       flex;
+  gap:           0.75rem;
+  align-items:   flex-start;
+  background:    var(--color-surface);
+  border:        1px solid var(--color-border);
+  border-radius: 8px;
+  padding:       1rem;
+  font-size:     0.9rem;
+  line-height:   1.5;
+}
+
+.bank-section-note {
+  font-size: 0.8rem;
+  color:     var(--color-muted);
+  margin:    0;
+}
+
+.bank-balance-row {
+  display: flex;
+  gap:     1rem;
+  flex-wrap: wrap;
+}
+
+.bank-form-row {
+  display:   flex;
+  gap:       0.75rem;
+  flex-wrap: wrap;
+}
+
+.bank-action-toggle {
+  display: flex;
+  gap:     0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.bank-toggle-btn {
+  background:    transparent;
+  border:        1px solid var(--color-border);
+  border-radius: 6px;
+  padding:       0.4rem 1rem;
+  color:         var(--color-muted);
+  cursor:        pointer;
+  font-size:     0.85rem;
+  transition:    all 0.15s;
+}
+.bank-toggle-btn.active {
+  border-color: var(--color-accent);
+  color:        var(--color-accent);
+  background:   rgba(var(--color-accent-rgb), 0.1);
+}
+
+/* Vault */
+.vault-rate-grid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap:                   0.5rem;
+  margin-bottom:         0.75rem;
+}
+
+.vault-rate-card {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            0.25rem;
+  background:     var(--color-surface);
+  border:         1px solid var(--color-border);
+  border-radius:  8px;
+  padding:        0.75rem 0.5rem;
+  cursor:         pointer;
+  transition:     all 0.15s;
+}
+.vault-rate-card.active {
+  border-color: var(--color-accent);
+  background:   rgba(var(--color-accent-rgb), 0.1);
+}
+.vault-rate-label { font-size: 0.75rem; color: var(--color-muted); }
+.vault-rate-pct   { font-size: 1rem; font-weight: 700; color: var(--color-accent); }
+
+.vault-preview {
+  display:       flex;
+  flex-wrap:     wrap;
+  gap:           1rem;
+  background:    var(--color-surface);
+  border:        1px solid var(--color-border);
+  border-radius: 6px;
+  padding:       0.75rem 1rem;
+  font-size:     0.85rem;
+  color:         var(--color-muted);
+}
+.vault-preview strong { color: var(--color-text); }
+
+.vault-deposits-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.vault-deposit-row {
+  display:        flex;
+  justify-content: space-between;
+  align-items:    center;
+  background:     var(--color-surface);
+  border:         1px solid var(--color-border);
+  border-radius:  6px;
+  padding:        0.75rem 1rem;
+}
+.vault-deposit-left, .vault-deposit-right {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.2rem;
+}
+.vault-deposit-right { align-items: flex-end; }
+.vault-deposit-amount { font-weight: 700; }
+.vault-deposit-rate   { font-size: 0.75rem; color: var(--color-muted); }
+.vault-deposit-payout { font-size: 0.85rem; color: var(--color-accent); }
+.vault-deposit-status { font-size: 0.75rem; }
+.vault-status-active   { color: var(--color-warning); }
+.vault-status-paid     { color: var(--color-success); }
+.vault-status-matured  { color: var(--color-accent); }
+.vault-status-cancelled { color: var(--color-error); }
+
+/* Offshore */
+.bank-offshore-note {
+  font-size:  0.82rem;
+  color:      var(--color-muted);
+  margin:     0;
+  padding:    0.5rem 0.75rem;
+  border-left: 2px solid var(--color-accent);
+}
+
+.offshore-stats-grid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap:                   0.75rem;
+}
+.offshore-stat {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.25rem;
+  background:     var(--color-surface);
+  border:         1px solid var(--color-border);
+  border-radius:  6px;
+  padding:        0.75rem;
+}
+.offshore-stat-label { font-size: 0.75rem; color: var(--color-muted); }
+.offshore-stat-value { font-weight: 700; font-size: 0.95rem; }
+
+/* Overseas */
+.overseas-banks-grid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap:                   1rem;
+}
+.overseas-bank-card {
+  background:     var(--color-surface);
+  border:         1px solid var(--color-border);
+  border-radius:  8px;
+  padding:        1.25rem;
+  cursor:         pointer;
+  transition:     border-color 0.15s;
+  display:        flex;
+  flex-direction: column;
+  gap:            0.4rem;
+}
+.overseas-bank-card.selected {
+  border-color: var(--color-accent);
+}
+.overseas-bank-header {
+  display:     flex;
+  align-items: center;
+  gap:         0.5rem;
+}
+.overseas-bank-name   { font-weight: 700; }
+.overseas-bank-region { font-size: 0.75rem; color: var(--color-muted); text-transform: uppercase; }
+.overseas-bank-balance { font-size: 1.1rem; color: var(--color-accent); font-weight: 700; }
+.overseas-bank-cap    { font-size: 0.75rem; color: var(--color-muted); }
+.overseas-bank-actions {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.bank-confirm-note {
+  font-size: 0.85rem;
+  color:     var(--color-muted);
+  margin:    0.5rem 0 0;
+}

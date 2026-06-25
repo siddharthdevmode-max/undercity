@@ -1,7 +1,3 @@
-// ============================================================
-// SHARED ZOD SCHEMAS — UNDERCITY
-// Reusable validation schemas for all routes.
-// ============================================================
 
 import { z } from "zod";
 import {
@@ -120,7 +116,6 @@ export const gdprDeleteSchema = z.object({
   }),
 });
 
-// BUG FIX: variantId not priceId — Lemon Squeezy uses variants not prices
 export const createCheckoutSchema = z.object({
   body: z.object({
     variantId: z.string().min(1).max(100),
@@ -199,7 +194,6 @@ export const adminIpBlacklistDeleteSchema = z.object({
   }),
 });
 
-// Post-launch features — schemas defined early, not yet wired to routes
 export const tradeSchema = z.object({
   params: z.object({ targetUid: safeUid }),
   body: z.object({
@@ -215,7 +209,6 @@ export const gangApplicationSchema = z.object({
   body:   z.object({ message: safeText(300).optional() }),
 });
 
-// ── Exported types ────────────────────────────────────────
 
 export type AttemptCrimeInput     = z.infer<typeof attemptCrimeSchema>["body"];
 export type RegisterInput         = z.infer<typeof registerSchema>["body"];
@@ -229,3 +222,58 @@ export type BankWithdrawInput     = z.infer<typeof bankWithdrawSchema>["body"];
 export type BankTransferInput     = z.infer<typeof bankTransferSchema>["body"];
 export type InventoryActionInput  = z.infer<typeof inventoryActionSchema>["body"];
 export type SendMessageInput      = z.infer<typeof sendMessageSchema>["body"];
+
+// ─────────────────────────────────────────────
+// BANK SYSTEM SCHEMAS
+// ─────────────────────────────────────────────
+
+export const VAULT_LOCK_WEEKS = [1, 2, 4, 8, 16, 32] as const;
+export type VaultLockWeeks = typeof VAULT_LOCK_WEEKS[number];
+
+export const VAULT_INTEREST_RATES: Record<VaultLockWeeks, number> = {
+  1:  0.010,  // 1.0%
+  2:  0.019,  // 1.9%
+  4:  0.028,  // 2.8%
+  8:  0.037,  // 3.7%
+  16: 0.046,  // 4.6%
+  32: 0.055,  // 5.5%
+} as const;
+
+// Bank 1 — Vault
+export const vaultDepositSchema = z.object({
+  body: z.object({
+    amount:    safeCoercedInt(1, 3_000_000_000),
+    lockWeeks: z.coerce.number().refine(
+      (v): v is VaultLockWeeks => VAULT_LOCK_WEEKS.includes(v as VaultLockWeeks),
+      { message: "lockWeeks must be one of: 1, 2, 4, 8, 16, 32" }
+    ),
+  }),
+});
+
+// Bank 2 — Offshore
+export const offshoreDepositSchema = z.object({
+  body: z.object({
+    amount: safeCoercedInt(1, 10_000_000_000),
+  }),
+});
+
+export const offshoreWithdrawSchema = z.object({
+  body: z.object({
+    amount: safeCoercedInt(1, 10_000_000_000),
+  }),
+});
+
+// Overseas banks
+export const overseasDepositSchema = z.object({
+  params: z.object({ bankId: safeCoercedInt(1, 4) }),
+  body:   z.object({ amount: safeCoercedInt(1, 1_000_000_000_000) }),
+});
+
+export const overseasWithdrawSchema = z.object({
+  params: z.object({ bankId: safeCoercedInt(1, 4) }),
+  body:   z.object({ amount: safeCoercedInt(1, 1_000_000_000_000) }),
+});
+
+export type VaultDepositInput    = z.infer<typeof vaultDepositSchema>["body"];
+export type OffshoreDepositInput = z.infer<typeof offshoreDepositSchema>["body"];
+export type OffshoreWithdrawInput = z.infer<typeof offshoreWithdrawSchema>["body"];

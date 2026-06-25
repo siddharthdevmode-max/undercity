@@ -8,7 +8,6 @@ import Icon             from '../components/ui/Icon';
 import hero             from '../assets/hero.webp';
 import '../styles/Landing.css';
 
-// ── Why Undercity cards ────────────────────────────────────
 const WHY_CARDS = [
   {
     icon: 'realtime',
@@ -57,7 +56,6 @@ const WHY_CARDS = [
   },
 ];
 
-// ── How it works steps ─────────────────────────────────────
 const HOW_STEPS = [
   {
     num:  '01',
@@ -86,10 +84,8 @@ export default function Landing() {
     <div className="landing-page">
       <Header />
 
-      {/* ── 1. Hero ── */}
       <Hero />
 
-      {/* ── 2. Game Preview ── */}
       <section id="preview" className="preview-section">
         <div className="preview-inner">
           <span className="section-eyebrow">THE GAME</span>
@@ -124,7 +120,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── 3. Why Undercity ── */}
       <section id="about" className="why-section">
         <div className="why-inner">
           <span className="section-eyebrow">WHY UNDERCITY</span>
@@ -147,7 +142,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── 4. How it works ── */}
       <section className="how-section">
         <div className="how-inner">
           <span className="section-eyebrow">HOW IT WORKS</span>
@@ -172,13 +166,10 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── 5. Stats ── */}
       <StatsSection />
 
-      {/* ── 6. Features ── */}
       <FeaturesSection />
 
-      {/* ── 7. Final CTA ── */}
       <section className="final-cta-section">
         <div className="final-cta-bg" aria-hidden="true">
           <div className="final-cta-glow" />

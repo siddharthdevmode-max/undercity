@@ -1,6 +1,3 @@
-// ============================================================
-// FIREBASE ERROR → FRIENDLY MESSAGE
-// ============================================================
 
 interface FirebaseError {
   code?: string;
@@ -12,7 +9,6 @@ function isFirebaseError(err: unknown): err is FirebaseError {
 }
 
 const ERROR_MAP: Record<string, string> = {
-  // Email/password
   'auth/email-already-in-use':   'This email is already registered.',
   'auth/invalid-email':          'Please enter a valid email address.',
   'auth/weak-password':          'Password is too weak. Use at least 6 characters.',
@@ -25,7 +21,6 @@ const ERROR_MAP: Record<string, string> = {
   'auth/operation-not-allowed':  'This sign-in method is not enabled.',
   'auth/missing-password':       'Please enter your password.',
 
-  // Google SSO
   'auth/popup-closed-by-user':         'Sign-in cancelled. The popup was closed.',
   'auth/popup-blocked':                'Popup was blocked by your browser. Allow popups for this site.',
   'auth/cancelled-popup-request':      'Sign-in cancelled.',

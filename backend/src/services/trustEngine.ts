@@ -1,6 +1,3 @@
-// ============================================================
-// UAC 2.0 — TRUST ENGINE
-// ============================================================
 
 import { pool }             from "../config/database";
 import { withTransaction }  from "../config/database";
@@ -9,7 +6,6 @@ import { logger }           from "../utils/logger";
 import { isImmuneFromUAC }  from "./immunityCheck";
 import { Alerts }           from "../utils/alerts";
 
-// ── Violation registry ─────────────────────────────────────
 
 export const VIOLATIONS = {
   INVALID_CHALLENGE:    { severity: 10,  reason: "Invalid challenge token",         cooldownSec: 60   },
@@ -30,7 +26,6 @@ export const VIOLATIONS = {
 
 export type ViolationType = keyof typeof VIOLATIONS;
 
-// ── Trust tier ─────────────────────────────────────────────
 
 export type TrustTier =
   | "CLEAN"
@@ -48,7 +43,6 @@ export function getTrustTier(score: number): TrustTier {
   return "HARD_BANNED";
 }
 
-// ── FlagResult ─────────────────────────────────────────────
 
 export interface FlagResult {
   newTrustScore: number | null; // BUG FIX: null when skipped (not a fake 100)
@@ -58,7 +52,6 @@ export interface FlagResult {
   reason:        string;
 }
 
-// ── Dedup cooldown ─────────────────────────────────────────
 
 async function isViolationOnCooldown(
   uid:           string,
@@ -75,9 +68,6 @@ async function isViolationOnCooldown(
   }
 }
 
-// ============================================================
-// flagUser
-// ============================================================
 
 export async function flagUser(params: {
   firebaseUid:   string;
@@ -116,7 +106,6 @@ export async function flagUser(params: {
     return SKIPPED("deduped");
   }
 
-  // BUG FIX: use withTransaction helper for safe rollback
   try {
     return await withTransaction(async (client) => {
       const userResult = await client.query(
@@ -216,9 +205,6 @@ export async function flagUser(params: {
   }
 }
 
-// ============================================================
-// getTrustInfo
-// ============================================================
 
 export async function getTrustInfo(firebaseUid: string): Promise<{
   trustScore:     number;
@@ -241,7 +227,6 @@ export async function getTrustInfo(firebaseUid: string): Promise<{
     );
 
     if (result.rows.length === 0) {
-      // BUG FIX: return CLEAN for missing users (not UNKNOWN with fake score)
       return { trustScore: 100, tier: "CLEAN", isShadowBanned: false, isHardBanned: false };
     }
 
@@ -262,9 +247,6 @@ export async function getTrustInfo(firebaseUid: string): Promise<{
   }
 }
 
-// ============================================================
-// manualTrustAdjust
-// ============================================================
 
 export async function manualTrustAdjust(
   firebaseUid: string,
@@ -276,7 +258,6 @@ export async function manualTrustAdjust(
   const isShadowBanned = clamped > 0 && clamped < 20;
   const isHardBanned   = clamped === 0;
 
-  // Determine ban_type for consistency with banCheck.ts
   const banType = isHardBanned
     ? "hard"
     : isShadowBanned
@@ -314,7 +295,6 @@ export async function manualTrustAdjust(
       [clamped, isShadowBanned, isHardBanned, banType, `Admin adjustment: ${reason}`, firebaseUid]
     );
 
-    // BUG FIX: include user_id in trust_recovery_log (NOT NULL FK)
     await pool.query(
       `INSERT INTO trust_recovery_log
          (user_id, firebase_uid, old_score, new_score, reason)

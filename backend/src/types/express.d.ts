@@ -1,11 +1,6 @@
-// ============================================================
-// EXPRESS TYPE AUGMENTATION — UNDERCITY
-// ============================================================
 
 import type { Server as SocketServer } from "socket.io";
 
-// BUG FIX: import TrustTier from trustEngine (not defined inline)
-// Previous version defined a different type — caused type conflicts
 import type { TrustTier } from "../services/trustEngine";
 
 declare global {

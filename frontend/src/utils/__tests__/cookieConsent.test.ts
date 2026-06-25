@@ -1,6 +1,3 @@
-// ============================================================
-// COOKIE CONSENT — UNIT TESTS
-// ============================================================
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { getCookieConsent, setCookieConsent } from '../../utils/cookieConsent';

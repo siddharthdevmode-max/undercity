@@ -1,6 +1,3 @@
-// ============================================================
-// EMAIL SERVICE — UNDERCITY
-// ============================================================
 
 import { Resend }  from "resend";
 import { logger }  from "../utils/logger";
@@ -13,14 +10,12 @@ const resend = config.email.apiKey
 
 const FROM_EMAIL = config.email.from;
 const GAME_NAME  = "Undercity";
-// SWAP_ON_VPS: set APP_URL env var to https://undercity.online
 const APP_URL    = process.env.APP_URL?.trim() || "https://undercity.online";
 
 if (!resend) {
   logger.warn("⚠️  RESEND_API_KEY not set — emails disabled");
 }
 
-// ── Core send (exported for workers.ts) ───────────────────
 export async function sendEmail(job: EmailJob): Promise<boolean> {
   if (!resend) return false;
 
@@ -84,18 +79,13 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
   }
 }
 
-// ── Payment webhook processor ──────────────────────────────
-// Phase 0-2 STUB: Lemon Squeezy integration in Phase 3.
-// Handles job gracefully so worker doesn't crash.
 export async function processPaymentWebhook(job: PaymentWebhookJob): Promise<void> {
   logger.info("💳 Payment webhook received (Phase 3 stub)", {
     eventId:   job.paymentEventId,
     eventType: job.paymentEventType,
   });
-  // Phase 3: implement Lemon Squeezy event handling here
 }
 
-// ── HTML Templates ─────────────────────────────────────────
 
 function baseHtml(content: string): string {
   return `<!DOCTYPE html>

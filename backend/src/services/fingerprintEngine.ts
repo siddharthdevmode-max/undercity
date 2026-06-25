@@ -6,33 +6,18 @@ import { isImmuneFromUAC } from "./immunityCheck";
 import { checkVpnProxy }   from "./vpnDetection";
 import { config }          from "../config";
 
-// ============================================================
-// UAC 2.0 — FINGERPRINT ENGINE
-// Pillar 1: Device + Network Intelligence
-//
-// - Full SHA256 hash (64 hex chars, no truncation)
-// - Dual hash: legacy (IP+UA) + enhanced (IP+UA+visitorId)
-// - Multi-account detection via shared fingerprint hash
-// - VPN check debounced per-user (6h Redis cooldown)
-// - visitorId validated: max 128 chars, hex/base64 only
-// - DB writes via Promise.allSettled (not sequential loop)
-// ============================================================
 
-// ── Constants ──────────────────────────────────────────────
 
 const VISITOR_ID_MAX_LEN  = 128;
 const VISITOR_ID_SAFE_RE  = /^[a-zA-Z0-9+/=_-]+$/;
 const VPN_CHECK_COOLDOWN  = 6 * 60 * 60; // 6h in seconds — match vpnDetection cache TTL
 const MULTI_ACCOUNT_LIMIT = 1;           // flag if ANY other account shares fingerprint
 
-// ── Hash builder ───────────────────────────────────────────
 
 function makeHash(input: string): string {
   return crypto.createHash("sha256").update(input, "utf8").digest("hex");
 }
 
-// ── visitorId sanitizer ─────────────────────────────────────
-// Reject oversized or non-safe visitorIds before hashing
 
 function sanitizeVisitorId(visitorId: unknown): string | null {
   if (typeof visitorId !== "string") return null;
@@ -41,17 +26,11 @@ function sanitizeVisitorId(visitorId: unknown): string | null {
   return visitorId;
 }
 
-// ── IP cleaner ─────────────────────────────────────────────
 
 function cleanIp(ip: string | undefined): string | undefined {
   return ip?.replace(/^::ffff:/, "").trim() || undefined;
 }
 
-// ============================================================
-// recordFingerprint
-// Called on every authenticated request via firebaseAuth.ts
-// Upserts device_fingerprints row, fires VPN check (debounced)
-// ============================================================
 
 export async function recordFingerprint(
   firebaseUid: string,
@@ -67,7 +46,6 @@ export async function recordFingerprint(
     const ip = cleanIp(ipAddress);
     if (!ip || !userAgent) return;
 
-    // Sanitize visitorId before including in hash
     const safeVisitorId = sanitizeVisitorId(visitorId);
 
     const legacyHash   = makeHash(`${ip}|${userAgent}`);
@@ -75,12 +53,10 @@ export async function recordFingerprint(
       ? makeHash(`${ip}|${userAgent}|${safeVisitorId}`)
       : null;
 
-    // Deduplicate: if both hashes are identical, only upsert once
     const hashes = Array.from(
       new Set([legacyHash, ...(enhancedHash ? [enhancedHash] : [])])
     );
 
-    // Upsert all hashes in parallel — not a sequential loop
     await Promise.allSettled(
       hashes.map((hash) =>
         pool.query(
@@ -96,15 +72,12 @@ export async function recordFingerprint(
       )
     );
 
-    // VPN check — debounced per-user via Redis
-    // Prevents firing on every request for the same IP
     const vpnCooldownKey = `vpn:checked:${firebaseUid}:${ip}`;
     const alreadyChecked = await redis.exists(vpnCooldownKey);
 
     if (!alreadyChecked) {
       await redis.set(vpnCooldownKey, "1", "EX", VPN_CHECK_COOLDOWN);
 
-      // Fire-and-forget — never blocks the request
       checkVpnProxy(firebaseUid, ip, userAgent).catch((err) => {
         logger.debug("FingerprintEngine: VPN check error", {
           error: err instanceof Error ? err.message : String(err),
@@ -119,11 +92,6 @@ export async function recordFingerprint(
   }
 }
 
-// ============================================================
-// checkMultiAccount
-// Returns other UIDs sharing the same fingerprint hash.
-// Called from crimeController or auth middleware.
-// ============================================================
 
 export async function checkMultiAccount(
   firebaseUid: string,
@@ -183,11 +151,6 @@ export async function checkMultiAccount(
   }
 }
 
-// ============================================================
-// getDeviceHistory
-// Returns the device fingerprint history for a user.
-// Used by admin /user/:uid/full endpoint.
-// ============================================================
 
 export async function getDeviceHistory(
   firebaseUid: string,

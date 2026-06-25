@@ -1,8 +1,13 @@
 {
-  "backend/src/**/*.{ts,tsx}": [
-    "bash -c 'cd backend && ./node_modules/.bin/eslint --max-warnings 0 src --fix'"
+  "backend/**/*.{ts,tsx}": [
+    "eslint --fix --max-warnings=0",
+    "prettier --write"
   ],
-  "frontend/src/**/*.{ts,tsx}": [
-    "bash -c 'cd frontend && ./node_modules/.bin/eslint src --fix'"
+  "frontend/**/*.{ts,tsx}": [
+    "eslint --fix --max-warnings=0",
+    "prettier --write"
+  ],
+  "**/*.{json,md,yml,yaml}": [
+    "prettier --write"
   ]
 }

@@ -1,9 +1,5 @@
 import { apiCall } from "./api";
 
-// ============================================================
-// ADMIN API SERVICE
-// UAC 2.0 — Admin War Room
-// ============================================================
 
 export interface AdminStats {
   total_users: number;

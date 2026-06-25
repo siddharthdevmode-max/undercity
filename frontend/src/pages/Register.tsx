@@ -87,7 +87,6 @@ export default function Register() {
     return () => clearTimeout(t);
   }, [resendCooldown]);
 
-  // ── Auto-poll for email verification every 3s ─────────────
   useEffect(() => {
     if (stage !== 'verify-email') return;
     let cancelled = false;
@@ -96,7 +95,6 @@ export default function Register() {
       try {
         await auth.currentUser?.reload();
         if (auth.currentUser?.emailVerified && !cancelled) {
-          // Auto-proceed — no button click needed
           setLoading(true);
           try {
             await auth.currentUser.getIdToken(true);
@@ -111,7 +109,7 @@ export default function Register() {
           }
         }
       } catch {
-        // ignore reload errors
+        void 0;
       }
     };
 
@@ -119,7 +117,6 @@ export default function Register() {
     return () => { cancelled = true; clearInterval(id); };
   }, [stage, username, navigate, refreshUser]);
 
-  // Username availability check (debounced)
   useEffect(() => {
     const timer = setTimeout(async () => {
       if (!username) {
@@ -149,7 +146,6 @@ export default function Register() {
     return () => clearTimeout(timer);
   }, [username]);
 
-  // ── Google Sign-Up ────────────────────────────────────────
   const handleGoogleSignUp = async () => {
     setError('');
     setGoogleLoading(true);
@@ -158,15 +154,12 @@ export default function Register() {
       const fbUser = result.user;
       await fbUser.getIdToken(true);
 
-      // Check if user already has a backend account
       try {
         await authAPI.me();
-        // Already exists → just refresh and go home
         await refreshUser();
         navigate('/home');
         return;
       } catch {
-        // New user → need username
         setStage('google-username');
       }
     } catch (err: unknown) {
@@ -176,7 +169,6 @@ export default function Register() {
     }
   };
 
-  // ── Google username completion ────────────────────────────
   const handleGoogleUsernameSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -196,7 +188,6 @@ export default function Register() {
     }
   };
 
-  // ── Email/password submit ─────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -273,7 +264,6 @@ export default function Register() {
     turnstileRef.current?.reset();
   };
 
-  // ── Google username stage ─────────────────────────────────
   if (stage === 'google-username') {
     return (
       <div className="landing-page">
@@ -342,14 +332,12 @@ export default function Register() {
     );
   }
 
-  // ── Email verify stage ────────────────────────────────────
   if (stage === 'verify-email') {
     return (
       <div className="landing-page">
         <Header />
         <div className="verify-page-center">
           <div className="verify-card">
-            {/* Icon */}
             <div className="verify-icon-wrap">
               <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
                 <rect width="48" height="48" rx="12" fill="rgba(220,31,46,0.12)"/>
@@ -358,20 +346,17 @@ export default function Register() {
               </svg>
             </div>
 
-            {/* Heading */}
             <span className="hero-eyebrow" style={{ textAlign: 'center', display: 'block' }}>ALMOST THERE</span>
             <h1 className="verify-title">
               CHECK YOUR<br />
               <span className="accent">INBOX</span>
             </h1>
 
-            {/* Email display */}
             <div className="verify-email-chip">
               <span className="verify-email-label">Sent to</span>
               <span className="verify-email-value">{email}</span>
             </div>
 
-            {/* Auto status */}
             <div className="verify-auto-status">
               <span className="verify-pulse" />
               <span>
@@ -381,7 +366,6 @@ export default function Register() {
               </span>
             </div>
 
-            {/* Steps */}
             <div className="verify-steps">
               <div className="verify-step">
                 <span className="verify-step-num">1</span>
@@ -397,7 +381,6 @@ export default function Register() {
               </div>
             </div>
 
-            {/* Manual fallback button */}
             <button
               onClick={handleContinue}
               className="cta-button"
@@ -409,7 +392,6 @@ export default function Register() {
                 : <>ALREADY VERIFIED? CONTINUE <span className="arrow">→</span></>}
             </button>
 
-            {/* Resend */}
             <button
               onClick={handleResend}
               className="verify-resend-btn"
@@ -420,7 +402,6 @@ export default function Register() {
                 : 'Resend verification email'}
             </button>
 
-            {/* Wrong email */}
             <button onClick={handleBackToForm} className="verify-back-link">
               ← Use a different email
             </button>
@@ -436,7 +417,6 @@ export default function Register() {
     );
   }
 
-  // ── Main registration form ────────────────────────────────
   return (
     <div className="landing-page">
       <Header />
@@ -465,7 +445,6 @@ export default function Register() {
               <span>⚡ Real-time world</span>
             </div>
 
-            {/* ── Google Sign-Up ── */}
             <button
               type="button"
               className="google-signin-btn"
@@ -484,7 +463,6 @@ export default function Register() {
               )}
             </button>
 
-            {/* ── Divider ── */}
             <div className="auth-or-divider">
               <span className="auth-or-line" />
               <span className="auth-or-text">OR</span>
@@ -643,7 +621,6 @@ export default function Register() {
   );
 }
 
-// ── Google SVG Icon ───────────────────────────────────────
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">

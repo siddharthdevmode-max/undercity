@@ -1,9 +1,3 @@
-// ============================================================
-// SANITIZE MIDDLEWARE — UNDERCITY
-// Strips XSS/HTML from req.body, req.query, req.params.
-// Delegates ALL sanitization to utils/sanitize.ts.
-// Skips binary/multipart content types.
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import { sanitizeValue } from "../utils/sanitize";
@@ -16,7 +10,6 @@ const SKIP_CONTENT_TYPE_PREFIXES = [
   "audio/",
 ];
 
-// BUG FIX: parse content-type properly before the parameters (e.g. "; boundary=...")
 function shouldSkipSanitization(req: Request): boolean {
   const raw         = req.headers["content-type"] ?? "";
   const contentType = raw.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -55,8 +48,6 @@ export function sanitizeQuery(
           typeof v === "string" ? sanitizeValue(v, 0) : v
         );
       } else if (value && typeof value === "object") {
-        // BUG FIX: recursively sanitize nested ParsedQs objects
-        // e.g. ?filter[name]=<script> was previously unsanitized
         sanitized[key] = sanitizeValue(value, 0);
       } else {
         sanitized[key] = value;
@@ -80,7 +71,6 @@ export function sanitizeParams(
     for (const [key, value] of Object.entries(req.params)) {
       if (typeof value === "string") {
         const result = sanitizeValue(value, 0);
-        // Ensure result is always a string for req.params
         sanitized[key] = typeof result === "string" ? result : String(result ?? "");
       } else {
         sanitized[key] = value;

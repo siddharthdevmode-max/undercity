@@ -1,21 +1,17 @@
-# ================================
-# ENVIRONMENT FILES - NEVER COMMIT
-# ================================
+# Environment
 .env
 .env.local
 .env.production
 .env.staging
 .env.*.local
 backend/.env
-frontend/.env.local
 frontend/.env
+frontend/.env.local
 !.env.example
 !**/.env.example
 !**/.env.local.example
 
-# ================================
-# SECURITY - NEVER COMMIT
-# ================================
+# Security
 *-service-account.json
 *-credentials.json
 firebase-service-account.json
@@ -24,44 +20,40 @@ firebase-service-account.json
 *.cert
 secrets/
 
-# ================================
-# NODE MODULES
-# ================================
+# Dependencies
 node_modules/
 */node_modules/
 **/node_modules/
 
-# ================================
-# BUILD OUTPUTS
-# ================================
+# Build output
 dist/
 build/
 .next/
 out/
+coverage/
+.nyc_output/
 *.tsbuildinfo
+backend/coverage/
+frontend/coverage/
 
-# ================================
-# LOGS
-# ================================
+# Logs
 *.log
 logs/
 backend/logs/
 npm-debug.log*
 yarn-debug.log*
 
-# ================================
-# OS FILES
-# ================================
+# Uploads
+backend/uploads/
+uploads/
+
+# OS / Editor
 .DS_Store
 .DS_Store?
 Thumbs.db
 ._*
 .Spotlight-V100
 .Trashes
-
-# ================================
-# EDITOR FILES
-# ================================
 .vscode/settings.json
 .vscode/launch.json
 .idea/
@@ -69,25 +61,7 @@ Thumbs.db
 *.swo
 *~
 
-# ================================
-# TESTING
-# ================================
-coverage/
-.nyc_output/
-
-# ================================
-# UPLOADS (local files)
-# ================================
-backend/uploads/
-uploads/
-
-# ================================
-# AUDIT FILES (should not be in src)
-# ================================
-*.audit.txt
-
-# ================================
-# MISC
-# ================================
+# Cache / Misc
 .cache/
 .parcel-cache/
+*.audit.txt

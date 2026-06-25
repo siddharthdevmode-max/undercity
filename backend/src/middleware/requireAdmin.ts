@@ -1,14 +1,3 @@
-// ============================================================
-// ROLE MIDDLEWARE — UNDERCITY
-// Factory-based role checking with Redis caching.
-// Roles are cached per-user for 60s (admin roles: 15s).
-// Attaches roles to req.userRoles for downstream use.
-//
-// SECURITY NOTE on requireAny():
-//   Custom checkers via requireAny() are ISOLATED — they do NOT
-//   grant access to adminUids/devUids automatically.
-//   Only requireAdmin/requireModerator/requireDeveloper do that.
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import { pool }   from "../config/database";
@@ -36,13 +25,11 @@ async function getUserRoles(uid: string): Promise<UserRoles | null> {
       return JSON.parse(cached) as UserRoles;
     }
   } catch {
-    // BUG FIX: log Redis fallback for ops visibility
     logger.warn("requireAdmin: Redis unavailable — falling through to DB", {
       uid: uid.slice(0, 8),
     });
   }
 
-  // BUG FIX: include deleted_at filter — soft-deleted users lose roles
   const result = await pool.query<UserRoles>(
     `SELECT is_admin, is_developer, is_moderator
      FROM   users
@@ -56,7 +43,6 @@ async function getUserRoles(uid: string): Promise<UserRoles | null> {
 
   const roles = result.rows[0]!;
 
-  // BUG FIX: use shorter TTL for admin/developer roles
   const ttl = (roles.is_admin || roles.is_developer)
     ? ADMIN_ROLE_CACHE_TTL_SEC
     : ROLE_CACHE_TTL_SEC;
@@ -136,8 +122,6 @@ function makeRoleMiddleware(
   };
 }
 
-// BUG FIX: removed duplicate 'declare global' block
-// userRoles is already declared in types/express.d.ts
 
 export const requireAdmin = makeRoleMiddleware(
   "requireAdmin",
@@ -151,8 +135,6 @@ export const requireModerator = makeRoleMiddleware(
   { allowEnvListBypass: true }
 );
 
-// BUG FIX: removed redundant config.devUids check in checkFn
-// allowEnvListBypass already handles devUids
 export const requireDeveloper = makeRoleMiddleware(
   "requireDeveloper",
   (roles) => roles.is_developer,

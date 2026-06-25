@@ -1,6 +1,6 @@
-# 🏙️ Undercity — Text-Based Crime MMO
+# Undercity — Text-Based Crime MMO (Local Dev)
 
-A browser-based crime MMO inspired by Torn. Build your criminal empire, commit crimes, train stats, and dominate the underground.
+A browser-based crime MMO inspired by Torn. **This repo is for local development only.**
 
 ## Tech Stack
 
@@ -8,52 +8,98 @@ A browser-based crime MMO inspired by Torn. Build your criminal empire, commit c
 |-------|-----------|
 | Frontend | React 19, TypeScript, Vite |
 | Backend | Node.js, Express 5, TypeScript |
-| Database | PostgreSQL 16 |
-| Cache | Redis 7 |
+| Database | PostgreSQL 15 (Docker) |
+| Cache | Redis 7 (Docker) |
+| Queue | BullMQ (Docker + Dashboard) |
 | Auth | Firebase Auth |
-| Anti-Cheat | UAC 1.0 (custom) |
-| Deploy | Cloudflare Pages + Render |
 
 ## Quick Start
 
-Start postgres + redis:
+```bash
+# One command — spins up everything in Docker
+bash scripts/dev-start.sh
 
-    docker compose up -d
+# Stop all services (data persists)
+bash scripts/dev-stop.sh
+```
 
-Backend (terminal 1):
+## URLs (After Start)
 
-    cd backend && npm install && npm run dev
+| Service | URL |
+|---------|-----|
+| **Game** | http://localhost:5173 |
+| **Backend API** | http://localhost:5000 |
+| **Health Check** | http://localhost:5000/api/v1/health |
+| **pgAdmin** (DB GUI) | http://localhost:8080 |
+| **Redis GUI** | http://localhost:8081 |
+| **Mailhog** (fake email) | http://localhost:8025 |
+| **Bull Board** (queue monitoring) | http://localhost:8082 |
 
-Frontend (terminal 2):
+## Docker Commands
 
-    cd frontend && npm install && npm run dev
+```bash
+# View logs from all services
+docker compose -f infra/docker-compose.local.yml logs -f
 
-## Documentation
+# View logs from a specific service
+docker compose -f infra/docker-compose.local.yml logs -f backend
 
-- Deployment Guide: ./DEPLOYMENT.md
-- API Docs: http://localhost:5000/api/docs
-- Architecture Plan: ./docs/PLAN.md
+# Run tests inside the backend container
+docker compose -f infra/docker-compose.local.yml exec backend npm test
 
-## Project Structure
+# Run frontend tests
+docker compose -f infra/docker-compose.local.yml exec frontend npm test
 
-    undercity/
-    backend/          # Express API
-      src/
-        controllers/
-        services/
-        models/
-        middleware/
-        routes/
-        utils/
-      migrations/
-    frontend/         # React app
-      src/
-        components/
-        pages/
-        hooks/
-        styles/
-    docs/
+# Get a shell in the backend container
+docker compose -f infra/docker-compose.local.yml exec backend sh
 
-## License
+# Run database migrations
+docker compose -f infra/docker-compose.local.yml exec backend npm run migrate
 
-ISC © Challenger_69
+# Seed database with test data
+docker compose -f infra/docker-compose.local.yml exec backend npm run seed:dev
+
+# Full reset (deletes all data)
+docker compose -f infra/docker-compose.local.yml down -v
+```
+
+## Services
+
+| Service | Image | Port | Purpose |
+|---------|-------|------|---------|
+| **db** | postgres:15-alpine | 5432 | PostgreSQL database |
+| **redis** | redis:7-alpine | 16379 | Redis cache + BullMQ backend |
+| **backend** | Node.js 20 (custom) | 5000 | Express game server (hot-reload) |
+| **frontend** | Node.js 20 (custom) | 5173 | Vite dev server (HMR enabled) |
+| **pgadmin** | dpage/pgadmin4 | 8080 | Database GUI (admin@local.dev / admin123) |
+| **redis-commander** | rediscommander/redis-commander | 8081 | Redis GUI |
+| **mailhog** | mailhog/mailhog | 8025 | Fake SMTP server for email testing |
+| **bullboard** | Node.js 20 (custom) | 8082 | BullMQ queue monitoring dashboard |
+
+## Manual Commands (Legacy — without Docker)
+
+If you need to run outside Docker:
+
+```bash
+# Backend
+cd backend && npm run dev
+
+# Frontend
+cd frontend && npm run dev
+```
+
+## Debug Tools
+
+- **Query logging** enabled in development mode — slow queries (>100ms) are logged as warnings
+- **Bull Board** at http://localhost:8082 — monitor job queues, retries, failures
+- **pgAdmin** at http://localhost:8080 — inspect database directly
+- **LOG_LEVEL=debug** is set in `backend/.env` for verbose application logging
+
+## Test Accounts
+
+After registering via the game UI, set your Firebase UID in `backend/.env`:
+```
+ADMIN_UIDS=<your-firebase-uid>
+```
+
+The seed script creates 250 simulated players with varied states (different levels, jail, hospital, gang membership, stats) for local testing.

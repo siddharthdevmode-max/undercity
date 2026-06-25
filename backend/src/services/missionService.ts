@@ -55,8 +55,6 @@ export async function startMission(
   );
   if (userR.rows.length === 0) throw new NotFoundError("User");
 
-  // BUG FIX: throw ValidationError not generic Error
-  // Generic Error returns 500, ValidationError returns 400
   if (userR.rows[0]!.level < missR.rows[0]!.min_level) {
     throw new ValidationError(
       `Need level ${missR.rows[0]!.min_level} to start this mission`

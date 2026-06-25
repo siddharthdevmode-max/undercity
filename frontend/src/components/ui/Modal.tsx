@@ -3,15 +3,6 @@ import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import '../../styles/ConfirmModal.css';
 
-// ============================================================
-// MODAL
-// Reusable modal wrapper with full a11y
-// - role="dialog", aria-modal, aria-labelledby
-// - Focus trap (Tab cycles within)
-// - ESC to close
-// - Click overlay to close
-// - Restores focus on close
-// ============================================================
 
 interface ModalProps {
   isOpen: boolean;
@@ -34,7 +25,6 @@ export function Modal({
 }: ModalProps) {
   const containerRef = useFocusTrap<HTMLDivElement>(isOpen);
 
-  // ESC to close
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
@@ -44,7 +34,6 @@ export function Modal({
     return () => document.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  // Lock body scroll while open
   useEffect(() => {
     if (!isOpen) return;
     const original = document.body.style.overflow;

@@ -1,15 +1,9 @@
-# Stage 1: Build
-FROM node:20-alpine AS builder
+FROM node:20-alpine
+RUN apk add --no-cache tini
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY package.json package-lock.json* ./
+RUN npm install --legacy-peer-deps
 COPY . .
-RUN npm run build
-
-# Stage 2: Serve
-FROM nginx:alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 5173
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

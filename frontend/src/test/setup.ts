@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom";
 import { vi } from "vitest";
 
-// Mock Firebase
 vi.mock("../firebase", () => ({
   auth: {
     currentUser: null,
@@ -9,7 +8,6 @@ vi.mock("../firebase", () => ({
   },
 }));
 
-// Mock environment variables
 Object.defineProperty(import.meta, "env", {
   value: {
     VITE_API_URL:            "http://localhost:5000",

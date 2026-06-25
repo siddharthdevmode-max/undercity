@@ -1,7 +1,3 @@
-/* ════════════════════════════════════════════════════════════
-   AUTH PAGES — Login + Register
-   Matches Landing page visual quality
-   ════════════════════════════════════════════════════════════ */
 
 .register-modern-wrapper {
   display: flex;
@@ -9,7 +5,6 @@
   align-items: flex-start;
 }
 
-/* ── Eyebrow (reuse .hero-eyebrow from Landing) ── */
 .hero-eyebrow {
   font-size: 13px;
   letter-spacing: 6px;
@@ -19,7 +14,6 @@
   margin-bottom: 12px;
 }
 
-/* ── Auth Title ── */
 .auth-title {
   font-size: 56px;
   font-weight: 900;
@@ -33,7 +27,6 @@
   color: var(--accent);
 }
 
-/* ── Supporting copy ── */
 .auth-supporting {
   font-size: 16px;
   line-height: 1.7;
@@ -42,7 +35,6 @@
   max-width: 400px;
 }
 
-/* ── Form ── */
 .register-modern-form {
   width: 100%;
   max-width: 420px;
@@ -69,7 +61,6 @@
   box-shadow: 0 0 14px rgba(220, 31, 46, 0.25);
 }
 
-/* ── Password wrap ── */
 .password-wrap {
   position: relative;
   display: flex;
@@ -96,14 +87,12 @@
 
 .password-toggle:hover { color: var(--accent); }
 
-/* ── CTA button ── */
 .register-modern-form .cta-button {
   margin-top: 8px;
   justify-content: center;
   width: 100%;
 }
 
-/* ── Error / Info ── */
 .register-error {
   color: #ff4d4d;
   font-size: 13px;
@@ -138,7 +127,6 @@
 
 .register-login a:hover { text-decoration: underline; }
 
-/* ── Terms ── */
 .register-terms {
   display: flex;
   align-items: flex-start;
@@ -160,7 +148,6 @@
   text-decoration: none;
 }
 
-/* ── Login row (stay + forgot) ── */
 .login-row {
   display: flex;
   justify-content: space-between;
@@ -195,7 +182,6 @@
 
 .forgot-link:hover { text-decoration: underline; }
 
-/* ── Username / email status ── */
 .input-with-status {
   display: flex;
   flex-direction: column;
@@ -214,7 +200,6 @@
 .status-taken,
 .status-invalid   { color: #ff4d4d; }
 
-/* ── Password strength ── */
 .strength-meter {
   display: flex;
   align-items: center;
@@ -245,7 +230,6 @@
   text-align: right;
 }
 
-/* ── Intel strip (login page) ── */
 .auth-intel-strip {
   display: flex;
   gap: 24px;
@@ -260,7 +244,6 @@
   letter-spacing: 1px;
 }
 
-/* ── Onboarding steps (register page) ── */
 .auth-steps {
   display: flex;
   flex-direction: column;
@@ -295,7 +278,6 @@
   text-transform: uppercase;
 }
 
-/* ── Spinner ── */
 .spinner {
   width: 14px;
   height: 14px;
@@ -324,7 +306,6 @@
   cursor: not-allowed;
 }
 
-/* ── Mobile ── */
 @media (max-width: 768px) {
   .auth-title { font-size: 36px; }
   .auth-supporting { font-size: 14px; }
@@ -332,7 +313,6 @@
   .auth-steps { margin-top: 20px; }
 }
 
-/* ── Value strip (register page) ── */
 .register-value-strip {
   display: flex;
   gap: 16px;
@@ -352,10 +332,6 @@
   letter-spacing: 0.5px;
 }
 
-/* ════════════════════════════════════════════════════════════
-   AUTH PAGE LAYOUT — Two-column side by side
-   Form on left, hero image on right
-   ════════════════════════════════════════════════════════════ */
 
 .about-section {
   flex: 1;
@@ -399,14 +375,12 @@
     0 0 60px rgba(220, 31, 46, 0.08);
 }
 
-/* Auth page fills full viewport height */
 .landing-page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* ── Responsive — stack on mobile ── */
 @media (max-width: 900px) {
   .about-content {
     grid-template-columns: 1fr;
@@ -432,9 +406,6 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   GOOGLE SIGN-IN BUTTON
-   ════════════════════════════════════════════════════════════ */
 
 .google-signin-btn {
   display: flex;
@@ -467,7 +438,6 @@
   cursor: not-allowed;
 }
 
-/* ── OR divider ── */
 .auth-or-divider {
   display: flex;
   align-items: center;
@@ -490,7 +460,6 @@
   color: var(--text-muted);
 }
 
-/* ── Divider (reused from landing) ── */
 .divider {
   display: flex;
   align-items: center;
@@ -511,9 +480,6 @@
   font-size: 10px;
 }
 
-/* ════════════════════════════════════════════════════════════
-   CTA BUTTON — standalone (not inside Landing.css scope)
-   ════════════════════════════════════════════════════════════ */
 .cta-button {
   display: inline-flex;
   align-items: center;
@@ -556,7 +522,6 @@
 
 
 
-/* ── Auto-verify status indicator ── */
 .verify-auto-status {
   display: flex;
   align-items: center;
@@ -587,9 +552,6 @@
 
 
 
-/* ════════════════════════════════════════════════════════════
-   VERIFY EMAIL PAGE — premium centered card
-   ════════════════════════════════════════════════════════════ */
 
 .verify-page-center {
   flex: 1;
@@ -754,13 +716,7 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   AUTH PAGE — SPLIT SCREEN LAYOUT
-   Left: form (scrollable)
-   Right: image fills full viewport height, edge to edge
-   ════════════════════════════════════════════════════════════ */
 
-/* Make the section fill viewport height */
 .auth-page-section {
   flex: 1;
   display: grid;
@@ -769,7 +725,6 @@
   overflow: hidden;
 }
 
-/* Left column — form */
 .auth-form-col {
   display: flex;
   align-items: center;
@@ -778,7 +733,6 @@
   overflow-y: auto;
 }
 
-/* Right column — image fills completely */
 .auth-image-col {
   position: relative;
   overflow: hidden;
@@ -794,7 +748,6 @@
   display: block;
 }
 
-/* Subtle red glow overlay on image */
 .auth-image-col::after {
   content: '';
   position: absolute;
@@ -827,10 +780,6 @@
   }
 }
 
-/* ============================================================
-   AUTH IMAGE — FULL ARTWORK VISIBLE
-   Form left, full image right, no crop
-   ============================================================ */
 
 .auth-page-section {
   flex: 1;
@@ -884,7 +833,6 @@
   background: #0b0b0b;
 }
 
-/* remove crop overlay effect from previous version */
 .auth-image-col::after {
   display: none;
 }
@@ -937,12 +885,7 @@
   }
 }
 
-/* ============================================================
-   AUTH IMAGE — CINEMATIC POSTER STYLE
-   Full artwork visible, dramatic framing
-   ============================================================ */
 
-/* Reset previous auth-image-col rules */
 .auth-image-col {
   position: relative;
   display: flex;
@@ -959,7 +902,6 @@
     inset 0 0 120px rgba(220, 31, 46, 0.04);
 }
 
-/* Animated red glow behind image */
 .auth-image-col::before {
   content: '';
   position: absolute;
@@ -979,7 +921,6 @@
   to   { opacity: 1;   transform: scale(1.05); }
 }
 
-/* Top + bottom cinematic bars */
 .auth-image-col::after {
   content: '';
   position: absolute;
@@ -1000,7 +941,6 @@
   display: block;
 }
 
-/* The image itself */
 .auth-image-col img {
   position: relative;
   z-index: 1;
@@ -1021,7 +961,6 @@
   filter: brightness(0.98) contrast(1.06) saturate(1.15);
 }
 
-/* UNDERCITY watermark on image */
 .auth-image-col .poster-label {
   position: absolute;
   bottom: 20px;
@@ -1036,7 +975,6 @@
   font-family: inherit;
 }
 
-/* Scanlines overlay for cinematic feel */
 .auth-image-col .poster-scanlines {
   position: absolute;
   inset: 0;
@@ -1052,7 +990,6 @@
   border-radius: 20px;
 }
 
-/* Red accent border — left edge only */
 .auth-image-col .poster-edge {
   position: absolute;
   top: 15%;
@@ -1100,9 +1037,6 @@
   }
 }
 
-/* ============================================================
-   AUTH IMAGE — FRAME ONLY THE IMAGE, NOT THE WHOLE COLUMN
-   ============================================================ */
 
 .auth-image-col {
   background: transparent !important;
@@ -1116,7 +1050,6 @@
   overflow: visible !important;
 }
 
-/* remove giant wrapper effects */
 .auth-image-col::before,
 .auth-image-col::after,
 .auth-image-col .poster-scanlines,
@@ -1124,7 +1057,6 @@
   display: none !important;
 }
 
-/* image itself is now the framed poster */
 .auth-image-col img {
   width: auto !important;
   height: auto !important;
@@ -1144,7 +1076,6 @@
   filter: brightness(0.96) contrast(1.04) saturate(1.08);
 }
 
-/* watermark stays attached to image area visually */
 .auth-image-col .poster-label {
   position: absolute;
   right: 16px;

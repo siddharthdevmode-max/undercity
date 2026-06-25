@@ -8,7 +8,6 @@ import '../styles/StatsSection.css';
 
 const REFRESH_MS = 5 * 60 * 1000;
 
-// Zero stats — honest before launch
 const ZERO_STATS: LiveStats = {
   onlineNow:   0,
   last3Hours:  0,
@@ -60,7 +59,6 @@ export default function StatsSection() {
     <section id="stats" className="stats-section" ref={sectionRef}>
       <div className="stats-inner">
 
-        {/* Eyebrow with SVG icon instead of emoji */}
         <div className="stats-eyebrow-row">
           {isLive ? (
             <>

@@ -23,7 +23,6 @@ export default function Hero() {
   return (
     <section className="hero-section">
 
-      {/* ── Animated background layers ── */}
       <div className="hero-bg" aria-hidden="true">
         <div className="hero-grid" />
         <div className="hero-vignette" />
@@ -32,17 +31,14 @@ export default function Hero() {
         <div className="hero-scanlines" />
       </div>
 
-      {/* ── Content ── */}
       <div className="hero-content">
 
-        {/* Eyebrow */}
         <div className="hero-eyebrow-wrap">
           <span className="hero-eyebrow-dot" />
           <span className="hero-eyebrow">BROWSER-BASED CRIME MMO · FREE TO PLAY · NO DOWNLOAD</span>
           <span className="hero-eyebrow-dot" />
         </div>
 
-        {/* Title */}
         <h1 className="hero-title">
           <span className="hero-title-line1">START AS A</span>
           <span className="hero-title-line2">
@@ -56,13 +52,11 @@ export default function Hero() {
           </span>
         </h1>
 
-        {/* Subtitle */}
         <p className="hero-subtitle">
           Undercity is a persistent crime MMO where every choice leaves a mark.
           Build your empire. Control the streets. Make your name feared.
         </p>
 
-        {/* CTAs */}
         <div className="hero-actions">
           <Link to="/register" className="hero-btn-primary">
             <span className="hero-btn-bg" />
@@ -76,7 +70,6 @@ export default function Hero() {
           </a>
         </div>
 
-        {/* Trust */}
         <div className="hero-trust">
           <span><Icon name="check-circle" size={13} /> Free forever</span>
           <span className="hero-trust-dot" />
@@ -87,7 +80,6 @@ export default function Hero() {
           <span><Icon name="check-circle" size={13} /> Play from any browser</span>
         </div>
 
-        {/* Meta strip */}
         <div className="hero-meta">
           <div className="hero-meta-item">
             <span className="hero-meta-number">25</span>
@@ -112,7 +104,6 @@ export default function Hero() {
 
       </div>
 
-      {/* ── Scroll indicator ── */}
       <a href="#preview" className="hero-scroll" aria-label="Scroll down">
         <span className="hero-scroll-line" />
         <span className="hero-scroll-arrow">↓</span>

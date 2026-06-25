@@ -13,9 +13,6 @@ import {
 } from "../services/socket";
 import { toast } from "../utils/toast";
 
-// ============================================================
-// useSocket — Auto-connect/disconnect with auth lifecycle
-// ============================================================
 
 export function useSocket() {
   const { user } = useAuth();
@@ -47,7 +44,6 @@ export function useSocket() {
   }, [user]);
 }
 
-// ── useNotifications ────────────────────────────────────────
 export function useNotifications() {
   useEffect(() => {
     const unsub = onNotification((n: GameNotification) => {
@@ -71,7 +67,6 @@ export function useNotifications() {
   }, []);
 }
 
-// ── useOnlineCount ──────────────────────────────────────────
 export function useOnlineCount(cb: (count: number) => void) {
   const cbRef = useRef(cb);
 
@@ -88,7 +83,6 @@ export function useOnlineCount(cb: (count: number) => void) {
   }, []);
 }
 
-// ── useStatsUpdate ──────────────────────────────────────────
 export function useStatsUpdate(cb: (stats: Record<string, number>) => void) {
   const cbRef = useRef(cb);
 
