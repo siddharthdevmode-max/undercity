@@ -23,7 +23,8 @@ import {
   NotFoundError,
   InsufficientFundsError,
 } from "../utils/errors";
-import { logger } from "../utils/logger";
+import { logger }        from "../utils/logger";
+import { Notifications } from "./notificationService";
 
 // ─────────────────────────────────────────────────────────────
 // CONSTANTS
@@ -951,6 +952,19 @@ export async function proposeMarriage(
       proposerId, recipientId: recipient.id, ring: ringSlug,
     });
 
+    // Notify recipient
+    const recipFirebaseR = await client.query<{ firebase_uid: string }>(
+      `SELECT firebase_uid FROM users WHERE id = $1 LIMIT 1`,
+      [recipient.id]
+    );
+    if (recipFirebaseR.rows[0]) {
+      void Notifications.proposalReceived(
+        { userId: recipient.id, firebaseUid: recipFirebaseR.rows[0].firebase_uid },
+        { username: proposer.username },
+        { name: ring.name }
+      );
+    }
+
     return {
       proposal: r.rows[0],
       message:  `${proposer.username} proposed to ${recipient.username} with a ${ring.name}! They have 7 days to respond.`,
@@ -998,6 +1012,18 @@ export async function respondToProposal(
       [proposalId, response]
     );
 
+    // Get proposer firebase uid for notifications
+    const proposerFbR = await client.query<{ firebase_uid: string; username: string }>(
+      `SELECT firebase_uid, username FROM users WHERE id = $1 LIMIT 1`,
+      [proposal.proposer_id]
+    );
+    const recipientFbR = await client.query<{ username: string }>(
+      `SELECT username FROM users WHERE id = $1 LIMIT 1`,
+      [recipientId]
+    );
+    const proposerFb   = proposerFbR.rows[0];
+    const recipientName = recipientFbR.rows[0]?.username ?? "your partner";
+
     if (response === "rejected") {
       // Refund ring cost to proposer
       const ringR = await client.query<{ cost: string; name: string }>(
@@ -1010,7 +1036,31 @@ export async function respondToProposal(
           `${ringR.rows[0].name} returned — proposal rejected`
         );
       }
+      if (proposerFb) {
+        void Notifications.proposalRejected(
+          { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid },
+          { username: recipientName }
+        );
+      }
       return { message: "Proposal rejected. The ring has been returned." };
+    }
+
+    if (response === "delayed" as string) {
+      if (proposerFb) {
+        void Notifications.proposalDelayed(
+          { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid },
+          { username: recipientName }
+        );
+      }
+    }
+
+    if (response === "accepted") {
+      if (proposerFb) {
+        void Notifications.proposalAccepted(
+          { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid },
+          { username: recipientName }
+        );
+      }
     }
 
     return { message: "Proposal accepted! Visit the church together to complete the ceremony." };
@@ -1113,6 +1163,31 @@ export async function completeCeremony(
     logger.info("[Church] Wedding ceremony", {
       p1, p2, donation, churchDay,
     });
+
+    // Notify both players
+    const [p1FbR, p2FbR] = await Promise.all([
+      client.query<{ firebase_uid: string; username: string }>(
+        `SELECT firebase_uid, username FROM users WHERE id = $1 LIMIT 1`, [p1]
+      ),
+      client.query<{ firebase_uid: string; username: string }>(
+        `SELECT firebase_uid, username FROM users WHERE id = $1 LIMIT 1`, [p2]
+      ),
+    ]);
+    const ringNameR = await client.query<{ name: string }>(
+      `SELECT name FROM ring_types WHERE id = $1 LIMIT 1`, [proposal.ring_type_id]
+    );
+    const ringName = ringNameR.rows[0]?.name ?? "ring";
+
+    if (p1FbR.rows[0] && p2FbR.rows[0]) {
+      void Notifications.ceremonyCompleted(
+        { userId: p1, firebaseUid: p1FbR.rows[0].firebase_uid },
+        { username: p2FbR.rows[0].username }, { name: ringName }
+      );
+      void Notifications.ceremonyCompleted(
+        { userId: p2, firebaseUid: p2FbR.rows[0].firebase_uid },
+        { username: p1FbR.rows[0].username }, { name: ringName }
+      );
+    }
 
     return {
       marriage:    marriageR.rows[0],
@@ -1268,6 +1343,21 @@ export async function fileDivorce(
       userId, spouseId,
       donation: donation.toString(),
     });
+
+    // Notify the innocent spouse
+    const spouseFbR = await client.query<{ firebase_uid: string }>(
+      `SELECT firebase_uid FROM users WHERE id = $1 LIMIT 1`, [spouseId]
+    );
+    const filerNameR = await client.query<{ username: string }>(
+      `SELECT username FROM users WHERE id = $1 LIMIT 1`, [userId]
+    );
+    if (spouseFbR.rows[0] && filerNameR.rows[0]) {
+      void Notifications.divorced(
+        { userId: spouseId, firebaseUid: spouseFbR.rows[0].firebase_uid },
+        { username: filerNameR.rows[0].username },
+        donation.toString()
+      );
+    }
 
     return {
       message:      `Divorced from ${spouseName}. The wedding gift of $${donation.toLocaleString()} has been transferred to them.`,

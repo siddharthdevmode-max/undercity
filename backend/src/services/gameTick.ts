@@ -9,6 +9,7 @@ import { Alerts }           from "../utils/alerts";
 import { regenNerveByTier } from "./nerveService";
 import { expireListings } from "./marketService";
 import { processVaultMaturities, processOverseasMaturities } from "./bankService";
+import { Notifications } from "./notificationService";
 import { processTithes } from "./churchService";
 
 const TICK_INTERVAL_MS       = config.game.tickIntervalMs;

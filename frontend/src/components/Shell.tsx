@@ -8,6 +8,7 @@ import { toast } from '../utils/toast';
 import Icon from './ui/Icon';
 import DebtBanner from './DebtBanner';
 import { useSocket, useStatsUpdate } from '../hooks/useSocket';
+import { notificationsAPI } from '../services/notifications';
 
 interface Props { children: React.ReactNode; }
 
@@ -78,11 +79,31 @@ export default function Shell({ children }: Props) {
   const { user: authUser, loading } = useAuth();
   useSocket();
 
+  // Load unread notification count
+  useEffect(() => {
+    notificationsAPI.getUnread()
+      .then((r) => setUnreadNotifs(r.unread))
+      .catch(() => {});
+  }, []);
+
+  // Listen for real-time notification count updates
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const data = (e as CustomEvent<{ unread: number }>).detail;
+      if (typeof data?.unread === 'number') {
+        setUnreadNotifs(data.unread);
+      }
+    };
+    window.addEventListener('notifications:count', handler);
+    return () => window.removeEventListener('notifications:count', handler);
+  }, []);
+
   const navigate = useNavigate();
   const location = useLocation();
   const auth     = getAuth();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [stats, setStats] = useState({
     money:    authUser?.money    ?? 0,
     life:     authUser?.life     ?? 0,
@@ -220,7 +241,18 @@ export default function Shell({ children }: Props) {
           </span>
         </div>
 
-        <div className="user-info">
+        <div className="header-actions">
+          <a
+            href="/notifications"
+            className="header-notif-btn"
+            aria-label={`Notifications${unreadNotifs > 0 ? ` (${unreadNotifs} unread)` : ''}`}
+            onClick={(e) => { e.preventDefault(); navigate('/notifications'); }}
+          >
+            <Icon name="bell" size={16} />
+            {unreadNotifs > 0 && (
+              <span className="header-notif-badge">{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>
+            )}
+          </a>
           <button onClick={handleLogout} className="logout-btn" aria-label="Log out">
             <Icon name="logout" size={16} />
             <span>Logout</span>

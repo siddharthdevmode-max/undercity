@@ -1,6 +1,7 @@
 import { randomInt } from "crypto";
 import { pool, withTransaction } from "../config/database";
 import { ValidationError, NotFoundError } from "../utils/errors";
+import { Notifications }          from "./notificationService";
 
 const NERVE_COST               = 5;
 const NEWBIE_PROTECTION_LEVEL  = 5;
@@ -171,6 +172,24 @@ export async function attack(
         [targetId]
       ),
     ]);
+
+    // Notify victim (non-fatal — never break attack if notification fails)
+    try {
+      const victimFbR = await client.query<{ firebase_uid: string }>(
+        `SELECT firebase_uid FROM users WHERE id = $1 LIMIT 1`, [targetId]
+      );
+      const attackerNameR = await client.query<{ username: string }>(
+        `SELECT username FROM users WHERE id = $1 LIMIT 1`, [attackerId]
+      );
+      if (victimFbR.rows[0] && attackerNameR.rows[0]) {
+        void Notifications.attacked(
+          { userId: targetId, firebaseUid: victimFbR.rows[0].firebase_uid },
+          { username: attackerNameR.rows[0].username },
+          result,
+          moneyStolen
+        );
+      }
+    } catch { /* notification failure never blocks attack */ }
 
     return {
       result,

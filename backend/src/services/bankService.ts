@@ -25,7 +25,8 @@ import {
   NotFoundError,
   InsufficientFundsError,
 } from "../utils/errors";
-import { logger } from "../utils/logger";
+import { logger }        from "../utils/logger";
+import { Notifications } from "./notificationService";
 
 // ─────────────────────────────────────────────────────────────
 // CONSTANTS
