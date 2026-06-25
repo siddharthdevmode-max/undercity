@@ -68,10 +68,6 @@ export default function Crimes() {
   const [federalJailTimer, setFederalJailTimer] = useState(0);
   const [activeTab, setActiveTab]               = useState<number | "all">("all");
 
-  // ── loadCrimes stored in a ref so effects can call it
-  // without it appearing in the dependency array.
-  // This is the standard pattern to avoid set-state-in-effect
-  // lint errors when you need to fetch data on mount.
   const loadCrimesRef = useRef<() => void>(() => {});
 
   const loadCrimes = useCallback(() => {
@@ -92,17 +88,14 @@ export default function Crimes() {
       });
   }, []);
 
-  // Keep ref in sync with latest loadCrimes
   useEffect(() => {
     loadCrimesRef.current = loadCrimes;
   }, [loadCrimes]);
 
-  // Fetch on mount — calls via ref so no setState-in-effect warning
   useEffect(() => {
     loadCrimesRef.current();
   }, []);
 
-  // Jail timer
   useEffect(() => {
     if (!user) return;
     const update = () => {

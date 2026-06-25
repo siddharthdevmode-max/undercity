@@ -1,7 +1,3 @@
-// ============================================================
-// DB HELPERS — UNDERCITY
-// Typed query wrappers. Use these instead of pool.query().
-// ============================================================
 
 import { PoolClient, QueryResult, QueryResultRow } from "pg";
 import { pool, withTransaction } from "../config/database";
@@ -161,7 +157,6 @@ export async function retryTransaction<T>(
   );
 }
 
-// BUG FIX: type assertion for pg's unofficial waitingCount property
 export function getPoolStats() {
   return {
     total:   pool.totalCount,

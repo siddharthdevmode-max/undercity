@@ -1,6 +1,3 @@
-// ============================================================
-// CRIME CONTROLLER — UNDERCITY
-// ============================================================
 
 import { Request, Response } from "express";
 import { PoolClient }        from "pg";
@@ -32,9 +29,6 @@ import {
   getTotalCrimeXp,
 }                            from "../services/crimeService";
 
-// ============================================================
-// GET /api/crimes
-// ============================================================
 export const getCrimes = async (req: Request, res: Response): Promise<void> => {
   const client: PoolClient = await pool.connect();
   try {
@@ -130,9 +124,6 @@ export const getCrimes = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
-// ============================================================
-// POST /api/crimes/attempt
-// ============================================================
 export const attemptCrime = async (req: Request, res: Response): Promise<void> => {
   const log = getRequestLogger(req.requestId);
 
@@ -182,9 +173,6 @@ export const attemptCrime = async (req: Request, res: Response): Promise<void> =
       throw new NotFoundError("User");
     }
 
-    // BUG FIX: conservative fallback — if trustInfo is missing,
-    // use low trust (60) not full trust (100)
-    // This prevents shadow punishment bypass if banCheck is skipped
     const trustInfo = req.trustInfo ?? {
       isShadowBanned: false,
       trustScore:     60,   // WATCHED tier — conservative
@@ -316,8 +304,6 @@ export const attemptCrime = async (req: Request, res: Response): Promise<void> =
       points:   stats.points,
     });
 
-    // BUG FIX: convert reward to string — SocketNotify.crimeResult
-    // expects reward: string (BIGINT from DB = string in pg driver)
     SocketNotify.crimeResult(firebaseUid, {
       success:  wasSuccess,
       reward:   String(outcome.reward_money),

@@ -1,11 +1,3 @@
-// ============================================================
-// SECURITY MIDDLEWARE — UNDERCITY
-// Helmet CSP, Morgan logging, security headers.
-//
-// NOTE: compression middleware is intentionally NOT used.
-// nginx handles gzip in production — double compression breaks responses.
-// In development, Vite handles compression for the frontend.
-// ============================================================
 
 import { Express, Request, Response, NextFunction } from "express";
 import helmet from "helmet";
@@ -19,7 +11,6 @@ type CspDirectives = NonNullable<
 
 export function setupSecurityMiddleware(app: Express): void {
 
-  // BUG FIX: read API origins from config (not hardcoded domain)
   const apiOrigins = config.isProduction
     ? config.allowedOrigins.flatMap((origin) => [
         origin,
@@ -51,9 +42,6 @@ export function setupSecurityMiddleware(app: Express): void {
     cspDirectives["reportUri"] = [config.cspReportUri];
   }
 
-  // BUG FIX: let Helmet own ALL security headers
-  // Remove manual header setting below — Helmet already sets these
-  // Helmet frameguard default is SAMEORIGIN — we override to DENY
   app.use(
     helmet({
       contentSecurityPolicy:   { directives: cspDirectives },
@@ -68,7 +56,6 @@ export function setupSecurityMiddleware(app: Express): void {
     })
   );
 
-  // Permissions-Policy — not yet in Helmet 7, set manually
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader(
       "Permissions-Policy",
@@ -77,13 +64,8 @@ export function setupSecurityMiddleware(app: Express): void {
     next();
   });
 
-  // BUG FIX: compression removed — nginx handles gzip in production
-  // Adding compression here causes double-gzip (nginx gzips already-gzipped data)
 
-  // Morgan HTTP logging
   if (!config.isTest) {
-    // BUG FIX: custom format strips query strings to avoid token leakage
-    // e.g. /api/v1/auth/reset-password?token=SECRET → /api/v1/auth/reset-password
     morgan.token("clean-url", (req: Request) => {
       const url = req.url ?? "";
       const queryStart = url.indexOf("?");

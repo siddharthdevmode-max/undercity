@@ -1,7 +1,3 @@
-// ============================================================
-// STATS SERVICE — UNIT TESTS
-// FIX: removed leading ====== that broke the parser
-// ============================================================
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getLiveStats } from '../stats';

@@ -3,18 +3,6 @@ import { config }             from "../config";
 import { logger }             from "../utils/logger";
 import { Alerts }             from "../utils/alerts";
 
-// ============================================================
-// BULLMQ QUEUE SYSTEM — UNDERCITY
-// ============================================================
-// IMPORTANT:
-//   Queues must NOT be created at module load time.
-//   They are initialized explicitly during server boot via
-//   initQueues() after Redis is confirmed healthy.
-//
-// WHY:
-//   Import-time queue creation can block startup silently,
-//   create test instability, and make startup order unclear.
-// ============================================================
 
 const connection = {
   host:                 config.redis.host,
@@ -27,7 +15,6 @@ const connection = {
 
 export { connection as bullmqConnection };
 
-// ── Lazy queue singletons ──────────────────────────────────
 
 export let trustRecoveryQueue!: Queue;
 export let backupQueue!: Queue;
@@ -147,7 +134,6 @@ function getAllQueues(): Queue[] {
   ];
 }
 
-// ── Queue events ───────────────────────────────────────────
 
 export function initQueueEvents(): void {
   if (config.isTest) return;
@@ -181,7 +167,6 @@ export function initQueueEvents(): void {
   logger.info("[Queues] Queue events initialized");
 }
 
-// ── Stats / health ────────────────────────────────────────
 
 export interface QueueStats {
   name:      string;
@@ -238,7 +223,6 @@ export async function isQueueHealthy(): Promise<boolean> {
   }
 }
 
-// ── Shutdown ──────────────────────────────────────────────
 
 export async function closeQueues(): Promise<void> {
   if (!queuesInitialized) {
@@ -265,7 +249,6 @@ export async function closeQueues(): Promise<void> {
   logger.info("[Queues] BullMQ queues closed");
 }
 
-// ── Email helpers ──────────────────────────────────────────
 
 export type EmailJobType =
   | "welcome"
@@ -324,7 +307,6 @@ export async function queueEmailBulk(jobs: EmailJob[]): Promise<void> {
   await emailQueue.addBulk(bulkJobs);
 }
 
-// ── Payment webhook helper ─────────────────────────────────
 
 export interface PaymentWebhookJob {
   provider?:         "lemonsqueezy" | "razorpay";
@@ -342,11 +324,6 @@ export async function queuePaymentWebhook(job: PaymentWebhookJob): Promise<void>
   });
 }
 
-// ── Safe lazy getters for use in route handlers ────────────
-// Routes import these instead of the raw queue variables.
-// These are safe to import at module load time — they only
-// access the queue when actually called (inside a handler),
-// by which point initQueues() has already run during boot.
 
 export function getEmailQueue(): Queue {
   ensureQueuesInitialized();

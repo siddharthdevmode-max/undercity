@@ -9,27 +9,6 @@ import { asyncHandler }              from "../utils/asyncHandler";
 import { UnauthorizedError }         from "../utils/errors";
 import { logger }                    from "../utils/logger";
 
-// ============================================================
-// CHALLENGE ROUTES — /api/challenge
-//
-// GET / — Issue a one-time challenge token for UAC verification.
-//
-// OUTSTANDING COUNTER FIX:
-//   Previously the counter was incremented on issue but NEVER
-//   decremented when a token was consumed. After 5 tokens the
-//   user would be permanently blocked until OUTSTANDING_TTL expired.
-//
-//   Fix: When challengeVerifier consumes a token via redis.del(),
-//   it also decrements the counter. But since that's in middleware
-//   we can't easily hook into it. Instead we now use a simpler
-//   approach: track tokens by scanning the keyspace pattern,
-//   which is accurate and self-cleaning.
-//
-//   Actually simplest correct fix: use Redis keyspace with SCAN
-//   to count actual outstanding tokens for this uid.
-//   The count key approach was broken — removed it.
-//   We now count actual live keys directly.
-// ============================================================
 
 const router = Router();
 
@@ -47,10 +26,6 @@ router.get(
     const uid = req.firebaseUser?.uid;
     if (!uid) throw new UnauthorizedError();
 
-    // ── Count actual outstanding tokens via SCAN ───────────
-    // More accurate than a counter that can drift.
-    // SCAN is O(N) but with MATCH and COUNT hint it's fast
-    // for small key sets (max 5 tokens per user).
     let outstanding = 0;
     try {
       const pattern = `challenge:${uid}:*`;
@@ -82,7 +57,6 @@ router.get(
       return;
     }
 
-    // ── Issue token ────────────────────────────────────────
     const token    = crypto.randomBytes(32).toString("hex");
     const tokenKey = `challenge:${uid}:${token}`;
 
@@ -93,7 +67,6 @@ router.get(
         error: err instanceof Error ? err.message : String(err),
         uid:   uid.substring(0, 8),
       });
-      // Fail open — return token even if Redis write failed
       res.json({ token, ttlSeconds: TOKEN_TTL_SEC });
       return;
     }

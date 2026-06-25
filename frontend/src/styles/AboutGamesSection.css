@@ -50,7 +50,6 @@
   font-size: 12px;
 }
 
-/* ── EQUAL columns ── */
 .ag-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -65,7 +64,6 @@
   gap: 24px;
 }
 
-/* ── Cards ── */
 .ag-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -84,7 +82,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* ── About text ── */
 .ag-card p {
   font-size: 14px;
   line-height: 1.75;
@@ -102,7 +99,6 @@
   font-weight: 600;
 }
 
-/* ── Link ── */
 .ag-link {
   color: var(--accent);
   text-decoration: none;
@@ -113,7 +109,6 @@
   text-decoration: underline;
 }
 
-/* ── News list ── */
 .ag-news-list {
   list-style: none;
   padding: 0;
@@ -173,7 +168,6 @@
   font-style: italic;
 }
 
-/* ── Roadmap ── */
 .ag-roadmap-list {
   list-style: none;
   padding: 0;
@@ -235,7 +229,6 @@
   color: #facc15;
 }
 
-/* ── Quick facts ── */
 .ag-facts-list {
   list-style: none;
   padding: 0;
@@ -269,7 +262,6 @@
   font-weight: 500;
 }
 
-/* ── WHY list ── */
 .ag-why-list {
   list-style: none;
   padding: 0;
@@ -313,7 +305,6 @@
   line-height: 1.5;
 }
 
-/* ── Story card ── */
 .ag-story p {
   font-style: italic;
 }
@@ -325,7 +316,6 @@
   font-style: normal;
 }
 
-/* ── Gratitude blockquote ── */
 .ag-gratitude {
   margin: 20px 0 24px 0;
   padding: 18px 20px 18px 24px;
@@ -375,7 +365,6 @@
   margin-top: 3px;
 }
 
-/* ── Responsive ── */
 @media (max-width: 1024px) {
   .ag-grid    { grid-template-columns: 1fr; }
   .ag-heading { font-size: 32px; }

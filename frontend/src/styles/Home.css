@@ -1,8 +1,3 @@
-/* ════════════════════════════════════════════════════════════
-   GAME SHELL — Layout for sidebar + header + main content
-   Single slide method: transform translateX only
-   Uses CSS variables from design system for theme support
-   ════════════════════════════════════════════════════════════ */
 
 .game-shell {
   display: flex;
@@ -12,9 +7,6 @@
   color: var(--text-primary);
 }
 
-/* ════════════════════════════════════════════════════════════
-   HEADER
-   ════════════════════════════════════════════════════════════ */
 
 .game-header {
   background: var(--bg-secondary);
@@ -77,9 +69,6 @@
   background: var(--accent-hover);
 }
 
-/* ════════════════════════════════════════════════════════════
-   HAMBURGER — hidden on desktop, shown on mobile via media query
-   ════════════════════════════════════════════════════════════ */
 
 .hamburger-btn {
   display: none;
@@ -97,9 +86,6 @@
   flex-shrink: 0;
 }
 
-/* ════════════════════════════════════════════════════════════
-   CONTENT AREA
-   ════════════════════════════════════════════════════════════ */
 
 .game-content {
   display: flex;
@@ -107,11 +93,6 @@
   position: relative;
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR
-   Desktop: always visible, relative positioning
-   Mobile: fixed, slides in from left using transform only
-   ════════════════════════════════════════════════════════════ */
 
 .sidebar {
   width: var(--sidebar-width);
@@ -120,7 +101,6 @@
   border-right: 1px solid var(--border);
   overflow-y: auto;
   flex-shrink: 0;
-  /* transform used for slide — only active on mobile */
   transition: transform var(--transition-normal);
 }
 
@@ -164,9 +144,6 @@
   border-radius: var(--radius-sm);
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR NAV
-   ════════════════════════════════════════════════════════════ */
 
 .sidebar-nav {
   display: flex;
@@ -198,10 +175,6 @@
   font-weight: var(--font-bold);
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR OVERLAY
-   Mobile only — darkens main content when sidebar open
-   ════════════════════════════════════════════════════════════ */
 
 .sidebar-overlay {
   display: none;
@@ -219,9 +192,6 @@
   pointer-events: auto;
 }
 
-/* ════════════════════════════════════════════════════════════
-   MAIN CONTENT
-   ════════════════════════════════════════════════════════════ */
 
 .main-content {
   flex: 1;
@@ -230,9 +200,6 @@
   min-width: 0;
 }
 
-/* ════════════════════════════════════════════════════════════
-   DASHBOARD GRID
-   ════════════════════════════════════════════════════════════ */
 
 .dashboard {
   display: grid;
@@ -255,9 +222,6 @@
 .card table td:first-child  { color: var(--text-secondary); font-weight: var(--font-semibold); }
 .card table td:last-child   { text-align: right; color: var(--text-primary); }
 
-/* ════════════════════════════════════════════════════════════
-   LOADING SCREEN
-   ════════════════════════════════════════════════════════════ */
 
 .loading-screen {
   display: flex;
@@ -274,10 +238,6 @@
   letter-spacing: 2px;
 }
 
-/* ════════════════════════════════════════════════════════════
-   RESPONSIVE — DESKTOP (769px+)
-   Sidebar always visible, hamburger hidden
-   ════════════════════════════════════════════════════════════ */
 
 @media (min-width: 769px) {
   .hamburger-btn    { display: none !important; }
@@ -294,11 +254,6 @@
   .main-content { flex: 1; min-width: 0; padding: var(--space-lg); }
 }
 
-/* ════════════════════════════════════════════════════════════
-   RESPONSIVE — MOBILE (768px and below)
-   Hamburger shown, sidebar slides in from left
-   Single method: transform translateX (no left property conflict)
-   ════════════════════════════════════════════════════════════ */
 
 @media (max-width: 768px) {
   .hamburger-btn {
@@ -314,7 +269,6 @@
     flex-direction: column;
   }
 
-  /* Sidebar: fixed, slides from left using transform only */
   .sidebar {
     position: fixed;
     top: var(--header-height);
@@ -346,9 +300,6 @@
   .user-info .username { display: none; }
 }
 
-/* ════════════════════════════════════════════════════════════
-   RESPONSIVE — SMALL MOBILE (640px and below)
-   ════════════════════════════════════════════════════════════ */
 
 @media (max-width: 640px) {
   .main-content { padding: var(--space-sm); }
@@ -359,9 +310,6 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   TOUCH TARGETS — minimum 44px on all interactive elements
-   ════════════════════════════════════════════════════════════ */
 
 @media (max-width: 768px) {
   .nav-item,
@@ -372,11 +320,7 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   CRIMINAL HQ DASHBOARD
-   ════════════════════════════════════════════════════════════ */
 
-/* ── Welcome Hero Panel ── */
 .hq-hero {
   display: flex;
   align-items: center;
@@ -458,7 +402,6 @@
 .hq-primary-cta .arrow { transition: transform 0.2s; }
 .hq-primary-cta:hover .arrow { transform: translateX(4px); }
 
-/* ── Resource Strip ── */
 .hq-resource-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -522,14 +465,12 @@
 .fill-life  { background: linear-gradient(90deg, #dc1f2e, #ff4d4d); }
 .fill-nerve { background: linear-gradient(90deg, #1e40af, #3b82f6); }
 
-/* ── Main Grid ── */
 .hq-main-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
 }
 
-/* ── Panels ── */
 .hq-panel {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -563,7 +504,6 @@
   text-transform: uppercase;
 }
 
-/* ── Stat rows ── */
 .hq-stat-rows {
   display: flex;
   flex-direction: column;
@@ -597,7 +537,6 @@
 .hq-stat-value.accent { color: var(--accent); }
 .hq-stat-value.danger { color: #ff4d4d; }
 
-/* ── Street Intel ── */
 .hq-intel {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
@@ -624,7 +563,6 @@
   margin: 0;
 }
 
-/* ── Action Grid ── */
 .hq-action-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -677,7 +615,6 @@
   box-shadow: 0 4px 16px rgba(255, 77, 77, 0.2);
 }
 
-/* ── Responsive ── */
 @media (max-width: 900px) {
   .hq-main-grid { grid-template-columns: 1fr; }
 }
@@ -689,9 +626,6 @@
   .hq-action-grid { grid-template-columns: 1fr 1fr; }
 }
 
-/* ════════════════════════════════════════════════════════════
-   ACTION CARD — locked / coming soon variant
-   ════════════════════════════════════════════════════════════ */
 
 .hq-action-card {
   position: relative;
@@ -717,7 +651,6 @@
   border: 1px solid var(--accent);
 }
 
-/* ── Resource strip 5 cols ── */
 @media (min-width: 900px) {
   .hq-resource-strip {
     grid-template-columns: repeat(5, 1fr);
@@ -730,9 +663,6 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — SECTIONED NAV
-   ════════════════════════════════════════════════════════════ */
 
 .nav-section {
   margin-bottom: var(--space-sm);
@@ -751,9 +681,6 @@
   font-size: var(--text-sm);
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — PLAYER INFO BLOCK
-   ════════════════════════════════════════════════════════════ */
 
 .sb-player-block {
   padding: var(--space-md);
@@ -777,9 +704,6 @@
   margin-top: 2px;
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — STATS BLOCK
-   ════════════════════════════════════════════════════════════ */
 
 .sb-stats-block {
   padding: var(--space-sm) var(--space-md);
@@ -809,9 +733,6 @@
   color: var(--text-muted);
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — TIMERS BLOCK
-   ════════════════════════════════════════════════════════════ */
 
 .sb-timers-block {
   padding: var(--space-sm) var(--space-md);
@@ -850,9 +771,6 @@
   color: var(--error);
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — NAV ITEMS (no icons, clean text)
-   ════════════════════════════════════════════════════════════ */
 
 .sidebar-nav {
   padding: var(--space-sm) 0;
@@ -883,9 +801,6 @@
   font-weight: 700;
 }
 
-/* ════════════════════════════════════════════════════ */
-/* ROLE BADGES — DEV / ADMIN (in sidebar player block)  */
-/* ════════════════════════════════════════════════════ */
 
 .sb-player-name-row {
   display: flex;
@@ -908,7 +823,6 @@
   white-space: nowrap;
 }
 
-/* Developer badge — pulsing red glow (premium / immune) */
 .role-badge.role-dev {
   background: linear-gradient(135deg, #dc1f2e 0%, #ff4757 100%);
   color: #fff;
@@ -924,7 +838,6 @@
   50%      { box-shadow: 0 0 18px rgba(220, 31, 46, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.15) inset; }
 }
 
-/* Admin badge — gold authority */
 .role-badge.role-admin {
   background: linear-gradient(135deg, #d4a017 0%, #ffd700 100%);
   color: #1a1a1a;
@@ -937,9 +850,6 @@
   .role-badge.role-dev { animation: none; }
 }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — MINI PROGRESS BARS
-   ════════════════════════════════════════════════════════════ */
 
 .sb-bars-block {
   padding: var(--space-sm) var(--space-md);
@@ -991,9 +901,6 @@
 .sb-bar-life  { background: linear-gradient(90deg, #dc1f2e, #ff6b6b); }
 .sb-bar-nerve { background: linear-gradient(90deg, #1e40af, #3b82f6); }
 
-/* ════════════════════════════════════════════════════════════
-   SIDEBAR — ADMIN BLOCK
-   ════════════════════════════════════════════════════════════ */
 
 .sb-admin-block {
   padding: var(--space-sm) var(--space-md);
@@ -1029,9 +936,6 @@
   background: rgba(251, 191, 36, 0.12) !important;
 }
 
-/* ════════════════════════════════════════════════════════════
-   NAV ITEMS — icon + text layout
-   ════════════════════════════════════════════════════════════ */
 
 .sidebar-nav .nav-item {
   display: flex;
@@ -1050,28 +954,24 @@
   opacity: 1;
 }
 
-/* Header stat icons */
 .header-stat {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-/* Logout btn */
 .logout-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* Resource labels */
 .resource-label {
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
-/* HUD stat labels */
 .sb-stat-label,
 .sb-bar-label {
   display: inline-flex;
@@ -1079,49 +979,42 @@
   gap: 4px;
 }
 
-/* Timer names */
 .sb-timer-name {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-/* Crimes stat bar */
 .crimes-stat {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-/* Crimes nerve badge */
 .crime-nerve-badge {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
 
-/* Status chip */
 .hq-status-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* Primary CTA */
 .hq-primary-cta {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-/* Intel label */
 .hq-intel-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* ── Announcements Banner ─────────────────────────────── */
 .hq-announcements {
   display: flex;
   flex-direction: column;
@@ -1166,7 +1059,6 @@
   color: var(--color-muted);
 }
 
-/* ── Debt Banner ──────────────────────────────────────── */
 .debt-banner {
   display: flex;
   align-items: center;

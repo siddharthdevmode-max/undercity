@@ -1,7 +1,3 @@
-// ============================================================
-// TURNSTILE VERIFIER MIDDLEWARE — UNDERCITY
-// Cloudflare Turnstile verification for low-trust users.
-// ============================================================
 
 import { randomInt }      from "crypto";
 import { Request, Response, NextFunction } from "express";
@@ -20,9 +16,6 @@ const TURNSTILE_URL              = "https://challenges.cloudflare.com/turnstile/
 const MAX_TURNSTILE_TOKEN_LEN    = 2_048;
 const WATCHED_CHALLENGE_RATE_PCT = 10;
 
-// BUG FIX: HARD_BANNED removed — hard-banned users are blocked by banCheck
-// before reaching this middleware. Showing them a Turnstile challenge is
-// misleading (they can't get back in by solving it).
 const TIER_REQUIRES_TURNSTILE: Partial<Record<TrustTier, boolean>> = {
   SUSPICIOUS:    true,
   SHADOW_BANNED: true,
@@ -83,8 +76,6 @@ async function callTurnstileApi(
 
     return data.success === true;
   } catch (err) {
-    // BUG FIX: alert when failing open (not just log)
-    // If Turnstile is down, all low-trust users bypass — needs visibility
     const now = Date.now();
     if (now - turnstileFailOpenAlertedAt > FAIL_OPEN_ALERT_COOLDOWN_MS) {
       turnstileFailOpenAlertedAt = now;
@@ -129,8 +120,6 @@ export const verifyTurnstile = async (
   if (!config.turnstileSecretKey) { next(); return; }
 
   try {
-    // BUG FIX: use req.trustInfo if already populated by banCheck middleware
-    // Avoids redundant DB call on every request for low-trust users
     const trustInfo = req.trustInfo ?? (await getTrustInfo(uid));
 
     if (trustInfo.trustScore >= TRUST_SKIP_THRESHOLD) {
@@ -150,7 +139,6 @@ export const verifyTurnstile = async (
 
     const rawToken = req.headers["x-turnstile-token"];
     const rawValue = Array.isArray(rawToken) ? rawToken[0] : rawToken;
-    // BUG FIX: trim whitespace before length check
     const token    = rawValue?.trim();
 
     if (token && token.length > MAX_TURNSTILE_TOKEN_LEN) {
@@ -191,7 +179,6 @@ export const verifyTurnstile = async (
 
     next();
   } catch (err) {
-    // Fail open — unexpected error should not block all users
     logger.error("Turnstile unexpected error — failing open", {
       error: err instanceof Error ? err.message : String(err),
       uid:   uid?.substring(0, 8),

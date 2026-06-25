@@ -15,7 +15,6 @@ export default function Header() {
     location.pathname === '/register' ||
     location.pathname === '/login';
 
-  // Close on route change
   useEffect(() => {
     if (prevPathRef.current !== location.pathname) {
       prevPathRef.current = location.pathname;
@@ -23,13 +22,11 @@ export default function Header() {
     }
   }, [location.pathname]);
 
-  // Lock body scroll when open
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [menuOpen]);
 
-  // Close on Escape key
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && menuOpen) setMenuOpen(false);
@@ -51,7 +48,6 @@ export default function Header() {
     <header className="site-header">
       <div className="header-inner">
 
-        {/* ── Brand ── */}
         <Link to="/" className="brand" onClick={closeMenu}>
           <img src={logo} alt="Undercity" className="brand-logo" />
           <div className="brand-text">
@@ -60,7 +56,6 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* ── Desktop nav ── */}
         {isLanding && (
           <nav className="main-nav" aria-label="Main navigation">
             {navLinks.map((l) => (
@@ -69,7 +64,6 @@ export default function Header() {
           </nav>
         )}
 
-        {/* ── Desktop actions ── */}
         <div className="header-actions">
           <ThemeToggle />
           {!isAuthPage && (
@@ -79,7 +73,6 @@ export default function Header() {
             </>
           )}
 
-          {/* ── Hamburger — shows on mobile ── */}
           <button
             className={`hamburger ${menuOpen ? 'hamburger--open' : ''}`}
             onClick={() => setMenuOpen((o) => !o)}
@@ -94,14 +87,12 @@ export default function Header() {
         </div>
       </div>
 
-      {/* ── Backdrop overlay ── */}
       <div
         className={`mobile-overlay ${menuOpen ? 'mobile-overlay--open' : ''}`}
         onClick={closeMenu}
         aria-hidden="true"
       />
 
-      {/* ── Side drawer ── */}
       <nav
         id="mobile-drawer"
         ref={drawerRef}
@@ -109,7 +100,6 @@ export default function Header() {
         aria-label="Mobile navigation"
         aria-hidden={!menuOpen}
       >
-        {/* Drawer header with close button */}
         <div className="mobile-drawer-header">
           <Link to="/" className="mobile-drawer-brand" onClick={closeMenu}>
             <img src={logo} alt="Undercity" className="mobile-drawer-logo" />
@@ -124,7 +114,6 @@ export default function Header() {
           </button>
         </div>
 
-        {/* Nav links */}
         <div className="mobile-drawer-nav">
           {navLinks.map((l) => (
             <a
@@ -139,7 +128,6 @@ export default function Header() {
           ))}
         </div>
 
-        {/* Action buttons at bottom */}
         <div className="mobile-nav-actions">
           <Link
             to="/login"

@@ -1,6 +1,3 @@
-// ============================================================
-// ASYNC HANDLER — UNDERCITY
-// ============================================================
 
 import {
   Request,
@@ -10,7 +7,6 @@ import {
   ErrorRequestHandler,
 } from "express";
 
-// ── Fixed: accepts handlers that return Response OR void ──
 export type AsyncRequestHandler = (
   req:  Request,
   res:  Response,

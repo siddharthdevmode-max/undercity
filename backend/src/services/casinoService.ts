@@ -29,15 +29,12 @@ const GAMES: Record<string, (bet: number) => { payout: number; result: string; m
     let multiplier = 0;
 
     if (choice < 0.33) {
-      // Bet on red
       win = isRed;
       multiplier = 2;
     } else if (choice < 0.66) {
-      // Bet on black
       win = isBlack;
       multiplier = 2;
     } else {
-      // Bet on exact number
       win = choice < 0.34; // ~1% chance
       multiplier = 36;
     }

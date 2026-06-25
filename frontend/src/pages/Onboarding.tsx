@@ -63,14 +63,12 @@ export default function Onboarding() {
   const navigate                        = useNavigate();
   const { user, refreshUser }           = useAuth();
 
-  // Guard — already onboarded
   useEffect(() => {
     if (user?.onboardingCompleted) {
       navigate("/home", { replace: true });
     }
   }, [user, navigate]);
 
-  // Persist step
   useEffect(() => {
     try { sessionStorage.setItem(OB_STORAGE_KEY, String(step)); } catch { /* private mode */ }
   }, [step]);
@@ -82,8 +80,6 @@ export default function Onboarding() {
     setCompleting(true);
     try {
       await authAPI.completeOnboarding();
-      // Referral code stored for post-launch processing
-      // TODO Phase 3: send referralCode to backend when referral system ships
       if (referralCode.trim()) {
         try {
           sessionStorage.setItem("undercity_referral", referralCode.trim());
@@ -108,7 +104,6 @@ export default function Onboarding() {
       <Header />
       <div className="onboarding-container">
 
-        {/* Progress dots */}
         <div className="ob-progress" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={TOTAL_STEPS}>
           {Array.from({ length: TOTAL_STEPS }, (_, i) => (
             <div
@@ -123,7 +118,6 @@ export default function Onboarding() {
 
         <div key={`card-${step}`} className="ob-card">
 
-          {/* Hero image */}
           <div className="ob-hero">
             <img
               src={currentImage.src}
@@ -134,7 +128,6 @@ export default function Onboarding() {
             <div className="ob-hero-overlay" />
           </div>
 
-          {/* Content */}
           <div className="ob-content">
             <span className="ob-eyebrow">{currentContent.eyebrow}</span>
             <h1 className="ob-title">
@@ -147,7 +140,6 @@ export default function Onboarding() {
             </h1>
             <p className="ob-body">{currentContent.body}</p>
 
-            {/* Referral input on last step */}
             {isLastStep && (
               <div className="ob-referral">
                 <input
@@ -163,7 +155,6 @@ export default function Onboarding() {
               </div>
             )}
 
-            {/* Nav buttons */}
             <div className="ob-actions">
               {step > 1 && (
                 <button

@@ -1,8 +1,3 @@
-// ============================================================
-// APP — UNDERCITY
-// All pages are lazy-loaded for optimal bundle splitting.
-// Only Landing, Login, Register load immediately.
-// ============================================================
 
 import { lazy, Suspense }              from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
@@ -16,12 +11,10 @@ import { PageTransition }               from './components/ui/PageTransition';
 import { useNotifications }             from './hooks/useSocket';
 import { Skeleton }                     from './components/ui/Skeleton';
 
-// ── Eagerly loaded — needed on first paint ─────────────────
 import Landing  from './pages/Landing';
 import Login    from './pages/Login';
 import Register from './pages/Register';
 
-// ── Lazily loaded — only when user navigates there ─────────
 const Legal           = lazy(() => import('./pages/Legal'));
 const Home            = lazy(() => import('./pages/Home'));
 const Crimes          = lazy(() => import('./pages/Crimes'));
@@ -64,12 +57,10 @@ const Messages        = lazy(() => import('./pages/Messages'));
 const Upgrade         = lazy(() => import('./pages/Upgrade'));
 const NotFound        = lazy(() => import('./pages/NotFound'));
 
-// Dev only
 const DevOnboardingPreview = lazy(() => import('./pages/DevOnboardingPreview'));
 
 import './App.css';
 
-// ── Page loading fallback ─────────────────────────────────
 function PageLoader() {
   return (
     <div style={{
@@ -84,7 +75,6 @@ function PageLoader() {
   );
 }
 
-// ── Notification bridge ───────────────────────────────────
 function NotificationBridge() {
   useNotifications();
   return null;
@@ -100,7 +90,6 @@ function App() {
           <PageTransition>
             <Suspense fallback={<PageLoader />}>
               <Routes>
-                {/* ── Public ── */}
                 <Route path="/"            element={<Landing />} />
                 <Route path="/login"       element={<Login />} />
                 <Route path="/register"    element={<Register />} />
@@ -109,7 +98,6 @@ function App() {
                 <Route path="/contributor"  element={<Contributor />} />
                 <Route path="/black-card"   element={<BlackCard />} />
 
-                {/* ── Game (protected) ── */}
                 <Route path="/home"         element={<ProtectedRoute><Home /></ProtectedRoute>} />
                 <Route path="/bank"         element={<ProtectedRoute><Bank /></ProtectedRoute>} />
                 <Route path="/crimes"       element={<ProtectedRoute><Crimes /></ProtectedRoute>} />
@@ -145,20 +133,16 @@ function App() {
                 <Route path="/settings"     element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                 <Route path="/upgrade"      element={<ProtectedRoute><Upgrade /></ProtectedRoute>} />
 
-                {/* ── Onboarding ── */}
                 <Route path="/onboarding" element={
                   <ProtectedRoute><Onboarding /></ProtectedRoute>
                 } />
 
-                {/* ── Dev only ── */}
                 {import.meta.env.DEV && (
                   <Route path="/dev/onboarding" element={<DevOnboardingPreview />} />
                 )}
 
-                {/* ── Admin ── */}
                 <Route path="/admin" element={<AdminRoute><Admin /></AdminRoute>} />
 
-                {/* ── 404 ── */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

@@ -1,11 +1,6 @@
 import { pool }  from "../config/database";
 import { ValidationError, NotFoundError } from "../utils/errors";
 
-// BUG FIX: work cooldown key — used by route-level idempotency
-// The route already has idempotencyCheck middleware which prevents
-// duplicate submissions. For additional rate limiting, the
-// route limiter handles burst protection.
-// We keep the service clean of Redis dependency to match test contract.
 
 export async function listJobs(
   userId: number

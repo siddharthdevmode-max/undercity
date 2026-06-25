@@ -1,8 +1,3 @@
-// ============================================================
-// CRIME SERVICE — UNDERCITY
-// Pre-flight checks, loaders, persistence, and stat builders.
-// All DB operations use a passed PoolClient (caller manages tx).
-// ============================================================
 
 import { PoolClient } from "pg";
 import {
@@ -40,7 +35,6 @@ import {
 } from "../utils/errors";
 import { logger } from "../utils/logger";
 
-// ─── Pre-flight checks ────────────────────────────────────
 
 export function assertCanAttempt(user: UserRow): void {
   if (!canAttemptCrime(user.last_crime_at)) {
@@ -73,18 +67,15 @@ export function assertCanAttempt(user: UserRow): void {
 }
 
 export function assertCrimeRequirements(user: UserRow, crime: CrimeDefinition): void {
-  // BUG FIX: CrimeLockError not ForbiddenError — correct code + unlockLevel field
   if (toNumber(user.level) < crime.unlock_level) {
     throw new CrimeLockError(crime.unlock_level);
   }
 
-  // BUG FIX: NerveError not ValidationError — correct code + nerve fields
   if (toNumber(user.nerve) < crime.nerve_cost) {
     throw new NerveError(toNumber(user.nerve), crime.nerve_cost);
   }
 }
 
-// ─── Loaders ──────────────────────────────────────────────
 
 export async function loadCrime(
   client:   PoolClient,
@@ -139,7 +130,6 @@ export async function pickAvailableSpecial(
   return parseSpecial(result.rows[idx] as Record<string, unknown>);
 }
 
-// ─── Persistence ──────────────────────────────────────────
 
 export async function saveSpecialDiscovery(
   client:    PoolClient,
@@ -242,7 +232,6 @@ export async function getTotalCrimeXp(
   return toNumber(result.rows[0]?.total_xp ?? 0);
 }
 
-// ─── Outcome calculation ──────────────────────────────────
 
 export function calculateOutcome(
   crime:            CrimeDefinition,
@@ -261,7 +250,6 @@ export function calculateOutcome(
     maxLife
   );
 
-  // Apply sanity cap before shadow punishment
   outcome = applySanityCap(outcome, String(crime.id), logger);
 
   const immune = isImmuneToAntiCheat(user);
@@ -269,8 +257,6 @@ export function calculateOutcome(
 
   if (!shouldPunish) return outcome;
 
-  // BUG FIX: explicit field mapping instead of double cast
-  // Builds CrimeOutcomeForPunish from OutcomeResult fields explicitly
   const punished = applyShadowPunishment(
     {
       outcome:      outcome.outcome,
@@ -298,7 +284,6 @@ export function calculateOutcome(
   };
 }
 
-// ─── Stat builder ─────────────────────────────────────────
 
 export function buildUpdatedStats(
   user:         UserRow,

@@ -1,11 +1,3 @@
-// ============================================================
-// PAYMENT ROUTES — UNDERCITY
-// Lemon Squeezy integration
-//
-// GET  /tiers     — Public tier info
-// GET  /checkout  — Checkout URL with user ID embedded
-// POST /webhook   — HMAC-signed webhook handler
-// ============================================================
 
 import { Router, Request, Response } from "express";
 import crypto                         from "crypto";
@@ -22,7 +14,6 @@ import { queuePaymentWebhook } from "../queues/index";
 
 const router = Router();
 
-// ── GET /api/payments/tiers ───────────────────────────────
 
 router.get("/tiers", noCache, (_req: Request, res: Response) => {
   res.json({
@@ -82,7 +73,6 @@ router.get("/tiers", noCache, (_req: Request, res: Response) => {
   });
 });
 
-// ── GET /api/payments/checkout ────────────────────────────
 
 router.get(
   "/checkout",
@@ -125,12 +115,10 @@ router.get(
 
     logger.info("Checkout URL requested", { uid: uid.substring(0, 8), tier });
 
-    // BUG FIX: don't expose internal tierConfig in response
     res.json({ tier, checkoutUrl });
   })
 );
 
-// ── POST /api/payments/webhook ────────────────────────────
 
 interface WebhookPayload {
   meta?: {
@@ -197,7 +185,6 @@ router.post(
 
     const eventName = payload.meta?.event_name ?? "unknown";
 
-    // BUG FIX: check against HANDLED_WEBHOOK_EVENTS before queuing
     if (!HANDLED_WEBHOOK_EVENTS.has(eventName)) {
       logger.info("Payment: ignoring unhandled webhook event", { eventName });
       res.status(200).json({ received: true, handled: false });
@@ -206,7 +193,6 @@ router.post(
 
     logger.info("Webhook received", { event: eventName, dataId: payload.data?.id });
 
-    // Respond immediately — LS expects 200 within 5s
     res.status(200).json({ received: true, handled: true });
 
     void queuePaymentWebhook({

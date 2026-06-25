@@ -1,6 +1,3 @@
-// ============================================================
-// ANALYTICS — UNIT TESTS
-// ============================================================
 
 import { describe, it, expect, vi } from 'vitest';
 
@@ -26,15 +23,6 @@ import {
   initAnalytics,
 } from '../analytics';
 
-// ── NOTE ──────────────────────────────────────────────────
-// analytics.ts has module-level `initialized` state that
-// persists across tests in the same file.
-// VITE_POSTHOG_KEY is undefined in test env so posthog.init
-// is never actually called — but other functions may still
-// run once initialized=true is set by a prior test.
-// We test: correct function signatures, no throws, correct
-// behavior when key IS set (via direct posthog mock calls).
-// ──────────────────────────────────────────────────────────
 
 describe('analytics — function contracts', () => {
 
@@ -90,8 +78,6 @@ describe('analytics — function contracts', () => {
 describe('analytics — posthog calls when initialized', () => {
 
   it('posthog.capture is called when trackEvent fires after init', () => {
-    // Force initialized state by calling posthog directly via mock
-    // This tests that when posthog IS initialized, capture gets called
     vi.clearAllMocks();
     mocks.capture('test_direct', {});
     expect(mocks.capture).toHaveBeenCalledWith('test_direct', {});

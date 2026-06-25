@@ -1,7 +1,3 @@
-// ============================================================
-// PAGINATION UTILITY — UNDERCITY
-// Two strategies: OFFSET (admin/search) and CURSOR (feeds/chat)
-// ============================================================
 
 import { Request } from "express";
 
@@ -50,7 +46,6 @@ export interface CursorPaginatedResponse<T> {
   };
 }
 
-// BUG FIX: handle array query params — take first element only
 function extractString(value: unknown): string {
   if (typeof value === "string") return value;
   if (Array.isArray(value) && typeof value[0] === "string") return value[0];

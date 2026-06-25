@@ -1,15 +1,3 @@
-// ============================================================
-// CRIME ENGINE — Core outcome logic
-// Weighted Outcome Resolver, XP, CPL, Jail, Rewards
-//
-// CRIT FAIL ECONOMY:
-//   Tier 1-2: percentage of cash on hand, capped, never negative
-//   Tier 3-5: flat amount taken directly, CAN go negative (debt)
-//
-// SECURITY: Uses crypto.randomInt for all outcome rolls.
-// Math.random() is predictable — a sophisticated attacker could
-// fingerprint the PRNG state and predict crime outcomes.
-// ============================================================
 
 import { randomInt } from "crypto";
 import {
@@ -18,9 +6,6 @@ import {
   CrimeSpecial,
 } from "../models/crimeModels";
 
-// ============================================================
-// TYPES
-// ============================================================
 
 export type OutcomeType = "special" | "success" | "fail" | "crit_fail";
 
@@ -38,25 +23,12 @@ export interface OutcomeResult {
   message:       string;
 }
 
-// ============================================================
-// SECURE RANDOM HELPERS
-// BUG FIX: crypto.randomInt instead of Math.random()
-// Math.random() is a predictable PRNG — attackers can fingerprint
-// the RNG state after enough observations and predict outcomes.
-// ============================================================
 
-/**
- * Cryptographically secure integer in [min, max] inclusive.
- */
 function randomBetween(min: number, max: number): number {
   if (min === max) return min;
   return randomInt(min, max + 1);
 }
 
-/**
- * Cryptographically secure float in [min, max).
- * Uses randomInt scaled to 1,000,000 resolution.
- */
 function randomFloat(min: number, max: number): number {
   const RESOLUTION = 1_000_000;
   const scaled = randomInt(0, RESOLUTION);
@@ -67,9 +39,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-// ============================================================
-// CRIME LEVEL FROM XP
-// ============================================================
 
 export function calcCrimeLevel(xp: number): number {
   if (xp <= 0) return 0;
@@ -83,9 +52,6 @@ export function xpForNextLevel(currentLevel: number): number {
   return Math.ceil(500_000 * Math.pow(nextLevel / 100, 1 / 0.45));
 }
 
-// ============================================================
-// WEIGHTED OUTCOME RESOLVER
-// ============================================================
 
 function buildOutcomeWeights(
   tier:                number,
@@ -140,13 +106,10 @@ function buildOutcomeWeights(
 function rollOutcome(weights: Record<OutcomeType, number>): OutcomeType {
   const total = Object.values(weights).reduce((a, b) => a + b, 0);
 
-  // BUG FIX: guard against zero or negative total (weight bug upstream)
   if (total <= 0) {
     return "fail";
   }
 
-  // BUG FIX: use crypto.randomInt for the roll
-  // Scale to integer space to use randomInt
   const roll = randomInt(0, total);
 
   let cumulative = 0;
@@ -155,13 +118,9 @@ function rollOutcome(weights: Record<OutcomeType, number>): OutcomeType {
     if (roll < cumulative) return outcome as OutcomeType;
   }
 
-  // Should never reach here with valid weights — defensive fallback
   return "fail";
 }
 
-// ============================================================
-// CPL CHANGE PER OUTCOME
-// ============================================================
 
 function calcCplChange(outcome: OutcomeType, tier: number): number {
   const tierMult = 1 + (tier - 1) * 0.15;
@@ -175,9 +134,6 @@ function calcCplChange(outcome: OutcomeType, tier: number): number {
   }
 }
 
-// ============================================================
-// XP GAIN / LOSS PER OUTCOME
-// ============================================================
 
 function calcXpChange(
   outcome: OutcomeType,
@@ -199,9 +155,6 @@ function calcXpChange(
   }
 }
 
-// ============================================================
-// JAIL TIME RESOLVER
-// ============================================================
 
 export function calcJailSeconds(
   crime:      CrimeDefinition,
@@ -223,17 +176,11 @@ export function calcJailSeconds(
   return clamp(jailSec, crime.jail_min_seconds, crime.jail_max_seconds);
 }
 
-// ============================================================
-// MONEY REWARD RESOLVER
-// ============================================================
 
 function calcReward(crime: CrimeDefinition): number {
   return randomBetween(crime.min_reward, crime.max_reward);
 }
 
-// ============================================================
-// CRIT FAIL PENALTIES
-// ============================================================
 
 const TIER_PCT_CONFIG: Record<number, { minPct: number; maxPct: number; cap: number }> = {
   1: { minPct: 0.05, maxPct: 0.25, cap: 2_000 },
@@ -257,7 +204,6 @@ export function calcCritPenalties(
   cashOnHand: number,
   maxLife:    number
 ): CritPenalties {
-  // BUG FIX: crypto.randomInt for the 50/50 split
   const loseMoney = randomInt(0, 2) === 0;
 
   if (!loseMoney) {
@@ -292,9 +238,6 @@ export function calcCritPenalties(
   return { money_loss: 0, life_loss: 0, skipJail: false };
 }
 
-// ============================================================
-// MAIN RESOLVE FUNCTION
-// ============================================================
 
 export function resolveCrimeOutcome(
   crime:            CrimeDefinition,
@@ -381,9 +324,6 @@ export function resolveCrimeOutcome(
   };
 }
 
-// ============================================================
-// LEVEL PROGRESS HELPERS
-// ============================================================
 
 export function calcLevelProgress(xp: number): number {
   if (xp <= 0) return 0;
@@ -396,16 +336,12 @@ export function calcLevelProgress(xp: number): number {
   return Math.min(100, Math.max(0, Math.round((progress / range) * 100)));
 }
 
-// ============================================================
-// REWARD SANITY CAP
-// ============================================================
 
 export const MAX_SINGLE_CRIME_REWARD = 20_000_000;
 
 export function applySanityCap(
   result:  OutcomeResult,
   crimeId: string,
-  // BUG FIX: accept logger object directly — avoids 'this' context loss
   log:     { warn: (msg: string, meta: Record<string, unknown>) => void }
 ): OutcomeResult {
   if (result.reward_money > MAX_SINGLE_CRIME_REWARD) {

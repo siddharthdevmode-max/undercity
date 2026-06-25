@@ -1,16 +1,4 @@
-// ============================================================
-// CONFIG — UNDERCITY
-// ============================================================
-// Single source of truth for all environment-derived config.
-// All values are read once at startup, validated, and frozen.
-//
-// RULES:
-//   - Add new env vars here AND in envValidator.ts AND .env.example
-//   - Never read process.env outside of this file or envValidator
-//   - required() crashes the server on startup — intentional
-// ============================================================
 
-// ── Helpers ──────────────────────────────────────────────────
 
 function required(key: string): string {
   const value = process.env[key];
@@ -85,7 +73,6 @@ function optionalFloat(
   return parsed;
 }
 
-// ── Environment ───────────────────────────────────────────────
 
 const nodeEnv = optional("NODE_ENV", "development") as
   | "production"
@@ -96,11 +83,9 @@ const isProduction  = nodeEnv === "production";
 const isDevelopment = nodeEnv === "development";
 const isTest        = nodeEnv === "test";
 
-// ── Config Builder ────────────────────────────────────────────
 
 function buildConfig() {
 
-  // ── CORS / Origins ──────────────────────────────────────
   const originList = optionalList("ALLOWED_ORIGINS");
 
   const allowedOrigins: string[] = (() => {
@@ -118,7 +103,6 @@ function buildConfig() {
       : ["http://localhost:5173", "http://localhost:3000"];
   })();
 
-  // ── Email ────────────────────────────────────────────────
   const emailProvider = optional("EMAIL_PROVIDER", "console") as
     | "console"
     | "resend"
@@ -134,7 +118,6 @@ function buildConfig() {
     );
   }
 
-  // ── Payments ─────────────────────────────────────────────
   const paymentsEnabled  = optionalBool("FEATURE_PAYMENTS", false);
   const lsWebhookSecret  = optionalSecret("LEMONSQUEEZY_WEBHOOK_SECRET");
   const rzWebhookSecret  = optionalSecret("RAZORPAY_WEBHOOK_SECRET");
@@ -161,27 +144,22 @@ function buildConfig() {
     }
   }
 
-  // ── Game Tick ────────────────────────────────────────────
   const tickIntervalMs = optionalInt("GAME_TICK_MS", 60_000, 10_000, 3_600_000);
 
-  // ── Final Config Object ──────────────────────────────────
   return {
 
-    // ── Core ──────────────────────────────────────────────
     nodeEnv,
     isProduction,
     isDevelopment,
     isTest,
     port: optionalInt("PORT", 5000, 1, 65535),
 
-    // ── URLs ──────────────────────────────────────────────
     appUrl: isProduction
       ? required("APP_URL")
       : optional("APP_URL", "http://localhost:5173"),
 
     allowedOrigins,
 
-    // ── Database ──────────────────────────────────────────
     databaseUrl: isTest
       ? optional("DATABASE_URL", "postgres://localhost:5432/undercity_test")
       : required("DATABASE_URL"),
@@ -195,7 +173,6 @@ function buildConfig() {
     databaseSsl:                    optionalBool("DATABASE_SSL",                     false),
     databaseSslRejectUnauthorized:  optionalBool("DATABASE_SSL_REJECT_UNAUTHORIZED",  true),
 
-    // ── Redis ─────────────────────────────────────────────
     redis: {
       host:     optional("REDIS_HOST", "127.0.0.1"),
       port:     optionalInt("REDIS_PORT", 6379, 1, 65535),
@@ -203,15 +180,12 @@ function buildConfig() {
       tls:      optionalBool("REDIS_TLS", false),
     },
 
-    // ── Firebase ──────────────────────────────────────────
     firebaseServiceAccountJson: optionalSecret("FIREBASE_SERVICE_ACCOUNT_JSON"),
 
-    // ── Cloudflare Turnstile ──────────────────────────────
     turnstileSecretKey: isProduction
       ? required("TURNSTILE_SECRET_KEY")
       : optional("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA"),
 
-    // ── Sentry ────────────────────────────────────────────
     sentry: {
       dsn:              optionalSecret("SENTRY_DSN"),
       release:          optional("SENTRY_RELEASE", "undercity-backend@dev"),
@@ -220,14 +194,12 @@ function buildConfig() {
         : 1.0,
     },
 
-    // ── Email ─────────────────────────────────────────────
     email: {
       provider: emailProvider,
       from:     optional("EMAIL_FROM", "noreply@yourdomain.com"),
       apiKey:   emailApiKey,
     },
 
-    // ── Payments — Lemon Squeezy ──────────────────────────
     lemonSqueezy: {
       apiKey:               optionalSecret("LEMONSQUEEZY_API_KEY"),
       storeId:              optionalSecret("LEMONSQUEEZY_STORE_ID"),
@@ -238,19 +210,16 @@ function buildConfig() {
       contributorUrl:       optionalSecret("LEMONSQUEEZY_CONTRIBUTOR_URL"),
     },
 
-    // ── Payments — Razorpay ───────────────────────────────
     razorpay: {
       keyId:         optionalSecret("RAZORPAY_KEY_ID"),
       keySecret:     optionalSecret("RAZORPAY_KEY_SECRET"),
       webhookSecret: rzWebhookSecret,
     },
 
-    // ── Alerts ────────────────────────────────────────────
     discordAlertWebhook: optionalSecret("DISCORD_ALERT_WEBHOOK"),
     slackAlertWebhook:   optionalSecret("SLACK_ALERT_WEBHOOK"),
     forceAlerts:         optionalBool("FORCE_ALERTS", false),
 
-    // ── Security ──────────────────────────────────────────
     fingerprintSalt: isProduction
       ? required("FINGERPRINT_SALT")
       : optional("FINGERPRINT_SALT", "dev-salt-change-in-production-minimum-32-chars"),
@@ -258,7 +227,6 @@ function buildConfig() {
     blockedCountries: optionalList("BLOCKED_COUNTRIES"),
     cspReportUri:     optionalSecret("CSP_REPORT_URI"),
 
-    // ── Rate Limiting ─────────────────────────────────────
     rateLimit: {
       windowMs:        optionalInt("RATE_LIMIT_WINDOW_MS",      60_000,  1_000),
       maxRequests:     optionalInt("RATE_LIMIT_MAX",            100,     1),
@@ -266,12 +234,10 @@ function buildConfig() {
       authMaxRequests: optionalInt("RATE_LIMIT_AUTH_MAX",       10,      1),
     },
 
-    // ── Admin and Role UIDs ───────────────────────────────
     adminUids:     optionalList("ADMIN_UIDS"),
     devUids:       optionalList("DEV_UIDS"),
     moderatorUids: optionalList("MODERATOR_UIDS"),
 
-    // ── Game Config ───────────────────────────────────────
     game: {
       tickIntervalMs,
       tickEnabled:      optionalBool("ENABLE_GAME_TICK", true),
@@ -282,7 +248,6 @@ function buildConfig() {
       nerveRegenSec:    optionalInt("NERVE_REGEN_SEC",    300, 1),
     },
 
-    // ── Feature Flags ─────────────────────────────────────
     features: {
       maintenanceMode:  optionalBool("FEATURE_MAINTENANCE",  false),
       registrationOpen: optionalBool("FEATURE_REGISTRATION", true),
@@ -291,7 +256,6 @@ function buildConfig() {
       apiDocsEnabled:   optionalBool("FEATURE_API_DOCS",     !isProduction),
     },
 
-    // ── Logging ───────────────────────────────────────────
     logLevel: optional("LOG_LEVEL", isProduction ? "info" : "debug") as
       | "error"
       | "warn"
@@ -304,7 +268,6 @@ function buildConfig() {
   } as const;
 }
 
-// ── Export ────────────────────────────────────────────────────
 
 export const config = buildConfig();
 export type Config  = typeof config;

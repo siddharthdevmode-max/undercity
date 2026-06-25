@@ -1,13 +1,3 @@
-// ============================================================
-// JOB SCHEDULER — UNDERCITY
-// ============================================================
-// Sets up recurring BullMQ repeat jobs on server startup.
-// Queues are accessed via lazy getter functions — never
-// imported at module level to prevent import-time side effects.
-//
-// FIX: replaced require() with async dynamic import() for
-// consistency with the rest of the codebase (ESM-safe).
-// ============================================================
 
 import { Queue }  from "bullmq";
 import { logger } from "../utils/logger";
@@ -29,10 +19,6 @@ interface RepeatableJobInfo {
   nextRun?: number;
 }
 
-// ── Lazy queue accessors ───────────────────────────────────
-// Imported dynamically so this module is safe to import in
-// tests without triggering real Redis/BullMQ connections.
-// getScheduledJobs() is only called at runtime (after boot).
 
 async function getQueueModule() {
   return import("./index");
@@ -79,9 +65,6 @@ async function buildScheduledJobs(): Promise<ScheduledJob[]> {
   ];
 }
 
-// ── Upsert helper ──────────────────────────────────────────
-// Removes the existing repeatable job first so pattern changes
-// take effect immediately without stale schedules lingering.
 
 async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   const queue      = job.getQueue();
@@ -90,7 +73,6 @@ async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   try {
     await queue.removeRepeatable(job.name, repeatOpts);
   } catch {
-    // Expected on first boot — job doesn't exist yet
   }
 
   await queue.add(job.name, job.data ?? {}, {
@@ -101,7 +83,6 @@ async function upsertScheduledJob(job: ScheduledJob): Promise<void> {
   });
 }
 
-// ── Public API ────────────────────────────────────────────
 
 export async function setupScheduledJobs(): Promise<void> {
   if (config.isTest) {

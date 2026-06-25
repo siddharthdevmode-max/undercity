@@ -1,7 +1,3 @@
-// ============================================================
-// USER EVENTS — UNIT TESTS
-// FIX: don't mutate private field — use unsubscribe pattern instead
-// ============================================================
 
 import { describe, it, expect, vi } from 'vitest';
 import { userEvents } from '../../utils/userEvents';

@@ -103,7 +103,6 @@ export default function Gym() {
           })}
         </div>
 
-        {/* Stat Point Allocation */}
         {battleStats && battleStats.unspent_stat_points > 0 && (
           <div className="gym-allocate-section">
             <div className="gym-allocate-header">

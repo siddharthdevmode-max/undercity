@@ -40,14 +40,10 @@ export default function Jail() {
   const isLocked    = isInJail || isInFedJail;
   const activeTimer = isInFedJail ? fedJailSeconds : jailSeconds;
 
-  // ── Auto-refresh when timer hits zero ────────────────────
-  // When the countdown reaches 0, the user is released server-side.
-  // We refresh AuthContext so jailUntil clears and UI updates.
   useEffect(() => {
     if (isLocked) {
       wasLockedRef.current = true;
     } else if (wasLockedRef.current) {
-      // Was locked, now free → refresh user data
       wasLockedRef.current = false;
       void refreshUser();
     }

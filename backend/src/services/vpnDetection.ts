@@ -57,7 +57,6 @@ function isPrivateIp(ip: string): boolean {
   return PRIVATE_IP_PATTERNS.some((re) => re.test(ip));
 }
 
-// ── Fixed: blockedCountries is already string[] from config ─
 const BLOCKED_COUNTRIES: ReadonlySet<string> = new Set(
   config.blockedCountries
     .map((c: string) => c.trim().toUpperCase())

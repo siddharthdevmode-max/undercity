@@ -103,9 +103,6 @@ export async function join(gangId: number, userId: number): Promise<void> {
   );
 }
 
-// BUG FIX: when leader leaves, promote oldest non-leader member
-// instead of deleting the entire gang and losing all member data.
-// If no other members exist, then dissolve the gang.
 export async function leave(userId: number): Promise<void> {
   return withTransaction(async (client) => {
     const memberR = await client.query<{ gang_id: number; role: string }>(
@@ -116,7 +113,6 @@ export async function leave(userId: number): Promise<void> {
 
     const { gang_id, role } = memberR.rows[0]!;
 
-    // Remove the leaving member first
     await client.query(
       `DELETE FROM gang_members WHERE user_id = $1`,
       [userId]
@@ -124,7 +120,6 @@ export async function leave(userId: number): Promise<void> {
 
     if (role !== "leader") return;
 
-    // Leader left — find next oldest member to promote
     const nextR = await client.query<{ user_id: number }>(
       `SELECT user_id FROM gang_members
        WHERE gang_id = $1
@@ -133,7 +128,6 @@ export async function leave(userId: number): Promise<void> {
     );
 
     if (nextR.rows.length === 0) {
-      // No members left — dissolve gang
       await client.query(
         `DELETE FROM gangs WHERE id = $1`,
         [gang_id]
@@ -141,7 +135,6 @@ export async function leave(userId: number): Promise<void> {
       return;
     }
 
-    // Promote next member to leader
     const nextLeaderId = nextR.rows[0]!.user_id;
     await client.query(
       `UPDATE gang_members SET role = 'leader'

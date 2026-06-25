@@ -17,9 +17,6 @@ export default function ProtectedRoute({ children }: Props) {
     );
   }
 
-  // FIX: Network error ≠ logged out.
-  // If we have an error but no user, show retry instead of
-  // bouncing the player to /login (which clears their session).
   if (error && !user) {
     return (
       <div className="loading-screen">
@@ -55,7 +52,6 @@ export default function ProtectedRoute({ children }: Props) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // Redirect to onboarding if not completed
   if (!user.onboardingCompleted && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />;
   }

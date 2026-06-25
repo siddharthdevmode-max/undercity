@@ -1,17 +1,3 @@
-// ============================================================
-// IDEMPOTENCY MIDDLEWARE — UNDERCITY
-// Prevents duplicate mutations (double-clicks, network retries).
-//
-// RACE CONDITION FIX:
-//   Redis SETNX distributed lock prevents two simultaneous
-//   identical requests from both executing the mutation.
-//
-// KEY FORMAT: UUID v4 only (strictly validated)
-// CAPTURES:   res.json() calls only (res.send/end not captured)
-//             All game API routes must use res.json() — this is enforced.
-// TTL:        config.game.idempotencyTtlMs (default 5 minutes)
-// CACHES:     2xx responses only — errors are never cached.
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import onFinished  from "on-finished";
@@ -27,7 +13,6 @@ const LOCK_TTL_SEC   = 30;
 const UUID_V4_REGEX  =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-// ─── Dev guard — detect etagCache + idempotency conflict ──
 
 function assertNoEtagConflict(res: Response): void {
   if (!config.isDevelopment) return;
@@ -41,7 +26,6 @@ function assertNoEtagConflict(res: Response): void {
   }
 }
 
-// ─── Middleware ───────────────────────────────────────────
 
 export const idempotencyCheck = async (
   req:  Request,
@@ -78,7 +62,6 @@ export const idempotencyCheck = async (
   }
 
   try {
-    // ── Check for cached response ─────────────────────────
     const existing = await pool.query<{
       response_body:   unknown;
       response_status: number;
@@ -103,7 +86,6 @@ export const idempotencyCheck = async (
       return;
     }
 
-    // ── Distributed lock ──────────────────────────────────
     const lockKey      = `idempotency:lock:${uid}:${key}`;
     const lockAcquired = await redis.set(lockKey, "1", "EX", LOCK_TTL_SEC, "NX");
 
@@ -120,8 +102,6 @@ export const idempotencyCheck = async (
       );
     }
 
-    // ── Capture res.json response ─────────────────────────
-    // NOTE: only res.json is patched — all game routes must use res.json()
     let responseBody:   unknown = null;
     let responseStatus: number  = 200;
     let captured                = false;
@@ -136,7 +116,6 @@ export const idempotencyCheck = async (
       return originalJson(body);
     };
 
-    // ── Persist + release lock after response sent ────────
     onFinished(res, () => {
       void redis.del(lockKey).catch(() => {});
 

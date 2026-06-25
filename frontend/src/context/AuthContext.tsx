@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import React, {
   createContext,
   useCallback,
@@ -32,8 +31,6 @@ export const AuthContext = createContext<AuthContextValue>({
   clearError:   () => {},
 });
 
-// ── Poll interval — matches game tick (60s) ───────────────
-// Keeps nerve/life/energy fresh without hammering the API
 const POLL_INTERVAL_MS = 60_000;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -63,7 +60,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Keep ref in sync with latest fetchUser
   useEffect(() => {
     fetchUserRef.current = fetchUser;
   }, [fetchUser]);
@@ -76,8 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
   }, []);
 
-  // ── Start polling when user is logged in ─────────────────
-  // Stops when user logs out.
   const startPolling = useCallback(() => {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     pollIntervalRef.current = setInterval(() => {
@@ -92,7 +86,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // ── Firebase auth state listener ──────────────────────────
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       setFirebaseUser(fbUser);

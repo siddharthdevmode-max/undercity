@@ -1,22 +1,3 @@
-// ============================================================
-// UAC 2.0 — TRUST RECOVERY ENGINE
-// Runs daily via BullMQ scheduler or admin trigger.
-//
-// ALGORITHM:
-//   +1 trust per day of clean play (no flags in last 24h)
-//   +5 bonus per 7-day clean streak
-//   Max auto-regen = 70 (must appeal to reach 100)
-//   Hard-banned users never recover automatically.
-//
-// BATCH PROCESSING:
-//   Processes in batches of BATCH_SIZE to avoid holding
-//   too many pool connections simultaneously.
-//   Each row uses withTransaction() from config/database.ts.
-//
-// INTERVAL FIX:
-//   $2 * INTERVAL '1 hour' is NOT valid PostgreSQL.
-//   Correct form: ($2 || ' hours')::INTERVAL
-// ============================================================
 
 import { pool, withTransaction } from "../config/database";
 import { logger }                from "../utils/logger";

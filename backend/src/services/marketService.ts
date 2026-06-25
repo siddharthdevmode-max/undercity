@@ -128,7 +128,6 @@ export async function buyItem(
       );
     }
 
-    // Check if buyer already has this item
     const existingInv = await client.query<{ quantity: number }>(
       `SELECT quantity FROM user_inventory
        WHERE user_id = $1 AND item_id = $2 LIMIT 1`,

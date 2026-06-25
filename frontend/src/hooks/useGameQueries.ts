@@ -4,12 +4,6 @@ import { getLiveStats } from "../services/stats";
 import { useAuth } from "./useAuth";
 import { toast } from "../utils/toast";
 
-// ============================================================
-// GAME QUERY HOOKS — React Query wrappers
-// These hooks are ready to use in Phase 2 Week 3.
-// Currently crimes/ uses local state — migrate to useCrimes()
-// when adding React Query caching to the crimes page.
-// ============================================================
 
 export const QUERY_KEYS = {
   crimes: ["crimes"]     as const,
@@ -18,15 +12,11 @@ export const QUERY_KEYS = {
   admin:  ["admin"]      as const,
 } as const;
 
-// ── User / Auth ────────────────────────────────────────────
-// Reads from AuthContext — single source of truth.
-// Do NOT call authAPI.me() here — would create two diverging sources.
 export function useCurrentUser() {
   const { user, loading, error } = useAuth();
   return { data: user, isLoading: loading, error };
 }
 
-// ── Crimes ─────────────────────────────────────────────────
 export function useCrimes() {
   return useQuery({
     queryKey:             QUERY_KEYS.crimes,
@@ -64,7 +54,6 @@ export function useAttemptCrime() {
   });
 }
 
-// ── Live Stats ─────────────────────────────────────────────
 export function useLiveStats() {
   return useQuery({
     queryKey:        QUERY_KEYS.stats,

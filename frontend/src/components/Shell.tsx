@@ -97,8 +97,6 @@ export default function Shell({ children }: Props) {
 
   const [now, setNow] = useState(() => Date.now());
 
-  // Consume WebSocket stat pushes from server
-  // Fires after crime attempts, game tick events, etc.
   useStatsUpdate((serverStats) => {
     setStats((prev) => ({
       money:    serverStats['money']    ?? prev.money,
@@ -194,7 +192,6 @@ export default function Shell({ children }: Props) {
   return (
     <div className="game-shell">
 
-      {/* ── Header ── */}
       <header className="game-header" role="banner">
         <button
           className="hamburger-btn"
@@ -241,13 +238,11 @@ export default function Shell({ children }: Props) {
           aria-hidden="true"
         />
 
-        {/* ── Sidebar ── */}
         <aside
           id="main-sidebar"
           className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}
           aria-label="Navigation"
         >
-          {/* Player block */}
           <div className="sb-player-block">
             <div className="sb-player-name-row">
               <span className="sb-player-name">{authUser?.username}</span>
@@ -261,7 +256,6 @@ export default function Shell({ children }: Props) {
             <div className="sb-player-level">Level {stats.level}</div>
           </div>
 
-          {/* Stats block */}
           <div className="sb-stats-block">
             <div className="sb-stat-row">
               <span className="sb-stat-label">
@@ -289,7 +283,6 @@ export default function Shell({ children }: Props) {
             </div>
           </div>
 
-          {/* Mini bars */}
           <div className="sb-bars-block">
             <div className="sb-bar-row">
               <div className="sb-bar-header">
@@ -315,7 +308,6 @@ export default function Shell({ children }: Props) {
             </div>
           </div>
 
-          {/* Jail timers */}
           {(jailRemaining > 0 || fedJailRemaining > 0) && (
             <div className="sb-timers-block">
               <div className="sb-timers-label">ACTIVE TIMERS</div>
@@ -338,7 +330,6 @@ export default function Shell({ children }: Props) {
             </div>
           )}
 
-          {/* Nav */}
           <nav className="sidebar-nav" aria-label="Main navigation">
             {NAV_SECTIONS.map((section) => (
               <div key={section.label} className="nav-section">
@@ -358,7 +349,6 @@ export default function Shell({ children }: Props) {
             ))}
           </nav>
 
-          {/* Settings */}
           <div className="sb-admin-block" style={{ marginTop: '0.5rem' }}>
             <Link
               to="/settings"
@@ -369,7 +359,6 @@ export default function Shell({ children }: Props) {
             </Link>
           </div>
 
-          {/* Info */}
           <div className="sb-admin-block">
             <Link
               to="/about"
@@ -401,7 +390,6 @@ export default function Shell({ children }: Props) {
             </Link>
           </div>
 
-          {/* Admin */}
           {(isAdmin || isDeveloper) && (
             <div className="sb-admin-block">
               <Link

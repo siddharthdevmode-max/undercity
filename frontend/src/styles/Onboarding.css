@@ -18,9 +18,6 @@
   width: 100%;
 }
 
-/* ============================================ */
-/* Progress bar                                 */
-/* ============================================ */
 .ob-progress {
   width: 100%;
   max-width: 400px;
@@ -47,9 +44,6 @@
   opacity: 0.55;
 }
 
-/* ============================================ */
-/* Card (image hero + content)                  */
-/* ============================================ */
 .ob-card {
   width: 100%;
   max-width: 720px;
@@ -68,9 +62,6 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ============================================ */
-/* HERO IMAGE — top of card                     */
-/* ============================================ */
 .ob-hero {
   position: relative;
   width: 100%;
@@ -92,7 +83,6 @@
   to   { transform: scale(1);    opacity: 1; }
 }
 
-/* Soft fade at bottom so hero blends into card */
 .ob-hero::after {
   content: "";
   position: absolute;
@@ -105,9 +95,6 @@
   pointer-events: none;
 }
 
-/* ============================================ */
-/* Card body                                    */
-/* ============================================ */
 .ob-card-body {
   padding: 32px 36px 40px;
   display: flex;
@@ -149,9 +136,6 @@
   margin: 0 0 26px 0;
 }
 
-/* ============================================ */
-/* Scrollable content                           */
-/* ============================================ */
 .ob-scroll-content {
   width: 100%;
   max-height: 340px;
@@ -193,9 +177,6 @@
 
 .ob-scroll-content li { margin-bottom: 6px; }
 
-/* ============================================ */
-/* Referral input                               */
-/* ============================================ */
 .ob-referral-input {
   width: 100%;
   max-width: 360px;
@@ -222,9 +203,6 @@
   margin-bottom: 26px;
 }
 
-/* ============================================ */
-/* Continue button                              */
-/* ============================================ */
 .ob-continue-btn {
   display: inline-flex;
   align-items: center;
@@ -257,9 +235,6 @@
   transform: none;
 }
 
-/* ============================================ */
-/* Welcome specific                             */
-/* ============================================ */
 .ob-welcome-features {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -293,9 +268,6 @@
   flex-shrink: 0;
 }
 
-/* ============================================ */
-/* Mobile                                       */
-/* ============================================ */
 @media (max-width: 640px) {
   .ob-card-body { padding: 24px 20px 32px; }
   .ob-title { font-size: 24px; }
@@ -309,9 +281,6 @@
   .ob-continue-btn:hover { transform: none; }
 }
 
-/* ════════════════════════════════════════════════════ */
-/* BACK BUTTON (top of card body, left-aligned)         */
-/* ════════════════════════════════════════════════════ */
 
 .ob-back-btn {
   align-self: flex-start;
@@ -353,18 +322,12 @@
   transform: translateX(-3px);
 }
 
-/* ════════════════════════════════════════════════════ */
-/* STEP CROSS-FADE — premium feel on step change        */
-/* ════════════════════════════════════════════════════ */
 
-/* The .ob-card already has obCardIn animation.       */
-/* Make it gentler so it doesn't fight the image zoom. */
 @keyframes obCardIn {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Image fade — smoother than zoom-only */
 @keyframes obImgZoom {
   from { transform: scale(1.04); opacity: 0; }
   to   { transform: scale(1);    opacity: 1; }
@@ -399,9 +362,6 @@
   }
 }
 
-/* ════════════════════════════════════════════════════════════
-   OB-CONTENT — actual class used in component
-   ════════════════════════════════════════════════════════════ */
 .ob-content {
   padding: 32px 40px 40px;
   display: flex;

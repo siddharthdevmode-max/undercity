@@ -1,16 +1,16 @@
-import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { runIntegrityCheck, encodeIntegrityReport, markPageLoad } from "../utils/integrityCheck";
 
-// Mark page load time for timing checks
 markPageLoad();
 
 let cachedVisitorId:       string | null = null;
 let cachedIntegrityHeader: string | null = null;
-let fpPromise: ReturnType<typeof FingerprintJS.load> | null = null;
+let fpPromise: Promise<{ get: () => Promise<{ visitorId: string }> } | null> | null = null;
 
 function getAgent() {
   if (!fpPromise) {
-    fpPromise = FingerprintJS.load();
+    fpPromise = import("@fingerprintjs/fingerprintjs")
+      .then((mod) => mod.default.load())
+      .catch(() => null);
   }
   return fpPromise;
 }
@@ -20,6 +20,7 @@ export async function getVisitorId(): Promise<string> {
 
   try {
     const agent  = await getAgent();
+    if (!agent) throw new Error("FingerprintJS agent not available");
     const result = await agent.get();
     cachedVisitorId = result.visitorId;
     return cachedVisitorId;
@@ -29,11 +30,6 @@ export async function getVisitorId(): Promise<string> {
   }
 }
 
-// ============================================================
-// GET INTEGRITY HEADER
-// Returns encoded integrity report for x-integrity header
-// Cached per page load — runs once per session
-// ============================================================
 export function getIntegrityHeader(): string {
   if (cachedIntegrityHeader) return cachedIntegrityHeader;
 
@@ -42,10 +38,6 @@ export function getIntegrityHeader(): string {
   return cachedIntegrityHeader;
 }
 
-// ============================================================
-// GET ALL UAC HEADERS
-// Call this when building request headers
-// ============================================================
 export async function getUACHeaders(): Promise<Record<string, string>> {
   const [visitorId] = await Promise.all([getVisitorId()]);
 

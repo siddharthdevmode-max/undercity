@@ -9,7 +9,6 @@ import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 router.use(noCache);
 
-// Public — get all config keys (no auth needed, used by frontend)
 router.get("/", asyncHandler(async (_req, res) => {
   const r = await pool.query(
     "SELECT key, value, type, label, description FROM game_config ORDER BY key"
@@ -26,13 +25,11 @@ router.get("/", asyncHandler(async (_req, res) => {
   res.json({ config });
 }));
 
-// Admin — get all config with metadata
 router.get("/all", verifyFirebaseToken, requireAdmin, asyncHandler(async (_req, res) => {
   const r = await pool.query("SELECT * FROM game_config ORDER BY key");
   res.json({ config: r.rows });
 }));
 
-// Admin — update a config key
 router.patch("/:key", verifyFirebaseToken, requireAdmin, asyncHandler(async (req, res) => {
   const { key } = req.params;
   if (!key || key.length > 100) throw new ValidationError("Invalid key");

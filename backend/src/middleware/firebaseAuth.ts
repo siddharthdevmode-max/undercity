@@ -1,8 +1,3 @@
-// ============================================================
-// FIREBASE AUTH MIDDLEWARE — UNDERCITY
-// Token verification, revocation check, email enforcement,
-// IP logging (rate-limited), last_seen_at update.
-// ============================================================
 
 import { Request, Response, NextFunction } from "express";
 import { authAdmin, verifyFirebaseToken as verifyIdToken } from "../config/firebase";
@@ -16,7 +11,6 @@ import {
   ForbiddenError,
 } from "../utils/errors";
 
-// ─── Config ───────────────────────────────────────────────
 
 const EMAIL_VERIFY_EXEMPT_SEGMENTS = [
   "/sync",
@@ -30,7 +24,6 @@ const IP_LOG_COOLDOWN_SEC       = 3_600;
 const SEEN_UPDATE_COOLDOWN_SEC  = 300;
 const NEW_IP_ALERT_COOLDOWN_SEC = 86_400;
 
-// ─── Helpers ──────────────────────────────────────────────
 
 function isEmailVerifyExempt(path: string): boolean {
   return EMAIL_VERIFY_EXEMPT_SEGMENTS.some((segment) => {
@@ -43,7 +36,6 @@ function isEmailVerifyExempt(path: string): boolean {
   });
 }
 
-// ─── Middleware ───────────────────────────────────────────
 
 export const verifyFirebaseTokenMiddleware = async (
   req:  Request,
@@ -60,12 +52,8 @@ export const verifyFirebaseTokenMiddleware = async (
     const token = header.slice(7).trim();
     if (!token) throw new UnauthorizedError("Malformed authorization header");
 
-    // BUG FIX: use verifyFirebaseToken() with 10s timeout wrapper
-    // authAdmin.verifyIdToken() called directly can hang if Google is slow
     const decoded = await verifyIdToken(token);
 
-    // Check revocation separately — verifyFirebaseToken wraps verifyIdToken
-    // with checkRevoked=true by default in our firebase.ts implementation
 
     if (!decoded.email_verified && !isEmailVerifyExempt(req.path)) {
       logger.warn("Unverified email blocked", {
@@ -84,7 +72,6 @@ export const verifyFirebaseTokenMiddleware = async (
       emailVerified: decoded.email_verified ?? false,
     };
 
-    // Fire-and-forget — never blocks auth
     void runBackgroundTasks(decoded.uid, req);
 
     next();
@@ -104,7 +91,6 @@ export const verifyFirebaseTokenMiddleware = async (
       return next(new UnauthorizedError("Invalid or expired token"));
     }
 
-    // Pass AppError subclasses (UnauthorizedError, ForbiddenError) through
     if (err instanceof Error && "statusCode" in err) {
       return next(err);
     }
@@ -118,10 +104,8 @@ export const verifyFirebaseTokenMiddleware = async (
   }
 };
 
-// Keep old export name for backwards compat with existing route imports
 export const verifyFirebaseToken = verifyFirebaseTokenMiddleware;
 
-// ─── Background Tasks ─────────────────────────────────────
 
 async function runBackgroundTasks(uid: string, req: Request): Promise<void> {
   await Promise.allSettled([
@@ -130,7 +114,6 @@ async function runBackgroundTasks(uid: string, req: Request): Promise<void> {
   ]);
 }
 
-// ─── IP Access Logging ────────────────────────────────────
 
 async function maybeLogAuthAccess(uid: string, req: Request): Promise<void> {
   try {
@@ -145,7 +128,6 @@ async function maybeLogAuthAccess(uid: string, req: Request): Promise<void> {
 
     await redis.set(cooldownKey, "1", "EX", IP_LOG_COOLDOWN_SEC).catch(() => {});
 
-    // Check if this IP has been seen before for this user
     const seen = await pool.query<{ id: number }>(
       `SELECT id FROM auth_access_log
        WHERE firebase_uid = $1 AND ip_address = $2
@@ -155,9 +137,6 @@ async function maybeLogAuthAccess(uid: string, req: Request): Promise<void> {
 
     const isNewIp = seen.rows.length === 0;
 
-    // BUG FIX: removed ON CONFLICT DO NOTHING — auth_access_log has no
-    // unique constraint (removed in migration 007). The clause was a
-    // harmless no-op but misleading. Plain INSERT is correct for a log.
     await pool.query(
       `INSERT INTO auth_access_log
          (firebase_uid, ip_address, user_agent, is_new_ip, accessed_at)
@@ -176,21 +155,17 @@ async function maybeLogAuthAccess(uid: string, req: Request): Promise<void> {
         const alreadyAlerted = await redis.get(alertKey).catch(() => null);
         if (!alreadyAlerted) {
           await redis.set(alertKey, "1", "EX", NEW_IP_ALERT_COOLDOWN_SEC).catch(() => {});
-          // BUG FIX: void the Promise — Alerts.suspiciousLogin returns Promise<void>
           void Alerts.suspiciousLogin(uid, ip, "New IP address detected");
         }
       }
     }
   } catch (err) {
-    // BUG FIX: log at debug level so bugs in logging code are visible
-    // (not completely swallowed — distinguishes "DB down" from "code bug")
     logger.debug("Auth IP logging failed (non-critical)", {
       error: err instanceof Error ? err.message : String(err),
     });
   }
 }
 
-// ─── Last Seen Update ─────────────────────────────────────
 
 async function maybeUpdateLastSeen(uid: string): Promise<void> {
   try {
@@ -211,7 +186,6 @@ async function maybeUpdateLastSeen(uid: string): Promise<void> {
   }
 }
 
-// ─── Session Revocation ───────────────────────────────────
 
 export async function revokeUserSession(uid: string): Promise<void> {
   try {

@@ -52,11 +52,6 @@ export default function Login() {
   const [searchParams] = useSearchParams();
   const { user, refreshUser } = useAuth();
 
-  // ── Handle Firebase email verification callback ────────
-  // When user clicks link in email, Firebase redirects here with
-  // ?mode=verifyEmail&oobCode=...
-  // Use ref to avoid setState-in-effect lint rule — state updates
-  // happen inside async callbacks, not synchronously in effect body.
   const verifyHandledRef = useRef(false);
 
   useEffect(() => {
@@ -71,7 +66,7 @@ export default function Login() {
         await applyActionCode(auth, oobCode);
         setVerifySuccess(true);
       } catch {
-        // Link expired or already used — user can still log in manually
+        void 0;
       } finally {
         setVerifyProcessing(false);
       }
@@ -99,7 +94,6 @@ export default function Login() {
   const isLocked    = lockedUntil !== null && now < lockedUntil;
   const minutesLeft = lockedUntil ? Math.ceil((lockedUntil - now) / 60000) : 0;
 
-  // ── Email/password login ──────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -117,7 +111,6 @@ export default function Login() {
       await signInWithEmailAndPassword(auth, email, password);
       setAttempts(0);
       localStorage.removeItem('login_lockout');
-      // AuthContext onAuthStateChanged fires → refreshUser → navigate
     } catch (err: unknown) {
       const newAttempts = attempts + 1;
       setAttempts(newAttempts);
@@ -136,7 +129,6 @@ export default function Login() {
     }
   };
 
-  // ── Google Sign-In ────────────────────────────────────────
   const handleGoogleSignIn = async () => {
     setError('');
     setGoogleLoading(true);
@@ -144,18 +136,13 @@ export default function Login() {
       const result = await signInWithPopup(auth, googleProvider);
       const fbUser = result.user;
 
-      // Force fresh token with latest claims
       await fbUser.getIdToken(true);
 
-      // Check if user already has a backend account
       try {
         await authAPI.me();
-        // Existing user — just refresh and go home
         await refreshUser();
         navigate('/home');
       } catch {
-        // New Google user — sync creates the account
-        // Backend will auto-generate username from Google display name
         await authAPI.sync();
         await refreshUser();
         navigate('/onboarding');
@@ -184,7 +171,6 @@ export default function Login() {
 
   const anyLoading = loading || googleLoading;
 
-  // ── Email verification success screen ──────────────────
   if (verifyProcessing) {
     return (
       <div className="landing-page">
@@ -258,7 +244,6 @@ export default function Login() {
               The streets never stopped moving.
             </p>
 
-            {/* ── Google Sign-In ── */}
             <button
               type="button"
               className="google-signin-btn"
@@ -276,14 +261,12 @@ export default function Login() {
               )}
             </button>
 
-            {/* ── Divider ── */}
             <div className="auth-or-divider">
               <span className="auth-or-line" />
               <span className="auth-or-text">OR</span>
               <span className="auth-or-line" />
             </div>
 
-            {/* ── Email/password form ── */}
             <form onSubmit={handleSubmit} className="register-modern-form" noValidate>
               <input
                 ref={emailRef}
@@ -379,7 +362,6 @@ export default function Login() {
   );
 }
 
-// ── Google SVG Icon ───────────────────────────────────────
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">

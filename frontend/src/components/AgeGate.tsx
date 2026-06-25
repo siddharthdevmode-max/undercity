@@ -2,10 +2,6 @@ import { useState } from 'react';
 import '../styles/AgeGate.css';
 import { setAgeVerified } from '../utils/ageVerification';
 
-// ============================================================
-// AGE GATE - 18+ verification
-// Shown once on first visit. Stores decision in localStorage.
-// ============================================================
 
 interface AgeGateProps {
   children: React.ReactNode;

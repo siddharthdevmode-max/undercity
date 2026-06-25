@@ -1,0 +1,792 @@
+# ═══════════════════════════════════
+# PART 1 — LOCALHOST DEVELOPMENT PLAN
+# ═══════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━━━
+## 🎮 SECTION A — 10 GAME CATEGORIES
+## ━━━━━━━━━━━━━━━━━━━━━━━
+
+---
+
+### **GAME CATEGORY 1 — WORLD & LORE FOUNDATION**
+
+**What it should have:**
+
+The world of Undercity is a massive underground dystopian megacity that exists beneath the ruins of a collapsed surface civilization. The city is divided into Districts, each with its own culture, economy, power structure, and danger level.
+
+- The lore should explain WHY the city exists underground, who built it, what happened to the surface, and who controls what now
+- There should be a founding faction history — 5 original gangs that divided the city
+- Every district should have a name, a personality, a dominant faction, a risk level, and unique resources
+- There should be an in-game newspaper called **"The Underground Gazette"** that posts lore-consistent news weekly
+- There should be mythology — legends of surface dwellers, ghost stories, city myths that players can discover through gameplay
+- Environmental storytelling — when you walk into a location, its description should tell you something about the world
+- Time in Undercity should have its own calendar — not real world dates shown raw, but translated into Undercity time (Example: "Day 847 of the Collapse")
+- The lore should be expandable — written in a way that new districts, factions, and events can be added without breaking existing lore
+
+**Why this matters:** Players stay in games with deep worlds. Torn City has almost no world. This is our first major advantage.
+
+---
+
+### **GAME CATEGORY 2 — CHARACTER & PROGRESSION SYSTEM**
+
+**What it should have:**
+
+- Every player creates a character with a name, a backstory choice (Origin Story — 6 options like Orphan of the Collapse, Ex-Faction Soldier, Black Market Trader, etc.) that gives small starting stat bonuses
+- Stats should include: Strength, Speed, Stealth, Intelligence, Charisma, Endurance, and Luck
+- Stats should grow through actions — fighting increases Strength, studying increases Intelligence — NOT just through paying
+- There should be a **Skill Tree** system — at certain stat milestones, players unlock active or passive abilities
+- Character Level should exist but should NOT be the only measure of power — a low level high-intelligence player should be able to outmaneuver a high level low-intelligence player in certain scenarios
+- There should be a **Reputation System** — separate from level — that tracks how the city sees you (Feared, Respected, Notorious, Unknown, Trusted, etc.)
+- Physical appearance customization — avatar builder with unlockable cosmetics earned through gameplay not just purchased
+- A **Journal/Log** system where the character's major actions are recorded as a story log (makes players feel their character has a story)
+- Prestige system — when you reach max level you can reset for a prestige badge and unique bonuses without losing reputation
+- Character death should NOT be permanent but should have serious consequences — hospitalization, stat penalties, item loss risk
+
+---
+
+### **GAME CATEGORY 3 — COMBAT SYSTEM**
+
+**What it should have:**
+
+- Combat should NOT be just a dice roll like Torn City — it should have a **tactical layer**
+- Players choose a Combat Style (Brawler, Assassin, Tactician, Gunslinger, Enforcer) that determines how their stats translate into combat
+- Before a fight, players set a **Combat Strategy** — Aggressive, Defensive, Dirty Fighting, Escape Focus — this interacts with the opponent's strategy
+- There should be a **Weapon System** with weapon classes — melee, ranged, explosives, special — each with durability, damage range, and accuracy stats
+- Armor system — Light (speed bonus, less protection), Medium (balanced), Heavy (high protection, speed penalty)
+- Combat should have **rounds** — each round plays out based on stats, strategy, weapon, armor, and a calculated randomness factor (not pure RNG)
+- **Critical Hits and Fumbles** — rare events that change a fight's outcome
+- **Escape Mechanic** — players should be able to attempt escape based on their Speed stat — success or fail has consequences
+- **Hospital System** — losing a fight sends you to the hospital for a time based on how badly you lost — players can be broken out by allies
+- **Bounty System** — players who attack others repeatedly get a bounty on their head visible to all players
+- Mugging system — you can choose to mug instead of kill — lower risk, lower reward
+- **NPC Enemies** — the city should have enemy types (Faction Guards, Raiders, Corrupt Police, Monsters in deeper districts) that players can fight for loot and XP
+- Gang War combat — large scale faction battles with organized attack queues
+
+---
+
+### **GAME CATEGORY 4 — CRIME & UNDERGROUND ECONOMY**
+
+**What it should have:**
+
+- Crime should feel like a career, not a button click
+- Crime categories: Pickpocketing, Burglary, Grand Theft, Fraud, Assassination Contracts, Smuggling, Hacking, Counterfeiting, Kidnapping
+- Each crime has a **Nerve cost** (like Torn) but also a **Skill Requirement** — you cannot attempt high crimes without sufficient relevant stats
+- **Crime Success Rate** should be transparent — players can see roughly what their chance is before committing
+- Failed crimes have consequences — fines, jail time, stat hits, or getting flagged by in-game law enforcement (NPC faction)
+- **Organized Crime** — gang members can plan heists together — multi-step crime missions where each member has a role
+- **Jail System** — when caught, player goes to jail — they can bust out themselves (based on stealth), be busted out by allies, or serve time (time passes, they earn small jail-specific rewards like contraband knowledge)
+- Black Market — player-driven illegal economy where stolen goods, weapons, and contraband are traded
+- **Money Laundering mechanic** — crime money must be laundered before it becomes clean usable currency — adds another layer of economy gameplay
+- Crime syndicates — join or form a crime syndicate separate from gangs — focused purely on criminal operations with ranks and cut distributions
+
+---
+
+### **GAME CATEGORY 5 — FACTION & GANG SYSTEM**
+
+**What it should have:**
+
+- Players can create or join **Factions** (the Undercity equivalent of gangs/companies combined)
+- Factions have: Name, Emblem, Home District, Faction Type (Criminal, Political, Military, Commercial, Cult, Neutral)
+- Faction Ranks — minimum 8 ranks with custom naming ability for faction leaders
+- Faction Treasury — shared money pool with contribution tracking and withdrawal permissions by rank
+- **Territory Control System** — factions can claim districts or sub-zones, earning passive income and bonuses from controlled territory
+- Territory is contested — other factions can attack your territory in organized raids
+- Faction War declaration system — formal wars with rules, timers, and victory conditions
+- **Faction Upgrades** — factions can invest in upgrades like Armory (better weapons access), Safehouse (hospital immunity zone), Intelligence Network (spy on other factions), etc.
+- Faction Missions — special missions only available to faction members that benefit the whole faction
+- **Alliances and Treaties** — factions can form alliances, non-aggression pacts, or trade agreements
+- Faction Reputation — how other factions and the general city views your faction
+- Defection mechanic — leaving a faction has a cooldown and possible reputation hit — traitor tag if you share internal info
+
+---
+
+### **GAME CATEGORY 6 — ECONOMY & MARKET SYSTEM**
+
+**What it should have:**
+
+- **Dual Currency System** — Credits (standard currency) and Shards (premium currency earnable in-game, NOT just purchasable)
+- Player-driven marketplace — players list items for sale, others buy — prices are market driven
+- **Stock Market** — Undercity has corporations (in-lore companies) whose stock fluctuates based on in-game events, player actions, and scripted events
+- Banking system — players can deposit money earning interest, take loans (with real consequences for non-payment — debt collectors in game), and have investment accounts
+- Item economy — items have conditions (Perfect, Good, Worn, Damaged, Broken) affecting their value and functionality
+- **Crafting System** — players can combine materials to craft weapons, armor, consumables, and equipment — recipes must be discovered or learned
+- **Property System** — players can own properties in different districts (apartments, warehouses, shops) that generate passive income or provide gameplay bonuses
+- Player-owned shops — advanced players can open storefronts, hire staff (other players), and run businesses as actual gameplay
+- Inflation control mechanics — admin tools and in-game systems to prevent hyperinflation
+- **Trade System** — direct player to player trades with an escrow safety system
+- Import/Export — smuggling goods between districts has risk and reward — tied to the crime system
+- Auction House for rare items — bidding system with time limits
+
+---
+
+### **GAME CATEGORY 7 — MISSIONS, QUESTS & EVENTS**
+
+**What it should have:**
+
+- **Mission Board** — daily missions refreshed every 24 hours, categorized by difficulty
+- **Story Missions** — a main storyline that unfolds over months, tied to the lore — completing chapters unlocks permanent content and lore entries
+- **Faction Missions** — exclusive to faction members, require coordination
+- **Random Events** — things that just happen — a district goes into lockdown, a black market appears for 2 hours, a mysterious NPC arrives offering unusual contracts
+- **World Events** — server-wide events where all players participate — example: "The Surface Expedition" where players collectively contribute to unlock a temporary new zone
+- **Seasonal Events** — tied to real world seasons but lore-justified in Undercity's calendar — unique rewards, limited time content
+- **Contract System** — players can post contracts (hit contracts, item retrieval, escort missions) that other players or NPCs fulfill for payment
+- **Exploration System** — undiscovered areas of the city that players can unlock through specific actions or collective effort
+- **Challenge System** — long-term challenges (like achievements but with real in-game rewards) — example: "Complete 500 crimes" unlocks a unique title and skill point
+- Dynamic NPC quest givers — named NPCs in the world that offer unique quest lines, some leading to hidden content
+- **Repeatable Daily Missions** — simple tasks for consistent players to earn baseline rewards without requiring major time investment
+
+---
+
+### **GAME CATEGORY 8 — SOCIAL & COMMUNICATION SYSTEM**
+
+**What it should have:**
+
+- **In-game Chat** — District chat (public in that district), Faction chat (private), Global chat (server-wide), Private messages
+- **Forums** — a full in-game forum system with categories — General, Faction Recruitment, Market, Strategy, Roleplay, Lore Discussion
+- **Player Profiles** — public profile showing stats (some hideable), faction, reputation, notable achievements, and a personal bio
+- **Friends & Rivals System** — mark players as friends or rivals — rivals appear highlighted when encountered
+- **Mail System** — in-game mail for longer communications, item sending, and official game notifications
+- **Reputation Comments** — players can leave public comments on each other's profiles (with moderation) — like Torn's "Wall" but better moderated
+- **Mentorship System** — veteran players can register as mentors, new players can request a mentor — both get rewards for active mentorship
+- **Player Council** — elected player representatives who have a formal channel to communicate with the development team — Torn City has NONE of this
+- **In-game Events Board** — where player-organized events (tournaments, auctions, RP events) can be posted and promoted
+- Notification system — smart notifications that don't spam but keep players informed of important events
+- **Reaction system** on forum posts and profiles — limited to meaningful reactions not just likes
+
+---
+
+### **GAME CATEGORY 9 — PROGRESSION REWARDS & RETENTION SYSTEM**
+
+**What it should have:**
+
+- **Daily Login Rewards** — escalating rewards for consecutive daily logins, meaningful not just token amounts
+- **Achievement System** — hundreds of achievements ranging from trivial to legendary, each with real rewards
+- **Leaderboards** — multiple leaderboards (Wealthiest, Most Feared, Best Fighter, Most Wanted, Faction Rankings, etc.) — updated in real time
+- **Seasonal Rankings** — every season (3 months) rankings reset and top players get permanent recognition in the Hall of Legends
+- **Title System** — earnable titles that display next to your name — purely cosmetic but highly coveted
+- **Cosmetic Rewards** — avatar items, faction emblems, profile decorations — earned through gameplay milestones
+- **Anniversary Rewards** — players get special rewards on their account anniversary each year
+- **Referral System** — players who bring in active new players get ongoing rewards proportional to how active the new player is
+- **VIP System** — purchasable but also earnable through sustained gameplay — gives quality of life improvements NOT pay to win advantages
+- **Veteran Badges** — displayed on profile after 1 year, 2 years, 5 years of active play
+- **Random Reward Events** — occasional random bonuses to active players to maintain surprise and excitement
+- **Prestige Rewards** — special cosmetics and titles only available to players who have prestiged
+
+---
+
+### **GAME CATEGORY 10 — GAME INTEGRITY & FAIRNESS SYSTEMS**
+
+**What it should have:**
+
+- **Anti-Cheat Framework** — behavioral pattern detection for botting, multi-accounting, and scripted automation
+- **Multi-Account Detection** — IP analysis, device fingerprinting, behavioral analysis — not just IP because VPN users exist — combination approach
+- **Moderation System** — tiered — Community Moderators, Senior Moderators, Admins — each with defined powers and oversight
+- **Appeals System** — every ban or punishment can be appealed through a formal process with a response guarantee within 72 hours
+- **Transparency Reports** — monthly public reports on how many accounts were actioned and for what — builds massive trust
+- **Pay to Win Prevention** — premium currency advantages are strictly cosmetic or convenience — NO combat, stat, or economic advantages for paying players
+- **Exploit Reporting System** — players who find and report exploits get rewarded — bug bounty equivalent
+- **Economy Monitoring** — automated flags for unusual economic activity (sudden wealth, mass item transfers suggesting RWT)
+- **New Player Protection** — players under a certain age/level cannot be attacked, scammed in trade, or targeted for crimes
+- **Rate Limiting** — all game actions have rate limits to prevent automation abuse
+- **Fair Random Systems** — all RNG in the game uses documented, auditable randomness — not exploitable pseudo-random
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━━━
+## ⚙️ SECTION B — 40 NON-GAME CATEGORIES
+## ━━━━━━━━━━━━━━━━━━━━━━━
+
+---
+
+### **NON-GAME CATEGORY 1 — LOCAL DEVELOPMENT ENVIRONMENT SETUP**
+
+The localhost environment should mirror production as closely as possible. Use containerization (Docker) so every developer runs the exact same environment. The local setup should include the application server, database server, cache layer, job queue, and mail testing server all running locally. There should be a single command setup — one command spins up the entire environment. A seed script should populate the database with realistic test data — not just 3 users but hundreds of simulated players with varied states. Local environment should have debug tools enabled — query logging, performance profiling, error details. A local admin panel should be accessible immediately without extra configuration. Every developer should be able to run the full test suite locally before pushing code. Environment variables should be managed through a local env file that is never committed to version control.
+
+---
+
+### **NON-GAME CATEGORY 2 — DATABASE ARCHITECTURE**
+
+The database must be designed for a game that will have millions of rows across hundreds of tables. Use a relational database as the primary data store for structured game data. Use a document store for flexible data like player logs, event histories, and customizable content. Use a cache database for session management, rate limiting, and frequently read data. The schema should be normalized but with strategic denormalization for performance-critical reads. Every table must have proper indexing — especially on foreign keys, status columns, and timestamp columns. A migration system must be in place from day one — every database change is a versioned migration file, never a manual change. Soft deletes should be used throughout — no hard deletes of player data. The database should be partitioned by design to support future sharding. Audit tables should track changes to critical data — character stats, economy, faction leadership.
+
+---
+
+### **NON-GAME CATEGORY 3 — BACKEND ARCHITECTURE**
+
+The backend should be built as a modular monolith that can be split into microservices when needed — not premature microservices but not a spaghetti monolith either. Each game system (combat, economy, factions, missions) should be a self-contained module with a defined API. A job queue system should handle all asynchronous work — time-based game events, notifications, heavy calculations. An event system should connect modules — when combat ends, it fires an event that the reputation system, the economy system, and the notification system all respond to independently. The API should be RESTful for standard operations and use WebSockets for real-time features like chat and live combat updates. Rate limiting should be enforced at the API layer. All API endpoints must require authentication except registration and login. The backend should be stateless — no server-side sessions — use tokens instead.
+
+---
+
+### **NON-GAME CATEGORY 4 — FRONTEND ARCHITECTURE**
+
+The frontend should feel like a real application not a web page from 2005 (which is what Torn City feels like). Use a modern JavaScript framework for a reactive, fast experience. The UI should update in real time without page refreshes where relevant — inventory changes, chat messages, combat results. The game should be mobile responsive — playable on phone without a separate app — but also have a dedicated mobile app plan for later phases. The UI design language should be consistent — a design system with defined colors, fonts, spacing, and component styles that all UI elements follow. Dark theme by default (fits the Undercity aesthetic), with an optional light theme. Accessibility should be considered from the start — screen reader support, keyboard navigation, color contrast. The frontend should handle offline gracefully — show meaningful messages when connection drops, reconnect automatically. Asset loading should be optimized — lazy loading for images and non-critical resources.
+
+---
+
+### **NON-GAME CATEGORY 5 — AUTHENTICATION & SECURITY ARCHITECTURE**
+
+Authentication should use JWT tokens with short expiry and refresh token rotation. Passwords must be hashed with a modern algorithm — bcrypt or argon2 — never stored plain or with weak hashing. Email verification required for all accounts. Two-Factor Authentication (2FA) should be available and encouraged — with a bonus reward for enabling it. Login should track device fingerprints — new device login triggers an email alert. Session management should allow players to see all active sessions and remotely log out any of them. Account recovery should be secure — not just email link but with security questions as backup, and a cool-down period to prevent social engineering. All sensitive actions (password change, email change, large transactions) require re-authentication. HTTPS everywhere — no exceptions. API keys for any third-party integrations should be scoped and rotatable.
+
+---
+
+### **NON-GAME CATEGORY 6 — GAME TIME & TICK SYSTEM**
+
+The game world should run on a **tick system** — a central game clock that fires at defined intervals processing world events. Ticks should be layered — a fast tick (every minute) for urgent events like combat resolution, hospital timer updates — a slow tick (every hour) for economy updates, faction income, property income — a daily tick for daily resets, login rewards, newspaper publication. The tick system must be fault tolerant — if a tick fails, it should retry and log the failure without cascading to break other ticks. The game's internal calendar should be driven by the tick system — "Day 1 of the Collapse" advances based on real time in a defined ratio. Energy regeneration, nerve regeneration, and all time-based resources should be calculated by the tick system. The tick system should be monitorable — a dashboard showing tick health, last successful run, and failure alerts.
+
+---
+
+### **NON-GAME CATEGORY 7 — NOTIFICATION SYSTEM**
+
+Players should never miss important events but should never be spammed. Notification categories: Combat (attacked, hospital, bounty placed), Economy (sale completed, loan due, price alert), Social (friend request, message received, faction announcement), System (maintenance, event starting, reward received), and Urgent (account security, ban warning). Players should control which notifications they receive and through which channel. Channels: In-game notification center, Email, (future) Push notification via mobile app. Email notifications should be beautifully designed — HTML emails with Undercity branding. The notification center in-game should show history of last 30 days of notifications. Critical notifications (account security) cannot be disabled. Notification batching — if 10 events happen in a minute, send one summary not 10 separate notifications. Notification read status should sync across devices.
+
+---
+
+### **NON-GAME CATEGORY 8 — ADMIN PANEL & GAME MANAGEMENT TOOLS**
+
+The admin panel is the control room of Undercity. It should be completely separate from the player-facing application. Admin should be able to: view any player's complete profile, stats, history, and activity log — adjust any game value with an audit trail — send system messages to individual players, factions, or all players — manage factions (dissolve, transfer leadership, adjust territory) — control all economy parameters (interest rates, market fees, crime reward ranges) — publish lore content, newspaper articles, and announcements — start, stop, or modify world events — access complete game logs filterable by player, action type, and time range. All admin actions should be logged with the admin's identity — no admin actions are anonymous. Role-based admin access — different admin roles have different permissions. A read-only observer mode for advisors or investor access.
+
+---
+
+### **NON-GAME CATEGORY 9 — LOGGING & MONITORING**
+
+Every meaningful event in the game should be logged. Logs should be structured — not plain text — so they are searchable and analyzable. Log categories: Application errors, Security events, Game events, Economy events, Admin actions, Performance metrics. A monitoring dashboard should show real-time server health — CPU, memory, database connections, queue depth, active users, requests per second. Alerting should be configured for critical thresholds — if error rate spikes, if database connections max out, if the job queue backs up — alerts go to the development team immediately. Log retention policy should be defined — security logs kept longest, debug logs shorter. Player activity logs should be used for anti-cheat analysis. Economy logs should enable full reconstruction of any player's financial history.
+
+---
+
+### **NON-GAME CATEGORY 10 — TESTING STRATEGY**
+
+Testing is what separates a game that launches and dies from one that grows. Every game system should have tests at multiple levels.
+
+**Unit Tests** — test individual functions and calculations in isolation — stat calculations, combat formulas, economy functions
+
+**Integration Tests** — test how systems interact — when a crime is committed, does it correctly affect nerve, trigger potential jail, and record the correct reward
+
+**End-to-End Tests** — simulate complete player journeys — register account, complete tutorial, commit a crime, join a faction, get in a fight — the full flow
+
+**Load Tests** — simulate hundreds or thousands of concurrent users — identify where the system breaks under pressure
+
+**Security Tests** — attempt to break the authentication, inject malicious data, access other players' data, bypass rate limits
+
+**Economy Simulation Tests** — run the game economy in simulation for 1 year of game time and check for runaway inflation or deflation
+
+**Regression Tests** — every bug fixed gets a test written so it can never silently return
+
+The test suite should run automatically on every code change before it can be merged.
+
+---
+
+### **NON-GAME CATEGORY 11 — VERSION CONTROL & CODE MANAGEMENT**
+
+Git should be the version control system. A branching strategy should be defined and enforced — main branch is always deployable, development happens in feature branches, releases are tagged. Pull requests are required for all changes — no direct commits to main. Code review is required — minimum one reviewer for regular changes, two reviewers for critical systems. Commit messages must follow a defined format — this is not optional — it enables automated changelogs and makes history readable. A monorepo structure — backend, frontend, admin panel, and shared utilities all in one repository for easier cross-team coordination. Automated checks run on every pull request — tests must pass, code style must comply, security scan must clear. Dependency management should be automated — regular automated pull requests to update dependencies.
+
+---
+
+### **NON-GAME CATEGORY 12 — DOCUMENTATION STANDARDS**
+
+Three types of documentation must be maintained: Technical documentation for developers, Game design documentation for the team, and Player-facing documentation. Technical documentation includes API reference (auto-generated from code), architecture diagrams, database schema, and system interaction maps. Game design documentation includes every game system's rules written in plain language — the source of truth for how the game works — if a developer and a designer disagree, this document settles it. Player documentation is the in-game help system and wiki — every game mechanic explained, searchable, with examples. Documentation must be updated as part of every feature — code changes without documentation updates are incomplete. A decision log should record why major design and technical decisions were made — invaluable when revisiting them later.
+
+---
+
+### **NON-GAME CATEGORY 13 — PLAYER ONBOARDING & TUTORIAL SYSTEM**
+
+The first 30 minutes in Undercity determine whether a player ever returns. The tutorial must be: Engaging (not a wall of text), Interactive (learn by doing), Skippable by veterans, and Rewardable (tutorial completion gives meaningful starting resources). Tutorial stages: World Introduction (who are you, where are you, what happened), Basic Navigation (how to move between districts, read your stats), First Crime (guided through a simple crime), First Fight (guided through combat mechanics), Economy Introduction (earn money, spend money, understand market), Faction Introduction (explained, optional to join during tutorial), and Goal Setting (player picks an initial goal path — fighter, criminal, merchant, politician). A help overlay should be available at any time — click any game element and get an explanation. New players should have a visible "suggested next actions" panel until they hit a certain experience level. Tutorial completion should give enough starting resources to immediately engage with real gameplay.
+
+---
+
+### **NON-GAME CATEGORY 14 — LOCALIZATION & INTERNATIONALIZATION**
+
+The game should be built from day one to support multiple languages even if it launches in English only. All display text should be in language files — not hardcoded in the application. Date, time, and number formatting should respect the player's locale. Currency display should be consistent (in-game currency, not real money). The text system should support right-to-left languages for future Arabic or Hebrew support. Translation workflow should be documented — how do new language translations get added, reviewed, and deployed. Community translation program — allow trusted multilingual players to contribute translations with credit. Priority languages for first expansion: Spanish, Portuguese (Brazil), French, German, Russian — based on gaming market size. Cultural sensitivity review for any content before entering new language markets.
+
+---
+
+### **NON-GAME CATEGORY 15 — CONTENT MANAGEMENT SYSTEM**
+
+The game needs to constantly receive new content — new missions, new lore, new items, new events. A CMS allows non-developers to create and publish content without touching code. The CMS should manage: Lore articles and newspaper posts, Mission and quest content, Item definitions, NPC dialogue, World events, Announcements and patch notes, and In-game shop listings. Content should have a draft, review, scheduled, and published state — nothing goes live unreviewed. The CMS should support rich text, image embedding, and Undercity-specific formatting tags for in-game terms. Content versioning — every edit is saved with the previous version recoverable. Access control — junior content creators can create drafts, senior editors can publish.
+
+---
+
+### **NON-GAME CATEGORY 16 — PAYMENT & MONETIZATION SYSTEM (LOCALHOST: SANDBOX)**
+
+On localhost, use payment sandbox environments — never real money. The payment system should support multiple payment providers — credit card, PayPal, and cryptocurrency (for privacy-preferring players). All payments should be logged with transaction IDs for dispute resolution. Purchased premium currency (Shards) should be credited to accounts immediately with a receipt. Refund policy should be defined and the system should be able to process refunds without losing game economy integrity (reversing the Shard credit). Subscription billing for VIP should auto-renew with advance notification and easy cancellation. Payment failure handling — graceful notifications, retry logic, account status management. Tax handling — the system should be aware of regional tax requirements. Player spending history should be accessible to the player in their account settings. Charge-back handling procedure should be documented and systematized.
+
+---
+
+### **NON-GAME CATEGORY 17 — EMAIL SYSTEM**
+
+Transactional emails: Registration verification, Password reset, Security alerts, Purchase receipts, Important game notifications. Marketing emails: Major game updates, Seasonal event announcements, Re-engagement emails for inactive players. All emails must have proper unsubscribe handling — transactional emails cannot be fully unsubscribed (security), marketing emails must have one-click unsubscribe. Email design should use the Undercity brand — dark themed, visually consistent. Email deliverability should be monitored — SPF, DKIM, and DMARC records configured properly. Bounce handling — emails that consistently bounce should trigger account review. Email open rates and click rates should be tracked for marketing emails. A/B testing capability for subject lines and content.
+
+---
+
+### **NON-GAME CATEGORY 18 — DATA PRIVACY & COMPLIANCE**
+
+GDPR compliance even on localhost — build the data model correctly from the start. Players should be able to: download all their data, delete their account (with game-integrity-aware deletion — their actions in the world remain but personal data is purged), see exactly what data is stored about them. Cookie consent should be implemented correctly — necessary cookies without consent, everything else requiring opt-in. Privacy policy must be written in plain language, not legal jargon only. Data retention policies must be defined — how long is each type of data kept. Third-party data sharing must be documented and minimized. Children's data (under 13) should trigger additional protections — age verification at registration. A Data Protection Officer role should be defined even if it's one person wearing multiple hats early on.
+
+---
+
+### **NON-GAME CATEGORY 19 — GAME ECONOMY BALANCING FRAMEWORK**
+
+This is not game content — this is the mathematical framework behind the economy. Define the target wealth distribution — what percentage of players should be in each wealth bracket. Define target activity loops — how long should it take for a new player to afford a mid-tier weapon through normal gameplay. Define sinks and faucets — every source of currency (faucet) must be matched by currency removal mechanisms (sinks) — hospital fees, crafting costs, property taxes, auction fees, crime penalties. Model the economy mathematically before launching — spreadsheet simulation of player growth, currency creation rate, currency destruction rate. Define triggers for intervention — if in-game inflation hits a threshold, automatic or manual adjustments can be made. The economy should never be "fixed" — it should be continuously monitored and tuned. Player wealth should not be purely a function of time played — skill, strategy, and social connections should matter.
+
+---
+
+### **NON-GAME CATEGORY 20 — GAME BALANCING FRAMEWORK**
+
+Combat balance — no single combat style should win significantly more than others across a large sample. Stat balance — no single stat path should dominate all game content. Crime balance — all crime types at equivalent skill levels should have comparable risk-reward ratios. Faction balance — small factions should have pathways to compete with large factions, not be steamrolled. New player vs. veteran balance — new players need to be competitive enough to enjoy the game, veterans need to have real advantages. Regular balance reviews — every 30 days on localhost, every 14 days in production. Balance data should come from actual gameplay data — not just theory — log outcomes and analyze them. Community feedback channels specifically for balance discussion. Balance changes should be announced with reasoning — players accept changes better when they understand why.
+
+---
+
+### **NON-GAME CATEGORY 21 — RATE LIMITING & ABUSE PREVENTION**
+
+Every action in the game should have a defined rate limit. Actions per category: Combat — maximum attacks per hour, Economy — maximum trades per minute, Communication — maximum messages per minute, Crime — limited by Nerve resource, Exploration — limited by Energy resource, Admin actions — heavily rate limited. Rate limits should be enforced at the API layer — not just the UI layer. Rate limit violations should be logged — pattern of violations is a cheat signal. Legitimate power users should not be penalized — rate limits should be set high enough for normal play but low enough to prevent automation. Rate limit responses should be informative — tell the player they're limited and when they can try again. IP-based rate limiting for unauthenticated endpoints — login, registration, password reset.
+
+---
+
+### **NON-GAME CATEGORY 22 — BACKUP & DISASTER RECOVERY**
+
+Even on localhost, a backup discipline should be established. Database backups: automated, at minimum daily, ideally continuous. Backups should be stored in multiple locations — not just on the same machine. Backup restoration should be tested regularly — a backup never tested is not a backup. Recovery time objective (RTO) should be defined — how long can the game be down before it's a crisis. Recovery point objective (RPO) should be defined — how much data loss is acceptable in the worst case. Disaster scenarios to plan for: Database corruption, Server failure, Accidental mass data deletion, Security breach requiring rollback, Code deployment causing catastrophic bug. A runbook (step-by-step recovery guide) should exist for each scenario. Backup encryption — backups should be encrypted at rest.
+
+---
+
+### **NON-GAME CATEGORY 23 — FEATURE FLAG SYSTEM**
+
+Feature flags allow you to deploy code that is turned off, then turn it on without a new deployment. This is critical for a game. Use feature flags for: New game systems being rolled out gradually, A/B testing game mechanics, Enabling features for specific player groups (beta testers), Emergency disabling of broken features without a full deployment. The feature flag system should have a UI — toggle flags from the admin panel, not the code. Flags should support: Boolean (on/off), Percentage rollout (on for 10% of users, growing to 100%), User targeting (on for specific accounts or groups). Every major feature should launch behind a feature flag — this is policy. Flag states should be logged — know when each flag was changed and by whom.
+
+---
+
+### **NON-GAME CATEGORY 24 — ANALYTICS & PLAYER BEHAVIOR TRACKING**
+
+Understanding how players actually play is crucial for improving the game. Track: Daily active users, Weekly active users, Monthly active users, Session length, Session frequency, Feature usage (which game systems are most used), Player progression rates (how fast players level, which players stall and where), Economy health metrics, Churn analysis (when do players quit and what were their last actions). All analytics tracking must be disclosed in the privacy policy. Analytics should be used to make decisions — not just collected and ignored. A weekly analytics review should be part of the team routine. Funnel analysis — track the percentage of new players who complete each stage of the tutorial. Cohort analysis — track groups of players who joined in the same week and see how they progress together. Analytics should flag when metrics go outside normal ranges automatically.
+
+---
+
+### **NON-GAME CATEGORY 25 — SUPPORT SYSTEM**
+
+Players will have problems. How you handle them defines your reputation. Support ticket system — in-game and email ticket submission. Ticket categories: Account Issues, Payment Issues, Bug Reports, Abuse Reports, General Questions. Response time targets: Critical (account locked, payment failed) — 4 hours. High (game bug affecting gameplay) — 24 hours. Normal (general questions) — 72 hours. Support agents should have tools to look up player information, game logs, and history. Template responses for common issues — speed up support without sacrificing quality. Escalation paths — tickets that require developer or admin involvement are escalated with tracking. Support satisfaction rating — after closing a ticket, ask the player if their issue was resolved. Known issues board — publicly visible list of known bugs so players don't need to report the same issue repeatedly.
+
+---
+
+### **NON-GAME CATEGORY 26 — COMMUNITY MANAGEMENT STRATEGY**
+
+Community is Undercity's moat. A game with a strong community survives bugs and downtimes. Pre-launch community building — Discord server, subreddit, social media presence. Community roles: Regular players, Verified Veterans, Community Moderators, Faction Leaders, Content Creators. Content creators program — streamers and YouTubers who cover Undercity get verified status, in-game cosmetics, and early access to test new content. Community events — player-organized events should be supported and promoted by the dev team. Developer presence in the community — at least one dev should be active in community spaces weekly, not just to announce but to genuinely engage. Community feedback formally reviewed monthly and outcomes communicated back. Toxic behavior addressed publicly when significant — players need to see that bad behavior has consequences. A community wiki — supported and seeded by the dev team but built by the players.
+
+---
+
+### **NON-GAME CATEGORY 27 — LEGAL FRAMEWORK**
+
+Terms of Service — must be comprehensive, clear, and enforceable. Cover: Account ownership (the game, not the player, owns the account), Virtual currency (has no real-world value, non-refundable except where legally required), Prohibited conduct (cheating, harassment, real-world trading), and Intellectual property. Privacy Policy — as described in Category 18. Age restrictions — minimum age 16 or 18 depending on regional laws — implement age gate. Content moderation legal basis — right to moderate content and ban accounts defined in ToS. EULA — End User License Agreement for any downloadable components. Real-money trading prohibition — explicitly stated and enforceable. Gambling laws — any mechanic with randomized outcomes and real or purchasable currency must be evaluated against gambling laws in target markets. Jurisdiction — define which country's laws govern disputes. Intellectual property protection — trademark the Undercity name and logo early.
+
+---
+
+### **NON-GAME CATEGORY 28 — INFRASTRUCTURE PLANNING (LOCALHOST PHASE)**
+
+On localhost, simulate what production will look like: Run the application server, database, cache, and queue as separate services in Docker. Document the resource requirements of each component. Profile the application under simulated load. Identify the components that will need the most resources at scale. Document all environment variables and their purposes. Create infrastructure-as-code files (like Docker Compose) that describe the entire stack so it can be recreated exactly. Identify external service dependencies — mail service, payment provider, CDN — and document exactly what each one provides. Calculate the approximate cost of running at different scales — 1,000 players, 10,000 players, 100,000 players. Identify which components benefit from horizontal scaling (more instances) vs vertical scaling (bigger instance).
+
+---
+
+### **NON-GAME CATEGORY 29 — GAME CONTENT PIPELINE**
+
+Content must flow steadily or players leave. Define the content release calendar: Weekly — minor updates, balance adjustments, in-game newspaper article. Bi-weekly — new missions, events, or items. Monthly — major content update (new district feature, new crime type, faction system expansion). Quarterly — major game expansion (new district, new faction type, major story chapter). Annual — game anniversary event with major permanent content addition. Each content type should have a defined creation workflow — from idea to live. Content should never be released untested — every new piece of content goes through QA before it reaches players. A content backlog should always exist — at least 3 months of planned content in pipeline. Emergency content — have "break glass" content ready if a major bug forces a feature shutdown and you need to fill the gap.
+
+---
+
+### **NON-GAME CATEGORY 30 — GAME NARRATIVE & WRITING STANDARDS**
+
+All in-game text — mission descriptions, NPC dialogue, item descriptions, crime outcome messages — is part of the narrative. Writing standards: Consistent tone (dark, gritty, occasionally darkly humorous — like a noir thriller), Consistent vocabulary (defined in a style guide — specific Undercity slang and terms), No breaking of the fourth wall, and Present tense for active events. A lore bible document — comprehensive reference that every writer consults before writing anything. Every NPC should have a documented personality before any dialogue is written for them. Mission writing format — defined template for how every mission is structured. Item descriptions should be lore consistent — not generic MMO descriptions. Error messages and system messages should maintain the game's tone — even "You don't have enough credits" should sound like it belongs in Undercity.
+
+---
+
+### **NON-GAME CATEGORY 31 — ART DIRECTION & VISUAL STANDARDS**
+
+Visual identity should be immediately recognizable. Define the color palette — dark base colors with specific accent colors for different districts and factions. Typography — choose the game's fonts and define their usage (headings, body text, UI labels, combat results). Icon style — consistent visual style for all game icons (flat, detailed, or stylized — pick one and never deviate). Avatar art style — whether avatars are illustrated or photo-realistic style, it must be consistent. District visual themes — each district should have a unique visual identity within the overall Undercity aesthetic. Animation principles — where animations are used, they should be purposeful and consistent (not random flashy effects). Loading screens should show lore content — not blank screens. UI component library — every UI element defined and documented so the game looks coherent, not like different people built different screens.
+
+---
+
+### **NON-GAME CATEGORY 32 — SOUND & AUDIO DESIGN (FUTURE READY)**
+
+Even if audio is not in the first version, plan for it now so it can be added without restructuring. Ambient soundscapes for each district — the commercial district sounds different from the slums. Combat sound effects — each weapon type has distinct sounds. UI sounds — subtle audio feedback for actions. Background music — procedural or playlist based, fitting the noir dystopian theme. Sound settings — master volume, music volume, SFX volume, ambient volume — all independently controllable. Mute all option — many players play in silent environments. Audio files should be served from a CDN — not the game server. Audio formats should support cross-browser compatibility. Sound design should enhance, not distract — never make sounds that players will immediately turn off.
+
+---
+
+### **NON-GAME CATEGORY 33 — ACCESSIBILITY STANDARDS**
+
+Undercity should be playable by as many people as possible. Visual accessibility: Sufficient color contrast (WCAG AA minimum), colorblind mode with alternative color schemes, adjustable text size. Motor accessibility: Full keyboard navigation, no mechanics that require precise timing (or offer alternatives), no mechanics exclusive to mouse hover. Cognitive accessibility: Clear and simple language in tutorials, no mechanic that permanently penalizes new players for not understanding complex systems. Screen reader compatibility: Meaningful alt text on all images, ARIA labels on interactive elements. Seizure safety: No flashing animations faster than 3 times per second. Accessibility should be tested — not just assumed — with real accessibility tools and ideally real users with disabilities. Accessibility issues should be treated with the same priority as bugs.
+
+---
+
+### **NON-GAME CATEGORY 34 — BETA TESTING FRAMEWORK**
+
+Before public launch, a structured beta is essential. Beta phases: Closed Alpha — internal team only, testing core systems. Closed Beta — 500-1000 invited players, testing all systems together. Open Beta — unrestricted but labeled as beta, all players welcome, data will be wiped. Beta feedback system — structured feedback forms, bug reporting tool, and community forums specifically for beta feedback. Beta data policy — players should know upfront that their characters will be wiped at end of beta. Beta rewards — players who participated in beta and provided meaningful feedback get a permanent in-game badge after launch. Specific test scenarios to run during beta: Economy stress test, Combat system balance review, Server load under concurrent user spikes, New player experience evaluation, Moderation system testing. Beta should last minimum 3 months before launch decision is made.
+
+---
+
+### **NON-GAME CATEGORY 35 — LAUNCH PLANNING**
+
+Launch is a one-time event — it must go right. Launch prerequisites checklist: All critical bugs resolved, Load test passed at 2x expected launch traffic, Support team briefed and ready, Community moderators active, Social media announcements scheduled, Press/influencer outreach completed, Legal documents published, Payment system tested end-to-end, Backup and recovery tested, Admin team on standby. Launch day communication plan — who announces what, when, and where. Soft launch option — launch to a limited geographic region first to catch production-specific issues before global audience. Launch day monitoring — the entire technical team should be watching metrics in real time on launch day. Rollback plan — if a critical issue is found, there is a plan to revert to a stable state. Post-launch review — 24 hours after launch, 7 days after launch — formal review of what went right and wrong.
+
+---
+
+### **NON-GAME CATEGORY 36 — COMPETITIVE ANALYSIS MAINTENANCE**
+
+Torn City is not standing still — even if slowly. Monthly review: What has Torn City changed? What are players complaining about on the Torn City subreddit? What are Torn City players asking for that they're not getting? Other competitors: Identify all text-based browser MMORPGs, document their features, strengths, and weaknesses. Player migration strategy — when players leave Torn City, Undercity should be positioned to be the obvious next game. Feature gap tracking — maintain a list of features that other games have that Undercity doesn't, with planned timelines for addressing them. Innovation tracking — stay aware of broader gaming trends, not just browser games — features that work in mainstream games can often be adapted to text-based games.
+
+---
+
+### **NON-GAME CATEGORY 37 — FINANCIAL PLANNING & SUSTAINABILITY**
+
+A game that runs out of money fails regardless of quality. Revenue projections: Model expected revenue at different player count milestones. Cost structure: Server costs, Developer salaries, Content creation, Marketing, Payment processing fees, Support costs. Break-even analysis — how many paying players are needed to be sustainable. Cash reserves — maintain minimum 6 months of operating costs in reserve. Revenue diversification — don't rely on a single revenue stream. Reinvestment plan — what percentage of revenue goes back into development vs. operating costs. Financial reporting — monthly financial review even in early stages — track against projections. Investor documentation — if seeking investment, maintain a data room with all business metrics, projections, and legal documents organized.
+
+---
+
+### **NON-GAME CATEGORY 38 — TEAM STRUCTURE & ROLES**
+
+Define who does what before you have a team. Roles needed: Lead Developer, Backend Developers, Frontend Developer, Game Designer, Content Writer/Lore Manager, Community Manager, Support Manager, Artist/UI Designer, QA Tester, and Business/Finance Manager. For a small team, people will wear multiple hats — document who is responsible for what formally. Decision making process — define who has final say on technical decisions, game design decisions, business decisions — ambiguity causes team conflict. Onboarding documentation — when a new team member joins, there is a documented onboarding process. Meeting cadence — weekly team sync, monthly strategic review. Performance standards — what does it mean to do each role well — not vague, measurable.
+
+---
+
+### **NON-GAME CATEGORY 39 — ROADMAP & MILESTONE PLANNING**
+
+Break development into phases with clear milestones. Phase 1 — Core Engine (localhost): All game systems built and tested in isolation. All database schemas finalized. Admin panel functional. Phase 2 — Integration (localhost): All systems working together. Full game loop playable. Economy functional. Phase 3 — Alpha: Internal team plays the game for 30 days. All critical bugs fixed. Balance first pass complete. Phase 4 — Closed Beta: External players. Economy stress tested. Support system active. Phase 5 — Open Beta: Marketing begins. Community building accelerates. Load testing with real players. Phase 6 — Launch: Production infrastructure live. Full team on standby. Phase 7 — Post-Launch Growth: Content updates begin flowing. Community programs launch. Phase 8 — Expansion: First major content expansion. Mobile app development begins. Each phase should have specific exit criteria — you cannot move to the next phase without meeting them.
+
+---
+
+### **NON-GAME CATEGORY 40 — CRITICAL TESTS MASTER LIST**
+
+These are the tests that must pass before the game can go to production. Named, described, and categorized.
+
+---
+
+**🔴 CRITICAL SEVERITY TESTS** *(Game cannot launch without these passing)*
+
+**TEST-SEC-001: Authentication Bypass Test**
+Attempt to access player data and game actions without valid authentication. Every protected endpoint must return 401 or 403. No player data must be accessible without proper credentials.
+
+**TEST-SEC-002: SQL Injection Test**
+Submit malicious SQL strings in all input fields — player name, chat messages, search fields, item names. No input should ever reach the database unparameterized.
+
+**TEST-SEC-003: Cross-Site Scripting (XSS) Test**
+Attempt to inject JavaScript through all text input areas. No injected script should execute in any other player's browser.
+
+**TEST-SEC-004: Player Data Isolation Test**
+Logged in as Player A, attempt to read, modify, or delete Player B's data through any API endpoint. Zero crossover must be possible.
+
+**TEST-SEC-005: Payment Integrity Test**
+Attempt to manipulate payment amounts, double-credit Shards, or credit without completing payment. The system must reject all such attempts and log them.
+
+**TEST-ECON-001: Currency Creation Exploit Test**
+Attempt every known method of creating currency from nothing — negative trade values, integer overflow on transactions, simultaneous transaction race conditions. No currency must be created without a legitimate source.
+
+**TEST-ECON-002: Economy Race Condition Test**
+Simultaneously submit conflicting transactions — selling the same item to two buyers at once, spending the same credits in two places at once. The system must handle all concurrent transactions correctly.
+
+**TEST-GAME-001: Combat Resolution Integrity Test**
+Simulate 10,000 combat scenarios with known inputs. Verify that the output statistics match the mathematical model within acceptable variance. No deterministic exploits must exist.
+
+**TEST-GAME-002: Stat Manipulation Test**
+Attempt to modify player stats through client-side manipulation, API tampering, or sequence exploits. All stat changes must originate from the server based on legitimate game actions.
+
+**TEST-INFRA-001: Data Persistence Test**
+After every type of significant game event, restart the application server and verify all data persisted correctly. Nothing that should be saved should be lost on restart.
+
+**TEST-INFRA-002: Backup Restoration Test**
+Take a full backup, delete the database, restore from backup. Verify 100% data integrity. This test must be performed monthly.
+
+---
+
+**🟠 HIGH SEVERITY TESTS** *(Must pass before launch, can be fixed up to 48 hours before)*
+
+**TEST-PERF-001: Concurrent User Load Test**
+Simulate the expected peak concurrent users on launch day (estimate conservatively, then test at 2x that number). All response times must remain under 2 seconds for 95% of requests. No data corruption under load.
+
+**TEST-PERF-002: Database Query Performance Test**
+Profile all queries under simulated load. No query should take more than 100ms under normal conditions. All slow queries must be identified and optimized before launch.
+
+**TEST-PERF-003: Game Tick Stress Test**
+Run the game tick system at 10x normal event density. Verify all ticks complete without falling behind, data remains consistent, and no events are lost.
+
+**TEST-GAME-003: New Player Journey Test**
+A person who has never seen the game before plays for 30 minutes following only in-game guidance. They must be able to complete the tutorial, earn their first currency, and understand their basic options without external help.
+
+**TEST-GAME-004: Economy Simulation Test**
+Run a 1-year economy simulation with 1,000 simulated players using defined behavior patterns. Verify that the economy remains in the target wealth distribution range — no hyperinflation or economic collapse.
+
+**TEST-GAME-005: Faction System Integrity Test**
+Create a faction, recruit members, conduct faction war, transfer leadership, dissolve faction. Verify all treasury, territory, and member data handles correctly through the entire lifecycle.
+
+**TEST-MOD-001: Moderation System Test**
+Test full moderation workflow — player reports another player, ticket created, moderator reviews, action taken, player notified, appeal submitted, appeal reviewed. Every step must function correctly.
+
+**TEST-PRIVACY-001: Data Export Test**
+Request data export for a test account that has performed every type of game action. Verify that the export is complete, accurate, and in a readable format within the required timeframe.
+
+**TEST-PRIVACY-002: Account Deletion Test**
+Request account deletion. Verify that personal data is purged, game world data is anonymized correctly, and the account cannot be logged into afterward.
+
+---
+
+**🟡 MEDIUM SEVERITY TESTS** *(Must pass before open beta)*
+
+**TEST-SOCIAL-001: Chat System Stress Test**
+100 concurrent users sending messages in the same chat room. Messages must deliver in order, no messages lost, no duplicates.
+
+**TEST-SOCIAL-002: Forum Content Moderation Test**
+Submit content that violates rules through forums, private messages, and profile bios. Verify that the flagging system works and content reaches moderators correctly.
+
+**TEST-CONTENT-001: CMS Publishing Test**
+Create content in CMS, schedule it, verify it publishes at the correct time, and appears correctly formatted in the game.
+
+**TEST-NOTIFY-001: Notification Delivery Test**
+Trigger every type of notification and verify it delivers through every enabled channel within the expected timeframe.
+
+**TEST-I18N-001: Localization Test**
+Switch language to each supported language. Verify all interface text displays in the correct language with no missing strings or layout breaking due to text length differences.
+
+**TEST-ACCS-001: Accessibility Compliance Test**
+Run the full game interface through automated accessibility testing tools. Manually verify keyboard navigation through all major game actions. Test with a screen reader.
+
+**TEST-SUPPORT-001: Support Ticket Lifecycle Test**
+Submit ticket of each priority level. Verify routing, assignment, communication, and resolution tracking all function correctly.
+
+**TEST-ANTICHEAT-001: Botting Detection Test**
+Run automated scripts simulating bot behavior — repetitive actions at inhuman speed, identical timing patterns. Verify the detection system flags the behavior within the defined timeframe.
+
+**TEST-ANTICHEAT-002: Multi-Account Detection Test**
+Create multiple accounts from the same device and IP. Verify the system detects and flags the relationship without causing false positives on legitimate shared network scenarios.
+
+---
+
+**🟢 STANDARD SEVERITY TESTS** *(Must pass before launch, acceptable to be in progress at open beta)*
+
+**TEST-UX-001: Mobile Responsiveness Test**
+Every page of the game must be fully functional and visually correct on screen widths from 320px to 1920px.
+
+**TEST-EMAIL-001: Transactional Email Delivery Test**
+Trigger all transactional email types. Verify delivery, correct formatting, correct content, and unsubscribe functionality where applicable.
+
+**TEST-REFERRAL-001: Referral System Test**
+Complete a full referral cycle — player refers new player, new player registers, new player reaches activity threshold, referring player receives reward.
+
+**TEST-ACHIEVE-001: Achievement System Test**
+Trigger conditions for every achievement type. Verify the achievement records correctly, notification is sent, and reward is granted.
+
+**TEST-SEASON-001: Season Reset Test**
+Run a complete season reset in test environment. Verify leaderboards archive correctly, rewards are distributed, counters reset, and the new season begins correctly.
+
+---
+
+# ═══════════════════════════════════════════════
+# PART 2 — GLOBAL PRODUCTION PLAN
+# ═══════════════════════════════════════════════
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━━━
+## 🎮 SECTION A — 10 GAME CATEGORIES (PRODUCTION ADDITIONS)
+## ━━━━━━━━━━━━━━━━━━━━━━━
+
+*All game systems from the localhost plan apply in full. The following additions and modifications apply specifically to production.*
+
+---
+
+### **PROD GAME CATEGORY 1 — WORLD & LORE FOUNDATION (PRODUCTION)**
+
+The lore in production must be managed as a living world. The Underground Gazette publishes every week without fail — this is a production commitment. Real-world events should NEVER be directly referenced in lore — the game world is self-contained. A lore continuity manager must review all new content to ensure consistency. Player actions should have visible effects on the world — if a faction conquers a district, the district's description and atmosphere changes in game. Major story events should be preceded by in-world foreshadowing in the Gazette — making attentive players feel smart for noticing. World changes must be logged in a master lore changelog maintained internally.
+
+---
+
+### **PROD GAME CATEGORY 2 — CHARACTER & PROGRESSION (PRODUCTION)**
+
+At production scale, stat inflation must be managed — new players joining a year after launch should not be hopelessly behind. A stat cap or a soft cap system must be in place at launch. Character wipes will never happen after launch — this is a foundational promise to players. Any changes to existing characters must be grandfather-claused — players who earned stats or items under old systems keep what they earned. The prestige system must be balanced so it provides meaningful benefit without completely separating veterans from new players.
+
+---
+
+### **PROD GAME CATEGORY 3 — COMBAT SYSTEM (PRODUCTION)**
+
+At production, combat data should be analyzed continuously. Win rate by combat style, average fight duration, hospital rate — all tracked. If one style dominates, a balance patch should be deployed within 30 days of identifying the issue. Production combat must handle concurrent fights between many players without server-side conflicts. Combat results must be deterministic given the same inputs — no production-only randomness differences. Combat logs should be available to players for their own fights — so they understand what happened and why they lost.
+
+---
+
+### **PROD GAME CATEGORY 4 — CRIME & UNDERGROUND ECONOMY (PRODUCTION)**
+
+At production, crime rates across the player base should be monitored. If crime becomes too easy (too many successes), it inflates the economy — if too hard, players abandon the system. Crime NPC factions (law enforcement) should scale their response to player activity — if crime is high in a district, enforcement increases. Organized crime heists at production scale involve real human coordination — the system must be robust to player disconnects, timing issues, and rollbacks if a heist fails midway.
+
+---
+
+### **PROD GAME CATEGORY 5 — FACTION SYSTEM (PRODUCTION)**
+
+At production, factions are political entities with real stakes. Large factions will attempt to dominate — this is natural — but the system must prevent monopolies. Territory cap — a single faction cannot control more than 40% of all territory. Faction population balance — large factions should have diminishing returns (harder to coordinate, higher upkeep costs). Faction mergers — a formal system for two factions to merge rather than back-channel manipulation. Faction dissolution consequences — when a large faction dissolves or collapses, there should be clear rules for what happens to treasury, territory, and members.
+
+---
+
+### **PROD GAME CATEGORY 6 — ECONOMY (PRODUCTION)**
+
+At production, the economy will do things you didn't predict. Have an economy response team — at least one person whose job it is to monitor economy health daily. Inflation crisis response plan — if inflation exceeds threshold, a set of pre-approved interventions can be deployed immediately without a full team decision. Deflation crisis response plan — if the economy is too tight, faucets can be increased through scripted events. Black market tracking — monitor the real-money trading market for Undercity items and currency — it will emerge — have a response policy ready. Remove currency sinks should be prominent and fair-feeling to players — taxes and fees that feel like extortion will generate community anger.
+
+---
+
+### **PROD GAME CATEGORY 7 — MISSIONS & EVENTS (PRODUCTION)**
+
+At production, the events calendar should be planned 3 months in advance. World events should be major community moments — announced in advance so players can prepare and participate together. Event rewards must be desirable but not so powerful they break game balance. Players who miss an event should have a way to earn the core rewards later (possibly at higher difficulty) — FOMO mechanics breed resentment. Event post-mortems — after every major event, review player participation rate, rewards distribution, community response, and technical performance.
+
+---
+
+### **PROD GAME CATEGORY 8 — SOCIAL SYSTEMS (PRODUCTION)**
+
+At production, toxicity will be a real problem — plan for it. Automated toxicity detection in chat — flag slurs, threats, and harassment for moderator review — not auto-ban, but auto-flag. Moderator coverage plan — at production there should be moderation coverage 24 hours a day, 7 days a week across time zones. Player council formally elected — first election held 3 months after launch — results announced publicly. Mentor program at scale — track how mentored players retain vs. non-mentored players and use the data to improve or expand the program.
+
+---
+
+### **PROD GAME CATEGORY 9 — RETENTION SYSTEMS (PRODUCTION)**
+
+At production, churn analysis is a weekly activity. Identify at exactly what point players drop off — day 3? After their first loss? After their faction disbands? Each churn point needs a targeted intervention. Re-engagement campaigns — players who haven't logged in for 7 days get a personalized in-game event invite. Players who haven't logged in for 30 days get an email with a "here's what you missed" digest and a login bonus offer. Seasonal content should be compelling enough to bring back lapsed players — design each season with returnee experience in mind. Anniversary rewards create a commitment hook — players want to see what they get at 1 year, 2 years.
+
+---
+
+### **PROD GAME CATEGORY 10 — INTEGRITY SYSTEMS (PRODUCTION)**
+
+At production, cheaters will be more sophisticated. A dedicated trust and safety team — at production scale, this is not a side task. Regular security audits — external penetration testing at least once per year. Bug bounty program — formalized, with clear rewards for vulnerability reports. Real-money trading enforcement — policy should be defined and consistently applied. Bot detection should evolve — as you identify and ban bots, the bot developers will adapt — your detection must adapt too. Public ban transparency — publish periodic transparency reports on enforcement statistics (without naming individuals) — this deters cheating and builds community trust.
+
+---
+
+## ━━━━━━━━━━━━━━━━━━━━━━━
+## ⚙️ SECTION B — 40 NON-GAME CATEGORIES (PRODUCTION)
+## ━━━━━━━━━━━━━━━━━━━━━━━
+
+---
+
+### **PROD NON-GAME CATEGORY 1 — CLOUD INFRASTRUCTURE**
+
+Move from Docker on a single machine to a cloud provider (AWS, GCP, or Azure). Use managed services where possible — managed database, managed cache, managed queue — reduces operational overhead. Infrastructure as code — every cloud resource is defined in code (Terraform or equivalent) — infrastructure can be recreated from scratch in under an hour. Auto-scaling — application servers should automatically scale up when traffic increases and scale down when it decreases. Load balancer in front of all application servers. CDN for all static assets — images, CSS, JavaScript delivered from edge locations near the player. Multi-region awareness — even if not multi-region at launch, design so migration to multi-region is possible without rewriting everything.
+
+---
+
+### **PROD NON-GAME CATEGORY 2 — DATABASE PRODUCTION SETUP**
+
+Use a managed database service with automatic failover. Read replicas for all heavy read operations — analytics queries, leaderboards, player searches should not hit the primary database. Database connection pooling — not every application process holds its own connection — connections are shared efficiently. Point-in-time recovery enabled — any point in the last 35 days can be recovered. Database performance monitoring — slow query alerts, connection count alerts, storage usage alerts. Regular index review — indexes that aren't being used should be removed (they slow writes). Planned downtime for major database migrations — communicated to players in advance. Database version — always run a supported version — never more than one major version behind latest.
+
+---
+
+### **PROD NON-GAME CATEGORY 3 — DEPLOYMENT PIPELINE**
+
+Zero-downtime deployments — players should never see the game go down for a code deployment. Blue-green or rolling deployment strategy. Automated deployment pipeline — code merged to main triggers automated tests, if tests pass, deployment to staging, manual approval required for production deployment. Staging environment must mirror production exactly — same infrastructure size, same data (anonymized), same configuration. Deployment rollback — if a deployment causes issues, reverting to the previous version should take less than 5 minutes. Deployment frequency target — aim for multiple deployments per week — small frequent deployments are safer than large infrequent ones. Deployment notifications — the team and player-facing status page are updated for every deployment.
+
+---
+
+### **PROD NON-GAME CATEGORY 4 — CONTENT DELIVERY & PERFORMANCE**
+
+Global CDN for all static content — player in Asia gets assets from an Asian edge node, player in Europe from a European node. Image optimization pipeline — all images automatically compressed and served in modern formats. Page load time target: Under 3 seconds on a 4G mobile connection globally. API response time target: Under 500ms for 99% of requests under normal load. Real user monitoring — track actual player experience, not just server-side metrics. Performance budget — define maximum allowed sizes for page assets — if a change exceeds the budget, it must be optimized or justified. Regular performance audits — monthly review of performance metrics and identification of regressions.
+
+---
+
+### **PROD NON-GAME CATEGORY 5 — SECURITY OPERATIONS**
+
+Security is ongoing at production — not a one-time setup. Web Application Firewall in production — protect against common attack patterns. DDoS protection — at production, you will be targeted — have DDoS mitigation in place before launch. Security monitoring — real-time alerts for suspicious patterns (unusual login rates, mass account creation, API abuse). Incident response plan — a documented, practiced plan for what to do when a security incident occurs. Security training for all team members — phishing awareness, password hygiene, secure coding practices. Third-party security audit — before launch and annually thereafter. Vulnerability disclosure policy — publicly stated process for external researchers to responsibly report vulnerabilities.
+
+---
+
+### **PROD NON-GAME CATEGORY 6 — GLOBAL COMPLIANCE**
+
+GDPR for European players — data processing agreements, right to erasure, data portability. CCPA for California players. COPPA for any players under 13 (strong recommendation: enforce 16+ minimum). Data residency requirements — some countries require player data to remain in-country (Russia, China, India) — have a position on whether to serve these markets and what infrastructure it requires. Payment regulations — PCI DSS compliance for handling payment card data (use a payment processor that handles this so you don't store card data yourself). Local gaming regulations — some countries require game registration or licensing — research before marketing in those countries. Tax compliance — sales tax, VAT, and GST obligations by market.
+
+---
+
+### **PROD NON-GAME CATEGORY 7 — SCALING STRATEGY**
+
+Define the scaling triggers — at X concurrent users, add application server instances. At Y database read volume, add read replica. Have the scaling events automated where possible — auto-scaling groups. Capacity planning — project 6 months ahead based on growth rate — order or pre-provision infrastructure before it's needed, not after you've hit limits. Horizontal vs. vertical scaling decisions for each component — documented, not improvised. Database scaling plan — when the primary database reaches a size or load threshold, what is the plan (read replicas, partitioning, new database technology)? Cost monitoring — cloud infrastructure costs should be reviewed weekly — unexpected cost spikes indicate either growth (good) or a misconfiguration (bad).
+
+---
+
+### **PROD NON-GAME CATEGORY 8 — STATUS PAGE & COMMUNICATION**
+
+A public status page — players can see the current status of all game systems. Status should be updated within 5 minutes of an incident beginning. Status categories: All Systems Operational, Minor Issue (reduced performance), Major Issue (significant feature unavailable), Outage (game unavailable). Post-incident reports — after any major incident, publish a post-mortem within 72 hours — what happened, why, what was done, and what will prevent recurrence. Planned maintenance communicated minimum 48 hours in advance. Incident communication tone — honest, timely, and without unnecessary technical jargon. Players hate silence during outages more than they hate the outage itself.
+
+---
+
+### **PROD NON-GAME CATEGORY 9 — PRODUCTION MONITORING**
+
+Full observability: Metrics (what is happening), Logs (what happened in detail), Traces (how a request flowed through the system). On-call rotation — someone is always responsible for responding to production alerts. Alert thresholds — calibrated so on-call isn't woken up for minor fluctuations but is immediately notified of real problems. Dashboard for game health: Active players, Requests per second, Error rate, Database performance, Queue depth, Cache hit rate — visible at all times. Economy health dashboard: Currency in circulation, Transaction volume, Market activity, Wealth distribution. Weekly production review — review the past week's metrics as a team — catch trends before they become crises.
+
+---
+
+### **PROD NON-GAME CATEGORY 10 — PRODUCTION TESTING (ONGOING)**
+
+Testing does not stop at launch. Continuous integration — all code changes run the full test suite. Canary deployments — deploy new code to 5% of servers first, monitor for issues, then roll out to all servers. Chaos engineering — intentionally introduce failures in a controlled way to verify the system recovers gracefully. Synthetic monitoring — automated scripts that continuously play through the game's key flows and alert if anything breaks. Load testing before every major feature launch — not just at initial launch. A/B testing infrastructure for game mechanic variations — test changes on a subset of players before rolling out to all. Penetration testing — external security testing before each major release. Regular database integrity checks — automated verification that data relationships are valid.
+
+---
+
+### **PROD NON-GAME CATEGORIES 11-40:**
+
+*These mirror the localhost categories 11-40 with production-specific considerations:*
+
+**11. Version Control** — Protected main branch, signed commits required, automated deployment gates.
+
+**12. Documentation** — Public API documentation for any third-party integrations, public changelog for players.
+
+**13. Onboarding** — A/B tested tutorial variations, dropout point analysis, constant iteration.
+
+**14. Localization** — Professional translation review for each new language before launch in that market.
+
+**15. CMS** — Production CMS with role-based access, audit trails, and scheduled publishing.
+
+**16. Payments** — Live payment processor, PCI compliant, chargeback monitoring, fraud detection.
+
+**17. Email** — Dedicated sending IP, reputation monitoring, deliverability above 98%.
+
+**18. Privacy** — DPA agreements with all data processors, privacy impact assessments for new features.
+
+**19. Economy Balancing** — Live economy dashboard, weekly review, fast intervention capability.
+
+**20. Game Balancing** — Data-driven, A/B tested where possible, community feedback integrated.
+
+**21. Rate Limiting** — Adaptive rate limiting that tightens during attacks, loosens during normal operation.
+
+**22. Backup & Recovery** — Automated, tested, geographically redundant, encrypted, documented RPO and RTO.
+
+**23. Feature Flags** — Production feature flag system with percentage rollout capability.
+
+**24. Analytics** — Real-time analytics pipeline, retention cohort tracking, LTV calculation.
+
+**25. Support** — Full ticketing system, trained support team, escalation paths, satisfaction tracking.
+
+**26. Community Management** — Full-time community manager, 24/7 moderation coverage, player council active.
+
+**27. Legal** — All legal documents live, jurisdiction counsel on retainer, regulatory compliance verified.
+
+**28. Infrastructure** — Cloud-native, auto-scaling, infrastructure as code, cost-optimized.
+
+**29. Content Pipeline** — 3-month content calendar always maintained, emergency content ready.
+
+**30. Narrative** — Lore continuity manager, style guide enforced, community lore wiki supported.
+
+**31. Art Direction** — Full design system, asset pipeline for consistent creation, brand guidelines public.
+
+**32. Audio** — CDN-served audio, browser compatibility tested, volume settings saved server-side.
+
+**33. Accessibility** — Regular audits, user testing with disabled players, continuous improvement.
+
+**34. Beta Testing** — Post-launch beta for major new features before full release.
+
+**35. Launch Planning** — Continuous "launch readiness" mindset for every major feature.
+
+**36. Competitive Analysis** — Monthly formal review, player feedback mining, innovation tracking.
+
+**37. Financial Planning** — Monthly P&L review, runway tracking, growth projections updated quarterly.
+
+**38. Team Structure** — Formal org chart, documented responsibilities, performance reviews quarterly.
+
+**39. Roadmap** — Public roadmap (high-level), internal detailed roadmap, quarterly revision.
+
+**40. Production Critical Tests Master List** — All tests from localhost plan run continuously in production via synthetic monitoring, with additional production-specific tests for global performance, multi-region data consistency, and real payment processing.
+
+---
+
+# ═══════════════════════════
+# FOUNDER'S FINAL STATEMENT
+# ═══════════════════════════
+
+> This plan is complete. Every category from game content to infrastructure to legal to financial has been addressed. If you follow this plan strictly — from localhost to production — Undercity will not just be a Torn City competitor. It will be the game that makes Torn City irrelevant. The difference between us and every other game that tried to compete with Torn City is this: **we planned everything before we built anything.** Now go build.
+
+---
+
+*Plan Version 1.0 — Undercity Game Development Bible*
+*Classification: Internal — Founder Level*

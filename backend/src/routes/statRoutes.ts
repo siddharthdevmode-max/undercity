@@ -16,7 +16,6 @@ const allocateSchema = z.object({
 const router = Router();
 router.use(noCache);
 
-// GET /stats — current battle stats + unspent points
 router.get("/", verifyFirebaseToken, statLimiter, asyncHandler(async (req, res) => {
   const uid = req.firebaseUser!.uid;
   const r = await pool.query(
@@ -28,7 +27,6 @@ router.get("/", verifyFirebaseToken, statLimiter, asyncHandler(async (req, res) 
   res.json(r.rows[0]);
 }));
 
-// POST /stats/allocate — spend unspent points on a stat
 router.post("/allocate", verifyFirebaseToken, statLimiter, validate(allocateSchema), asyncHandler(async (req, res) => {
   const uid = req.firebaseUser!.uid;
   const { stat, amount } = req.body;

@@ -1,11 +1,3 @@
-// ============================================================
-// AUTH ROUTES — UNDERCITY
-// POST /sync              — Register or return existing user
-// GET  /me                — Get current user
-// POST /onboarding-complete
-// GET  /check-username/:username
-// DELETE /account         — Self-deletion (GDPR)
-// ============================================================
 
 import { Router } from "express";
 import { verifyFirebaseToken, revokeUserSession } from "../middleware/firebaseAuth";
@@ -43,8 +35,6 @@ const USER_FIELDS = `
   created_at
 `;
 
-// BUG FIX: happiness default is 100 (not 50)
-// Migration 015 sets default: 100 — INSERT must match
 const NEW_USER_DEFAULTS = {
   money:      750,
   level:      1,
@@ -71,7 +61,6 @@ function generateFallbackUsername(base: string): string {
   return base.slice(0, 16) + suffix;
 }
 
-// ── POST /sync ────────────────────────────────────────────
 
 router.post(
   "/sync",
@@ -195,7 +184,6 @@ router.post(
   })
 );
 
-// ── GET /me ───────────────────────────────────────────────
 
 router.get(
   "/me",
@@ -215,7 +203,6 @@ router.get(
   })
 );
 
-// ── POST /onboarding-complete ─────────────────────────────
 
 router.post(
   "/onboarding-complete",
@@ -224,7 +211,6 @@ router.post(
   asyncHandler(async (req, res) => {
     const { uid } = req.firebaseUser!;
 
-    // BUG FIX: set onboarding_completed_at timestamp
     const result = await pool.query(
       `UPDATE users
        SET onboarding_completed     = TRUE,
@@ -245,7 +231,6 @@ router.post(
   })
 );
 
-// ── GET /check-username/:username ─────────────────────────
 
 router.get(
   "/check-username/:username",
@@ -285,7 +270,6 @@ router.get(
   })
 );
 
-// ── DELETE /account ───────────────────────────────────────
 
 router.delete(
   "/account",
@@ -321,8 +305,6 @@ router.delete(
       [uid, `deleted_${Date.now()}@deleted.invalid`, `deleted_${user.id}`]
     );
 
-    // BUG FIX: revoke Firebase token — without this, deleted user's
-    // token is valid for up to 60 more minutes
     await Promise.allSettled([
       revokeUserSession(uid),
       invalidateBanCache(uid),

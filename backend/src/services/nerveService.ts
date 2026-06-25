@@ -1,20 +1,9 @@
-// ============================================================
-// NERVE SERVICE — UNDERCITY
-//
-// Tier-aware nerve regeneration via per-user timestamp.
-// The game tick calls regenNerveByTier() every 60s.
-// Each tier runs a batched UPDATE — efficient, no per-user loops.
-//
-// citizen and player share the same regen rate (300s).
-// They are combined into a single query for efficiency.
-// ============================================================
 
 import { Pool, PoolClient } from "pg";
 import { tickPool as pool } from "../config/database";
 import { logger }           from "../utils/logger";
 import { TIER_CONFIG, type UserTier } from "../config/tiers";
 
-// ── Types ──────────────────────────────────────────────────
 
 export interface NerveRegenResult {
   player_citizen: number;   // combined (same regen rate)
@@ -22,11 +11,8 @@ export interface NerveRegenResult {
   total:          number;
 }
 
-// ── Main regen function (called from gameTick) ─────────────
 
 export async function regenNerveByTier(): Promise<NerveRegenResult> {
-  // BUG FIX: player and citizen share 300s regen rate — combine into one query
-  // contributor is 180s — separate query
 
   const [combinedResult, contribResult] = await Promise.allSettled([
     regenNerveForTiers(["player", "citizen"], TIER_CONFIG.player.nerveRegenSec),
@@ -52,14 +38,11 @@ export async function regenNerveByTier(): Promise<NerveRegenResult> {
   };
 }
 
-// ── Per-tier-group regen ───────────────────────────────────
 
 async function regenNerveForTiers(
   tiers:    UserTier[],
   regenSec: number
 ): Promise<number> {
-  // Process in batches to reduce lock contention on large tables
-  // BUG FIX: LIMIT 500 per batch — avoids locking thousands of rows simultaneously
   const BATCH_SIZE = 500;
   let totalUpdated = 0;
 
@@ -103,12 +86,10 @@ async function regenNerveForTiers(
   return totalUpdated;
 }
 
-// ── Deduct nerve (used by crimeService) ────────────────────
 
 export async function deductNerve(
   userId: number,
   amount: number,
-  // BUG FIX: correct union type — both Pool and PoolClient have .query()
   client?: PoolClient | Pool
 ): Promise<{ success: boolean; currentNerve: number }> {
   const db = client ?? pool;
@@ -141,7 +122,6 @@ export async function deductNerve(
   };
 }
 
-// ── Get nerve status for a user ────────────────────────────
 
 export interface NerveStatus {
   nerve:            number;

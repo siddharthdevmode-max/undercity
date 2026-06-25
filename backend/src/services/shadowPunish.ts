@@ -1,17 +1,6 @@
 import { randomInt }    from "crypto";
 import { CrimeSpecial } from "../models/crimeModels";
 
-// ============================================================
-// SHADOW PUNISHMENT SYSTEM
-// Silently nerfs cheaters without telling them
-//
-// Tiers:
-//   CLEAN       (70+)  — no punishment
-//   WATCHED     (40-69) — light nerf (50% money, 50% points, 75% XP)
-//   SUSPICIOUS  (20-39) — heavy nerf (10% money, 0 points, 20% XP)
-//   SHADOW_BANNED (1-19) — 95% forced fail
-//   HARD_BANNED (0)    — safety net zero (should never reach here)
-// ============================================================
 
 export interface CrimeOutcomeForPunish {
   outcome:       "success" | "fail" | "crit_fail" | "special";
@@ -33,15 +22,10 @@ export function applyShadowPunishment(
   isImmune:   boolean = false
 ): CrimeOutcomeForPunish {
 
-  // 🛡️ Devs/admins: NEVER get nerfed
   if (isImmune) return outcome;
 
-  // ── CLEAN tier (70+): no punishment ──────────────────────
-  // Explicitly return early — avoids falling through to fallback
   if (trustScore >= 70) return outcome;
 
-  // ── WATCHED tier (40–69): light nerf ──
-  // They notice nothing — just slightly less money
   if (trustScore >= 40) {
     return {
       ...outcome,
@@ -51,8 +35,6 @@ export function applyShadowPunishment(
     };
   }
 
-  // ── SUSPICIOUS tier (20–39): heavy nerf ──
-  // Money gutted, no points, reduced XP
   if (trustScore >= 20) {
     return {
       ...outcome,
@@ -63,15 +45,9 @@ export function applyShadowPunishment(
     };
   }
 
-  // ── SHADOW_BANNED tier (1–19): 95% forced fail ──
-  // They think they're playing normally
   if (trustScore >= 1) {
-    // crypto.randomInt is cryptographically safe — Math.random() is NOT
-    // Math.random() is predictable in V8; an attacker knowing the threshold
-    // can statistically probe until they get through the 5% window
     const random = randomInt(0, 100);
 
-    // 95% chance: forced fail (not crit_fail)
     if (random < 95 && outcome.outcome !== "crit_fail") {
       return {
         ...outcome,
@@ -85,7 +61,6 @@ export function applyShadowPunishment(
       };
     }
 
-    // Crit fail: double jail time
     if (outcome.outcome === "crit_fail") {
       return {
         ...outcome,
@@ -96,7 +71,6 @@ export function applyShadowPunishment(
       };
     }
 
-    // Remaining 5%: tiny money, no points, no specials
     return {
       ...outcome,
       reward_money:  Math.floor(outcome.reward_money * 0.05),
@@ -106,9 +80,6 @@ export function applyShadowPunishment(
     };
   }
 
-  // ── HARD_BANNED fallback (score = 0) ──
-  // Should never reach here — banCheck blocks hard banned users.
-  // Safety net: zero everything in case they slip through.
   return {
     ...outcome,
     outcome:       "fail",

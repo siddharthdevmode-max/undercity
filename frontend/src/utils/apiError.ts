@@ -1,8 +1,3 @@
-// ============================================================
-// TYPED API ERROR
-// Preserves HTTP status code and error code from API response
-// Used throughout the frontend service layer
-// ============================================================
 
 export class ApiError extends Error {
   public readonly statusCode: number;

@@ -6,11 +6,6 @@ import {
 } from '../utils/cookieConsent';
 import { initAnalytics, optInAnalytics, optOutAnalytics } from '../services/analytics';
 
-// ============================================================
-// COOKIE CONSENT BANNER — GDPR/ePrivacy compliant
-// PostHog initialized here — after user makes consent decision.
-// Never initializes before consent is given.
-// ============================================================
 
 export default function CookieBanner() {
   const [visible,     setVisible]     = useState(false);
@@ -21,11 +16,9 @@ export default function CookieBanner() {
   useEffect(() => {
     const consent = getCookieConsent();
     if (!consent?.decided) {
-      // Show banner after short delay so page loads first
       const t = setTimeout(() => setVisible(true), 800);
       return () => clearTimeout(t);
     }
-    // Already decided — init analytics with stored preference
     initAnalytics(consent.analytics ?? false);
   }, []);
 
@@ -63,20 +56,17 @@ export default function CookieBanner() {
       aria-modal="true"
       aria-label="Cookie consent"
     >
-      {/* Header */}
       <div className="cb-header">
         <span className="cb-icon" aria-hidden="true">🍪</span>
         <h2 className="cb-title">Cookie Preferences</h2>
       </div>
 
-      {/* Description */}
       <p className="cb-desc">
         We use essential cookies to run the game and functional cookies
         to remember your preferences. No advertising cookies — ever.{' '}
         <a href="/legal/cookies" className="cb-link">Learn more</a>
       </p>
 
-      {/* Detail panel */}
       {showDetails && (
         <div className="cb-details">
           <div className="cb-detail-row">
@@ -117,7 +107,6 @@ export default function CookieBanner() {
         </div>
       )}
 
-      {/* Primary actions */}
       <div className="cb-actions">
         <button className="cb-btn cb-btn-primary" onClick={handleAcceptAll}>
           Accept All
@@ -127,7 +116,6 @@ export default function CookieBanner() {
         </button>
       </div>
 
-      {/* Secondary actions */}
       <div className="cb-secondary">
         <button
           className="cb-text-btn"

@@ -1,9 +1,3 @@
-// ============================================================
-// HEALTH ROUTES — UNDERCITY
-// GET /health          — liveness probe (no DB/Redis)
-// GET /health/detailed — readiness probe with service checks
-// GET /health/metrics  — Prometheus metrics (internal only)
-// ============================================================
 
 import { Router, Request, Response } from "express";
 import { pool, getPoolStats } from "../config/database";
@@ -92,13 +86,11 @@ function checkSockets() {
   }
 }
 
-// ── GET /health ───────────────────────────────────────────
 
 router.get("/", noCache, (_req: Request, res: Response) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// ── GET /health/detailed ─────────────────────────────────
 
 router.get("/detailed", noCache, asyncHandler(async (_req, res) => {
   if (detailedCache && Date.now() - detailedCache.timestamp < DETAILED_CACHE_TTL_MS) {
@@ -135,10 +127,8 @@ router.get("/detailed", noCache, asyncHandler(async (_req, res) => {
   res.status(overallStatus === "ok" ? 200 : 503).json(payload);
 }));
 
-// ── GET /health/metrics ───────────────────────────────────
 
 router.get("/metrics", internalOnly, noCache, asyncHandler(async (_req, res) => {
-  // BUG FIX: use cached detailed data if fresh — avoids double DB/Redis ping
   let db: Awaited<ReturnType<typeof checkDatabase>>;
   let redisCheck: Awaited<ReturnType<typeof checkRedis>>;
 

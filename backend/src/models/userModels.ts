@@ -1,7 +1,3 @@
-// ============================================================
-// USER MODELS — UNDERCITY
-// UserRow type, DB query helpers, and game formula functions.
-// ============================================================
 
 import { PoolClient } from "pg";
 import type { UserTier } from "../config/tiers";
@@ -25,7 +21,6 @@ export interface UserRow {
   jail_until:          string | null;
   federal_jail_until:  string | null;
   last_crime_at:       string | null;
-  // BUG FIX: missing columns added
   last_nerve_update:   string | null;
   last_energy_update:  string | null;
   last_seen_at:        string | null;

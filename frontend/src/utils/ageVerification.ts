@@ -1,7 +1,3 @@
-// ============================================================
-// AGE VERIFICATION HELPERS
-// Separated so fast refresh works on AgeGate component
-// ============================================================
 
 const AGE_KEY = 'uc_age_verified';
 

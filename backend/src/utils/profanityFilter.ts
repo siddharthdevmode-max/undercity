@@ -1,13 +1,4 @@
-// ============================================================
-// PROFANITY FILTER — UNDERCITY
-// Dependency-free username filter.
-// We intentionally avoid runtime dependencies here because:
-// - username validation must never fail due to module format issues
-// - this code is called in auth flows and must stay stable
-// ============================================================
 
-// ─── Reserved Names ──────────────────────────────────────
-// Exact match only — case-insensitive
 const RESERVED_NAMES = new Set([
   "admin", "administrator", "moderator", "mod", "staff",
   "undercity", "support", "system", "root", "superuser",
@@ -16,9 +7,6 @@ const RESERVED_NAMES = new Set([
   "anonymous", "user", "test", "guest", "official",
 ]);
 
-// ─── Profanity Lexicon ───────────────────────────────────
-// We only match WHOLE PARTS after splitting on separators.
-// This avoids false positives like "scunthorpe"-style issues.
 const PROFANE_PARTS = new Set([
   "shit",
   "fuck",
@@ -37,19 +25,12 @@ const PROFANE_PARTS = new Set([
   "nazi",
 ]);
 
-// ─── Profanity Check ─────────────────────────────────────
-// Strategy:
-// - exact reserved-name block
-// - split username on separators (_, -, digits)
-// - check each resulting part as a whole token
 
 export function isProfane(username: string): boolean {
   const lower = username.toLowerCase();
 
-  // Exact reserved name match
   if (RESERVED_NAMES.has(lower)) return true;
 
-  // Split on common separators and digits
   const parts = lower.split(/[_\-0-9]+/).filter(Boolean);
 
   for (const part of parts) {
@@ -61,7 +42,6 @@ export function isProfane(username: string): boolean {
   return false;
 }
 
-// ─── Username Validator ──────────────────────────────────
 export function isValidUsername(username: string): {
   valid:   boolean;
   reason?: string;

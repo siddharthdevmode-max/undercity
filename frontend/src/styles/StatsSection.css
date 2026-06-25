@@ -61,7 +61,6 @@
   margin-top: 16px;
 }
 
-/* Stat card */
 .stat-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -86,7 +85,6 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Odometer digits */
 .odometer {
   display: flex;
   gap: 4px;
@@ -115,7 +113,6 @@
   color: var(--text-secondary);
 }
 
-/* Divider under digits */
 .stat-divider {
   width: 60px;
   height: 2px;
@@ -123,7 +120,6 @@
   border-radius: 2px;
 }
 
-/* Labels */
 .stat-label {
   font-size: 14px;
   letter-spacing: 3px;
@@ -152,7 +148,6 @@
   text-align: center;
 }
 
-/* ── Eyebrow row with icon ── */
 .stats-eyebrow-row {
   display: flex;
   align-items: center;
@@ -173,7 +168,6 @@
   50%       { opacity: 0.4; }
 }
 
-/* ── Pre-launch note ── */
 .stats-prelaunch {
   font-size: 13px;
   color: var(--text-secondary);
@@ -192,12 +186,10 @@
   text-decoration: underline;
 }
 
-/* ── Stats grid spacing fix ── */
 .stats-grid + .stats-grid {
   margin-top: 12px;
 }
 
-/* ── Countdown ── */
 .countdown {
   display: flex;
   flex-direction: column;

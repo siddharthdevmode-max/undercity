@@ -4,11 +4,6 @@ import { toastManager } from "../../utils/toast";
 import type { ToastData, ToastType } from "../../utils/toast";
 import "../../styles/Toast.css";
 
-// ============================================================
-// TOAST CONTAINER + TOAST ITEM
-// Only component exports in this file.
-// toast singleton lives in utils/toast.ts
-// ============================================================
 
 export function ToastContainer() {
   const [toasts, setToasts] = useState<ToastData[]>([]);

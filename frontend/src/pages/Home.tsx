@@ -45,7 +45,6 @@ export default function Home() {
 
   return (
     <Shell>
-      {/* ── Announcements ── */}
       {announcements.length > 0 && (
         <div className="hq-announcements">
           {announcements.map((a) => (
@@ -60,7 +59,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── Welcome Hero ── */}
       <div className="hq-hero">
         <div className="hq-hero-left">
           <span className="hq-eyebrow">CRIMINAL HQ</span>
@@ -81,7 +79,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Resource Strip ── */}
       <div className="hq-resource-strip">
         <div className="resource-card">
           <span className="resource-label">
@@ -125,10 +122,8 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Main Grid ── */}
       <div className="hq-main-grid">
 
-        {/* Empire Status */}
         <div className="hq-panel">
           <div className="hq-panel-header">
             <span className="hq-panel-accent" />
@@ -186,7 +181,6 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Operations */}
         <div className="hq-panel">
           <div className="hq-panel-header">
             <span className="hq-panel-accent" />

@@ -1,35 +1,15 @@
-// ============================================================
-// DATABASE POOL — UNDERCITY
-// ============================================================
-// Production-tuned pg.Pool with:
-//   - Per-connection session config (statement/lock timeouts)
-//   - Separate tick pool (game systems never starve HTTP reqs)
-//   - Pool exhaustion alerting with cooldown
-//   - withTransaction + withSavepoint helpers
-//   - Safe for localhost and VPS without code changes
-//
-// SSL:
-//   Localhost:  DATABASE_SSL=false  (default)
-//   VPS/Managed DB: DATABASE_SSL=true, configure DATABASE_SSL_REJECT_UNAUTHORIZED
-// ============================================================
 
 import { Pool, PoolClient } from "pg";
 import { logger }           from "../utils/logger";
 import { config }           from "./index";
 import { Alerts }           from "../utils/alerts";
 
-// ── SSL Config ────────────────────────────────────────────
 
 const sslConfig = config.databaseSsl
   ? { rejectUnauthorized: config.databaseSslRejectUnauthorized }
   : false;
 
-// ── Pool Factory ──────────────────────────────────────────
 
-/**
- * Creates a pg.Pool and attaches session config + error logging.
- * Extracted so both main pool and tick pool share the same setup.
- */
 function createPool(options: {
   name:          string;
   max:           number;
@@ -48,13 +28,6 @@ function createPool(options: {
     application_name:        `undercity-${options.name}-${config.nodeEnv}`,
   });
 
-  // ── Per-connection session config ──────────────────────
-  // NOTE: Session-level SET via pool.on("connect") with async
-  // queries caused race conditions in pg<9 (client.query()
-  // called concurrently with the app's first pool.query()).
-  // Removed for now. Connection string parameters
-  // (options=-c statement_timeout=10s) should be added to
-  // DATABASE_URL in production when pg v9+ is available.
 
   pool.on("error", (err: Error) => {
     logger.error(`[DB:${options.name}] Pool error`, {
@@ -70,9 +43,6 @@ function createPool(options: {
   return pool;
 }
 
-// ── Main Pool ─────────────────────────────────────────────
-// Handles all HTTP request queries.
-// Sized for ~1000 concurrent users (tune with load testing).
 
 export const pool = createPool({
   name:           "main",
@@ -82,10 +52,6 @@ export const pool = createPool({
   allowExitOnIdle: config.isTest,
 });
 
-// ── Tick Pool ─────────────────────────────────────────────
-// Dedicated pool for game tick bulk queries.
-// Isolated so game systems NEVER starve user-facing requests.
-// 5 connections handles 7 parallel tick tasks with headroom.
 
 export const tickPool = createPool({
   name:      "tick",
@@ -94,13 +60,7 @@ export const tickPool = createPool({
   acquireMs: 5_000,
 });
 
-// ── Pool Stats Helper ─────────────────────────────────────
 
-/**
- * Returns stats for a pool in a consistent shape.
- * The waitingCount is not exposed in official pg types
- * but exists at runtime — safe cast documented here.
- */
 function poolStats(p: Pool) {
   return {
     total:   p.totalCount,
@@ -109,7 +69,6 @@ function poolStats(p: Pool) {
   };
 }
 
-/** Returns pool stats for the health endpoint. */
 export function getPoolStats() {
   return {
     main: poolStats(pool),
@@ -117,15 +76,6 @@ export function getPoolStats() {
   };
 }
 
-// ── Pool Exhaustion Monitor ───────────────────────────────
-// Alerts when main pool has sustained high wait count.
-// Only runs in production — dev/test don't need alert noise.
-//
-// Strategy:
-//   - Polls every 30s
-//   - Alerts only after 2 consecutive high-wait polls (60s sustained)
-//   - 5-minute cooldown between alerts (no alert spam)
-//   - Interval is unref'd so it doesn't block graceful shutdown
 
 if (config.isProduction) {
   const HIGH_WAIT_THRESHOLD   = 5;
@@ -157,13 +107,9 @@ if (config.isProduction) {
     }
   }, 30_000);
 
-  // unref() — this interval must not keep the process alive
-  // during graceful shutdown. When httpServer closes, this
-  // interval will be garbage collected naturally.
   monitor.unref();
 }
 
-// ── Health Check ──────────────────────────────────────────
 
 export async function testDatabaseConnection(): Promise<void> {
   const client = await pool.connect();
@@ -179,18 +125,12 @@ export async function testDatabaseConnection(): Promise<void> {
   }
 }
 
-// ── Transaction Helper ────────────────────────────────────
-// Automatically rolls back on error.
-// Warns on nested calls — Postgres silently ignores nested BEGIN.
-// For nested operations use withSavepoint() instead.
 
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>
 ): Promise<T> {
   const client = await pool.connect();
 
-  // Detect accidental nesting — Postgres ignores nested BEGIN
-  // but the outer COMMIT/ROLLBACK affects ALL nested work
   const existingTx = await client
     .query<{ txid: string }>("SELECT txid_current_if_assigned() AS txid")
     .then((r) => r.rows[0]?.txid)
@@ -224,21 +164,12 @@ export async function withTransaction<T>(
   }
 }
 
-// ── Savepoint Helper ──────────────────────────────────────
-// For nested operations inside an existing transaction.
-// Rolls back only to the savepoint, not the whole transaction.
-//
-// Usage:
-//   await withTransaction(async (client) => {
-//     await withSavepoint(client, "create_item", async (c) => { ... })
-//   })
 
 export async function withSavepoint<T>(
   client:  PoolClient,
   name:    string,
   fn:      (client: PoolClient) => Promise<T>
 ): Promise<T> {
-  // Sanitise name — savepoints must be valid SQL identifiers
   const safeName = name.replace(/[^a-z0-9_]/gi, "_");
 
   await client.query(`SAVEPOINT ${safeName}`);

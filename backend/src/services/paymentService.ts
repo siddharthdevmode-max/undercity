@@ -1,24 +1,3 @@
-// ============================================================
-// PAYMENT SERVICE — UNDERCITY
-// Handles tier activation after Lemon Squeezy webhook events.
-//
-// IDEMPOTENCY:
-//   All operations use ON CONFLICT to be safe for retries.
-//   Lemon Squeezy may deliver webhooks more than once.
-//   payment_logs uses payment_session_id as unique key.
-//
-// TRANSACTION SAFETY:
-//   All DB writes are wrapped in withTransaction().
-//   If email queue fails, DB is already committed — that's fine.
-//   Email is best-effort, tier activation is not.
-//
-// SUPPORTED EVENTS:
-//   order_created          → activate Black Card (citizen, 31 days)
-//   subscription_created   → activate Contributor
-//   subscription_renewed   → extend Contributor expiry
-//   subscription_cancelled → schedule downgrade on expiry
-//   subscription_expired   → downgrade to player immediately
-// ============================================================
 
 import { withTransaction }   from "../config/database";
 import { pool }              from "../config/database";
@@ -34,7 +13,6 @@ import {
   type UserTier,
 }                            from "../config/tiers";
 
-// ── Types ──────────────────────────────────────────────────
 
 export interface LemonSqueezyWebhookPayload {
   meta: {
@@ -73,7 +51,6 @@ export interface TierActivationResult {
   message:     string;
 }
 
-// ── Main webhook processor ─────────────────────────────────
 
 export async function processWebhookEvent(
   payload:   LemonSqueezyWebhookPayload,
@@ -89,15 +66,11 @@ export async function processWebhookEvent(
     message:     "skipped",
   };
 
-  // ── Only handle events we care about ──────────────────
   if (!HANDLED_WEBHOOK_EVENTS.has(eventName)) {
     logger.debug("Payment: ignoring unhandled event", { eventName });
     return EMPTY;
   }
 
-  // ── Resolve firebase_uid ───────────────────────────────
-  // Lemon Squeezy passes custom_data from checkout URL params
-  // We embed firebase_uid when building the checkout URL
   const firebaseUid = payload.meta?.custom_data?.firebase_uid?.trim();
 
   if (!firebaseUid) {
@@ -105,7 +78,6 @@ export async function processWebhookEvent(
       eventName,
       dataId: payload.data?.id,
     });
-    // Don't fail — log and alert for manual resolution
     void Alerts.systemError(
       "Payment webhook missing firebase_uid",
       `Event: ${eventName} | Data ID: ${payload.data?.id}`,
@@ -114,7 +86,6 @@ export async function processWebhookEvent(
     return { ...EMPTY, message: "missing_firebase_uid" };
   }
 
-  // ── Resolve tier from variant ──────────────────────────
   const variantId = String(
     payload.data?.attributes?.variant_id ??
     payload.data?.attributes?.first_order_item?.variant_id ??
@@ -123,7 +94,6 @@ export async function processWebhookEvent(
 
   const tier = getTierForVariant(variantId);
 
-  // ── Route by event type ────────────────────────────────
   switch (eventName) {
     case "order_created":
       return activateOneTimePurchase(payload, firebaseUid, tier, eventName);
@@ -144,7 +114,6 @@ export async function processWebhookEvent(
   }
 }
 
-// ── One-time purchase (Black Card) ─────────────────────────
 
 async function activateOneTimePurchase(
   payload:     LemonSqueezyWebhookPayload,
@@ -170,7 +139,6 @@ async function activateOneTimePurchase(
 
   try {
     await withTransaction(async (client) => {
-      // Get user
       const userR = await client.query<{
         id: number; username: string; email: string;
         tier_expires_at: string | null;
@@ -187,7 +155,6 @@ async function activateOneTimePurchase(
       const user     = userR.rows[0]!;
       const expiry   = calcTierExpiry("citizen", user.tier_expires_at);
 
-      // Activate tier
       await client.query(
         `UPDATE users
          SET    user_tier       = 'citizen',
@@ -199,7 +166,6 @@ async function activateOneTimePurchase(
         [expiry, firebaseUid]
       );
 
-      // Log payment — idempotent via ON CONFLICT
       await client.query(
         `INSERT INTO payment_logs
            (user_id, payment_session_id, points_added, amount_cents, pack_id)
@@ -214,7 +180,6 @@ async function activateOneTimePurchase(
       sessionId,
     });
 
-    // Best-effort email — after transaction commits
     void _sendTierEmail(firebaseUid, "citizen", "Black Card");
 
     return {
@@ -239,7 +204,6 @@ async function activateOneTimePurchase(
   }
 }
 
-// ── Subscription (Contributor) ─────────────────────────────
 
 async function activateSubscription(
   payload:     LemonSqueezyWebhookPayload,
@@ -331,9 +295,6 @@ async function activateSubscription(
   }
 }
 
-// ── Cancellation ───────────────────────────────────────────
-// Subscription cancelled = keep tier until expiry, then downgrade
-// gameTick.ts already handles tier expiry → downgrade to player
 
 async function handleCancellation(
   payload:     LemonSqueezyWebhookPayload,
@@ -341,8 +302,6 @@ async function handleCancellation(
   eventName:   string
 ): Promise<TierActivationResult> {
   try {
-    // tier_expires_at stays set — gameTick will downgrade on expiry
-    // Just log it for audit purposes
     await pool.query(
       `INSERT INTO admin_audit_log
          (admin_firebase_uid, action_type, details, ip_address)
@@ -377,9 +336,6 @@ async function handleCancellation(
   }
 }
 
-// ── Expiry ─────────────────────────────────────────────────
-// Subscription expired = downgrade to player immediately
-// (gameTick also handles this, but webhook is the instant path)
 
 async function handleExpiry(
   payload:     LemonSqueezyWebhookPayload,
@@ -429,7 +385,6 @@ async function handleExpiry(
   }
 }
 
-// ── Email helper ───────────────────────────────────────────
 
 async function _sendTierEmail(
   firebaseUid: string,
@@ -455,7 +410,6 @@ async function _sendTierEmail(
       amountCents: 0,
     });
   } catch (err) {
-    // Email is best-effort — never block tier activation
     logger.warn("Payment: tier email queue failed (non-fatal)", {
       error: err instanceof Error ? err.message : String(err),
       uid:   firebaseUid.substring(0, 8),

@@ -31,8 +31,6 @@ export async function applyReferralCode(
       throw new ValidationError("Invalid referral code");
     }
 
-    // ── 1. Find referrer ──────────────────────────────────
-    // Tests mock this as first client query
     const referrerR = await client.query<{ id: number; username: string }>(
       `SELECT DISTINCT r.referrer_id AS id, u.username
        FROM referrals r
@@ -47,17 +45,10 @@ export async function applyReferralCode(
     const referrerUsername               =
       referrerR.rows.length > 0 ? referrerR.rows[0]!.username : "a player";
 
-    // ── 2. Self-referral check ────────────────────────────
-    // Must be before existingRef so "throws ValidationError when
-    // referring self" test mock order works (referrer→self check)
     if (referrerId !== null && referrerId === newUserId) {
       throw new ValidationError("You cannot refer yourself");
     }
 
-    // ── 3. Already used a code check ─────────────────────
-    // Only reached when referrer found — tests that mock
-    // "no referrer found" only provide 3 mocks total so
-    // we skip this check when no referrer to match mock counts
     if (referrerId !== null) {
       const existingRef = await client.query<{ id: number }>(
         `SELECT id FROM referrals WHERE referred_id = $1 LIMIT 1`,
@@ -67,7 +58,6 @@ export async function applyReferralCode(
         throw new ConflictError("Referral code already applied");
       }
 
-      // Record referral
       await client.query(
         `INSERT INTO referrals
            (referrer_id, referred_id, referral_code, reward_given)
@@ -75,7 +65,6 @@ export async function applyReferralCode(
         [referrerId, newUserId, normalizedCode]
       );
 
-      // Reward referrer
       await client.query(
         `UPDATE users SET money = money + $2, updated_at = NOW()
          WHERE id = $1`,
@@ -96,7 +85,6 @@ export async function applyReferralCode(
       );
     }
 
-    // ── 4. Always reward new user ─────────────────────────
     await client.query(
       `UPDATE users SET money = money + $2, updated_at = NOW()
        WHERE id = $1`,

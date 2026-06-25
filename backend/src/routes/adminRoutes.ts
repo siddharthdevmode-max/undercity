@@ -1,13 +1,3 @@
-// ============================================================
-// ADMIN ROUTES — UNDERCITY
-// All routes: verifyFirebaseToken + requireAdmin/requireModerator
-// All mutating routes: insert into admin_audit_log
-//
-// FIX: shadow-ban and hard-ban now use validate(adminBanSchema)
-// instead of manually calling adminBanSchema.shape.body.parse().
-// This ensures consistent ValidationError formatting and field
-// path prefixes through the central error handler.
-// ============================================================
 
 import { Router }                from "express";
 import { pool }                  from "../config/database";
@@ -50,7 +40,6 @@ const router = Router();
 router.use(verifyFirebaseToken);
 router.use(adminLimiter);
 
-// ── Audit log helper ───────────────────────────────────────
 
 async function auditLog(
   adminUid: string,
@@ -68,7 +57,6 @@ async function auditLog(
   });
 }
 
-// ── GET /cheaters ──────────────────────────────────────────
 
 router.get(
   "/cheaters",
@@ -101,7 +89,6 @@ router.get(
   })
 );
 
-// ── GET /search ────────────────────────────────────────────
 
 router.get(
   "/search",
@@ -144,7 +131,6 @@ router.get(
   })
 );
 
-// ── GET /violations/:uid ───────────────────────────────────
 
 router.get(
   "/violations/:uid",
@@ -175,7 +161,6 @@ router.get(
   })
 );
 
-// ── POST /unban/:uid ───────────────────────────────────────
 
 router.post(
   "/unban/:uid",
@@ -219,10 +204,6 @@ router.post(
   })
 );
 
-// ── POST /shadow-ban/:uid ─────────────────────────────────
-// FIX: Use validate(adminBanSchema) to cover both params + body.
-// Previously used manual adminBanSchema.shape.body.parse(req.body)
-// which threw raw ZodError with wrong field path prefixes.
 
 router.post(
   "/shadow-ban/:uid",
@@ -282,8 +263,6 @@ router.post(
   })
 );
 
-// ── POST /hard-ban/:uid ────────────────────────────────────
-// FIX: Same — use validate(adminBanSchema) for consistent error handling.
 
 router.post(
   "/hard-ban/:uid",
@@ -375,7 +354,6 @@ router.post(
   })
 );
 
-// ── POST /ip-blacklist ─────────────────────────────────────
 
 router.post(
   "/ip-blacklist",
@@ -415,7 +393,6 @@ router.delete(
   })
 );
 
-// ── POST /adjust-money/:uid ────────────────────────────────
 
 router.post(
   "/adjust-money/:uid",
@@ -452,7 +429,6 @@ router.post(
   })
 );
 
-// ── GET /user/:uid/full ────────────────────────────────────
 
 router.get(
   "/user/:uid/full",
@@ -541,7 +517,6 @@ router.get(
   })
 );
 
-// ── GET /stats ─────────────────────────────────────────────
 
 router.get(
   "/stats",
@@ -575,7 +550,6 @@ router.get(
   })
 );
 
-// ── GET /multi-accounts ────────────────────────────────────
 
 router.get(
   "/multi-accounts",
@@ -610,7 +584,6 @@ router.get(
   })
 );
 
-// ── GET /earnings-anomalies ────────────────────────────────
 
 router.get(
   "/earnings-anomalies",
@@ -639,7 +612,6 @@ router.get(
   })
 );
 
-// ── GET /db-health ─────────────────────────────────────────
 
 router.get(
   "/db-health",
@@ -676,7 +648,6 @@ router.get(
   })
 );
 
-// ── GET /queue-stats ───────────────────────────────────────
 
 router.get(
   "/queue-stats",
@@ -691,7 +662,6 @@ router.get(
   })
 );
 
-// ── POST /trust-recovery/run ───────────────────────────────
 
 router.post(
   "/trust-recovery/run",
@@ -704,7 +674,6 @@ router.post(
   })
 );
 
-// ── GET /trust-recovery/log/:uid ──────────────────────────
 
 router.get(
   "/trust-recovery/log/:uid",
@@ -732,7 +701,6 @@ router.get(
   })
 );
 
-// ── GET /audit-log ─────────────────────────────────────────
 
 router.get(
   "/audit-log",

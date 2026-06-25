@@ -1,6 +1,3 @@
-/* ============================================================
-   SITE HEADER — UNDERCITY
-   ============================================================ */
 
 .site-header {
   position: sticky;
@@ -30,7 +27,6 @@
   gap: 24px;
 }
 
-/* ── Brand ── */
 .brand {
   display: flex;
   align-items: center;
@@ -65,7 +61,6 @@
   font-weight: 700;
 }
 
-/* ── Desktop nav ── */
 .main-nav {
   display: flex;
   gap: 32px;
@@ -87,7 +82,6 @@
   color: var(--text-primary);
 }
 
-/* ── Header actions ── */
 .header-actions {
   display: flex;
   align-items: center;
@@ -95,7 +89,6 @@
   flex-shrink: 0;
 }
 
-/* ── Buttons ── */
 .btn {
   padding: 9px 20px;
   border-radius: 6px;
@@ -139,7 +132,6 @@
   width: 100%;
 }
 
-/* ── Hamburger button ── */
 .hamburger {
   display: none;
   flex-direction: column;
@@ -181,7 +173,6 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* ── Mobile overlay (dimmed backdrop) ── */
 .mobile-overlay {
   display: none;
   position: fixed;
@@ -200,8 +191,6 @@
   pointer-events: all;
 }
 
-/* ── Mobile drawer — slides in from right ── */
-/* KEY FIX: always display flex, use transform to show/hide */
 .mobile-drawer {
   display: flex;
   position: fixed;
@@ -225,7 +214,6 @@
   visibility: visible;
 }
 
-/* ── Drawer header ── */
 .mobile-drawer-header {
   display: flex;
   align-items: center;
@@ -275,7 +263,6 @@
   background: var(--accent-subtle);
 }
 
-/* ── Drawer nav links ── */
 .mobile-drawer-nav {
   flex: 1;
   display: flex;
@@ -306,7 +293,6 @@
   border-left-color: var(--accent);
 }
 
-/* ── Drawer footer actions ── */
 .mobile-nav-actions {
   display: flex;
   flex-direction: column;
@@ -316,7 +302,6 @@
   flex-shrink: 0;
 }
 
-/* ── Show hamburger on mobile, hide desktop elements ── */
 @media (max-width: 900px) {
   .main-nav {
     display: none;
@@ -338,12 +323,10 @@
     display: block;
   }
 
-  /* Hide desktop auth buttons — they're in the drawer */
   .header-actions .btn {
     display: none;
   }
 
-  /* Keep theme toggle */
   .header-actions > *:first-child {
     display: flex !important;
   }

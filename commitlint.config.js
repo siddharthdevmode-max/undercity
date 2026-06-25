@@ -5,21 +5,21 @@ module.exports = {
       2,
       "always",
       [
-        "feat",     // New feature
-        "fix",      // Bug fix
-        "chore",    // Maintenance
-        "docs",     // Documentation
-        "style",    // Formatting
-        "refactor", // Code restructure
-        "test",     // Tests
-        "perf",     // Performance
-        "ci",       // CI/CD changes
-        "revert",   // Revert commit
-        "migration", // DB migration
-        "security", // Security fix
+        "feat",
+        "fix",
+        "chore",
+        "docs",
+        "style",
+        "refactor",
+        "test",
+        "perf",
+        "ci",
+        "revert",
+        "migration",
+        "security",
       ],
     ],
-    "subject-case":      [2, "always", "lower-case"],
+    "subject-case": [2, "always", "lower-case"],
     "subject-max-length": [2, "always", 100],
     "body-max-line-length": [2, "always", 150],
   },

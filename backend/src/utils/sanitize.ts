@@ -1,19 +1,10 @@
-// ============================================================
-// SANITIZE UTILITY — UNDERCITY
-// Server-side XSS/injection prevention for game inputs.
-// All inputs are expected to be plain text — no HTML allowed.
-// ============================================================
 
 import { z } from "zod";
 
-// ─── Core Sanitizer ───────────────────────────────────────
 
 const HTML_TAG_REGEX    = /<[^>]*>/g;
-// BUG FIX: match ALL &entity; patterns not just specific ones
-// e.g. &#x3C; = < — a bypass for the HTML tag regex above
 const HTML_ENTITY_REGEX = /&(?:#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g;
 const NULL_BYTE_REGEX   = /\0/g;
-// Unicode direction overrides — used in text spoofing
 const BIDI_REGEX        = /[\u200F\u200E\u202A-\u202E\u2066-\u2069]/g;
 
 export function sanitizeString(input: unknown): string {
@@ -59,7 +50,6 @@ export function sanitizeValue(value: unknown, depth = 0): unknown {
   return value; // number, boolean, null, undefined — safe
 }
 
-// ─── Zod Schema Helpers ───────────────────────────────────
 
 export const safeUsername = z
   .string()

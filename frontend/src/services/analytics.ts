@@ -1,9 +1,3 @@
-// ============================================================
-// ANALYTICS — UNDERCITY
-// PostHog: privacy-first, GDPR compliant
-// Lazy-loaded only after cookie consent is granted.
-// All methods are safe no-ops if analytics is not initialized.
-// ============================================================
 
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const POSTHOG_HOST =
@@ -14,15 +8,17 @@ let initialized = false;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let posthogInstance: any = null;
 
-// ── Lazy import PostHog only when needed ───────────────────
 async function getPostHog() {
   if (posthogInstance) return posthogInstance;
-  const mod = await import("posthog-js");
-  posthogInstance = mod.default;
+  try {
+    const mod = await import("posthog-js");
+    posthogInstance = mod.default;
+  } catch {
+    posthogInstance = null;
+  }
   return posthogInstance;
 }
 
-// ── Init — called from CookieBanner on consent ─────────────
 export async function initAnalytics(cookiesAccepted: boolean): Promise<void> {
   if (!POSTHOG_KEY || initialized) return;
 
@@ -54,14 +50,12 @@ export async function initAnalytics(cookiesAccepted: boolean): Promise<void> {
   initialized = true;
 }
 
-// ── Page view ──────────────────────────────────────────────
 export async function trackPageView(path: string): Promise<void> {
   if (!initialized) return;
   const posthog = await getPostHog();
   posthog.capture("$pageview", { path });
 }
 
-// ── Generic event ──────────────────────────────────────────
 export async function trackEvent(
   event: string,
   properties?: Record<string, unknown>
@@ -71,7 +65,6 @@ export async function trackEvent(
   posthog.capture(event, properties);
 }
 
-// ── Game-specific helper ───────────────────────────────────
 export async function trackGameAction(
   action: string,
   properties?: Record<string, unknown>
@@ -81,7 +74,6 @@ export async function trackGameAction(
   posthog.capture(action, properties);
 }
 
-// ── Identify user ──────────────────────────────────────────
 export async function identifyUser(
   uid: string,
   properties?: Record<string, unknown>
@@ -91,14 +83,12 @@ export async function identifyUser(
   posthog.identify(`user_${uid.slice(0, 8)}`, properties);
 }
 
-// ── Reset ──────────────────────────────────────────────────
 export async function resetAnalytics(): Promise<void> {
   if (!initialized) return;
   const posthog = await getPostHog();
   posthog.reset();
 }
 
-// ── Consent controls ───────────────────────────────────────
 export async function optOutAnalytics(): Promise<void> {
   if (!initialized) return;
   const posthog = await getPostHog();

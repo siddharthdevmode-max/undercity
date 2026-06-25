@@ -7,15 +7,8 @@ export interface LiveStats {
   casino24h:   number;
 }
 
-// ── API base ───────────────────────────────────────────────
-// Uses same relative path convention as api.ts
-// Vite proxy handles /api in dev, VITE_API_URL in prod
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "/api";
 
-// ── Zero fallback ──────────────────────────────────────────
-// Show real zeros rather than fake numbers.
-// Landing page shows "0 online" before server warms up.
-// Honest > inflated.
 const ZERO_STATS: LiveStats = {
   onlineNow:   0,
   last3Hours:  0,
@@ -42,7 +35,7 @@ export async function getLiveStats(): Promise<LiveStats> {
       };
     }
   } catch {
-    // Network error or timeout — return zeros
+    void 0;
   }
   return ZERO_STATS;
 }

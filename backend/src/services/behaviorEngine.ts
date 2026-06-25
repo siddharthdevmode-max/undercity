@@ -1,7 +1,3 @@
-// ============================================================
-// UAC 2.0 — BEHAVIOR ENGINE
-// Pillar 2: Statistical Anomaly Detection
-// ============================================================
 
 import { redis }           from "../config/redis";
 import { flagUser }        from "./trustEngine";
@@ -47,9 +43,6 @@ function cleanIp(ip?: string): string | undefined {
   return ip?.replace(/^::ffff:/, "");
 }
 
-// ============================================================
-// 1. TIMING ANALYSIS
-// ============================================================
 
 export async function recordAndAnalyze(
   firebaseUid: string
@@ -93,9 +86,6 @@ export async function recordAndAnalyze(
   }
 }
 
-// ============================================================
-// 2. EARNINGS VELOCITY
-// ============================================================
 
 export async function trackEarningsVelocity(
   firebaseUid: string,
@@ -141,7 +131,6 @@ export async function trackEarningsVelocity(
 
     if (pastBucketsExCurrent.length < CFG.EARNINGS_MIN_SAMPLES - 1) return;
 
-    // BUG FIX: guard against empty mget call
     if (pastBucketsExCurrent.length === 0) return;
 
     const totalKeys    = pastBucketsExCurrent.map((b) => `earnings:total:${firebaseUid}:${b}`);
@@ -188,9 +177,6 @@ export async function trackEarningsVelocity(
   }
 }
 
-// ============================================================
-// 3. ACTIVE HOURS
-// ============================================================
 
 export async function trackActiveHours(
   firebaseUid: string,
@@ -246,9 +232,6 @@ export async function trackActiveHours(
   }
 }
 
-// ============================================================
-// 4. SUCCESS RATE SPIKE
-// ============================================================
 
 export async function trackSuccessRate(
   firebaseUid: string,
@@ -318,9 +301,6 @@ export async function trackSuccessRate(
   }
 }
 
-// ============================================================
-// ENTRY POINTS
-// ============================================================
 
 export async function analyzeBehavior(
   firebaseUid: string,
