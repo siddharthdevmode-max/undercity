@@ -119,6 +119,9 @@ export default function Attack() {
               <div className="attack-log-list">
                 {log.map((entry) => (
                   <div key={entry.id} className="attack-log-row">
+                    <span className="attack-log-id" title="Use this ID at the Church to reveal anonymous attackers">
+                      #{entry.id}
+                    </span>
                     <span className={`attack-log-result attack-log-${entry.result}`}>{entry.result.toUpperCase()}</span>
                     <span className="attack-log-target">vs {entry.target_name}</span>
                     <span className="attack-log-money">{entry.money_stolen > 0 ? formatMoney(entry.money_stolen) : "-"}</span>

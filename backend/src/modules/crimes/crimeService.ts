@@ -226,7 +226,7 @@ export async function getTotalCrimeXp(
   return toNumber(result.rows[0]?.total_xp ?? 0);
 }
 
-export function calculateOutcome(
+export async function calculateOutcome(
   crime:            CrimeDefinition,
   progress:         CrimeProgress,
   availableSpecial: CrimeSpecial | null,
@@ -248,7 +248,11 @@ export function calculateOutcome(
   const immune = isImmuneToAntiCheat(user);
   const shouldPunish = !immune && trustInfo.trustScore < 70;
 
-  if (!shouldPunish) return outcome;
+  if (!shouldPunish) {
+    // Apply Sacred Union marriage blessing bonus if active
+    outcome = await applyMarriageBlessing(outcome, toNumber(user.id));
+    return outcome;
+  }
 
   const punished = applyShadowPunishment(
     {

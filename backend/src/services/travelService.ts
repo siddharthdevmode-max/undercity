@@ -86,6 +86,15 @@ export async function startFlight(userId: number, cityId: number): Promise<{ mes
     [userId, cityId, arrivesAt]
   );
 
+  // Update current_city immediately — player is "in transit"
+  // Will be set to city name when they arrive (checked in listCities)
+  // We set it to city name directly since flight is async
+  await pool.query(
+    `UPDATE users SET current_city = $2, arrived_at = $3::timestamptz, updated_at = NOW()
+     WHERE id = $1`,
+    [userId, (city.name as string).toLowerCase().replace(/\s+/g, '_'), arrivesAt]
+  );
+
   return { message: `Flight to ${city.name} departing...`, arrivesAt, flightTime, cost };
 }
 
@@ -132,6 +141,17 @@ export async function returnHome(userId: number): Promise<{ message: string }> {
   }
 
   await pool.query(`UPDATE travel_history SET returned = TRUE WHERE id = $1`, [t.id]);
+
+  // Reset current_city back to undercity
+  await pool.query(
+    `UPDATE users
+     SET current_city  = 'undercity',
+         arrived_at    = NULL,
+         return_flight_at = NULL,
+         updated_at    = NOW()
+     WHERE id = $1`,
+    [userId]
+  );
 
   return { message: "You have returned to Undercity" };
 }

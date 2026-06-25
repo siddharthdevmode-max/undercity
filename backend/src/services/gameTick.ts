@@ -162,20 +162,32 @@ async function decayHappiness(): Promise<{ updated: number }> {
     return { updated: 0 };
   }
 
-  const result = await pool.query(`
+  // Decay happiness for inactive players (not hospitalized)
+  const decayResult = await pool.query(`
     UPDATE users
     SET    happiness  = GREATEST(happiness - 1, 0),
            updated_at = NOW()
     WHERE  happiness  > 0
       AND  last_seen_at < NOW() - INTERVAL '30 minutes'
-      -- BUG FIX: exclude hospitalized users from happiness decay
       AND  (hospital_until IS NULL OR hospital_until <= NOW())
       AND  deleted_at IS NULL
     RETURNING id
   `);
 
+  // Regen happiness for players with active tithe (1.5x = +1 extra every tick)
+  // Standard regen is passive; tithe gives bonus +1 on top
+  const titheResult = await pool.query(`
+    UPDATE users
+    SET    happiness  = LEAST(happiness + 1, 100),
+           updated_at = NOW()
+    WHERE  has_active_tithe = TRUE
+      AND  happiness < 100
+      AND  deleted_at IS NULL
+    RETURNING id
+  `);
+
   await setLastRun(REDIS_KEY.happinessLastRun);
-  return { updated: result.rowCount ?? 0 };
+  return { updated: (decayResult.rowCount ?? 0) + (titheResult.rowCount ?? 0) };
 }
 
 async function getOnlineCount(): Promise<number> {

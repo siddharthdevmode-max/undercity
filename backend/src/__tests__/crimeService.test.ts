@@ -379,8 +379,8 @@ describe("getTotalCrimeXp", () => {
 // ── calculateOutcome ──────────────────────────────────────
 
 describe("calculateOutcome", () => {
-  it("returns outcome for trusted user", () => {
-    const result = calculateOutcome(
+  it("returns outcome for trusted user", async () => {
+    const result = await calculateOutcome(
       makeCrime(), makeProgress(), null,
       makeUser(), { isShadowBanned: false, trustScore: 100 }
     );
@@ -392,7 +392,7 @@ describe("calculateOutcome", () => {
     const { applyShadowPunishment } = vi.mocked(
       await import("../services/shadowPunish")
     );
-    calculateOutcome(
+    await calculateOutcome(
       makeCrime(), makeProgress(), null,
       makeUser({ trust_score: 50 }),
       { isShadowBanned: true, trustScore: 50 }
@@ -405,7 +405,7 @@ describe("calculateOutcome", () => {
       await import("../services/shadowPunish")
     );
     vi.mocked(applyShadowPunishment).mockClear();
-    calculateOutcome(
+    await calculateOutcome(
       makeCrime(), makeProgress(), null,
       makeUser({ is_admin: true, trust_score: 10 }),
       { isShadowBanned: false, trustScore: 10 }

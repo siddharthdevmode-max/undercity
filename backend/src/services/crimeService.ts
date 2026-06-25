@@ -233,7 +233,7 @@ export async function getTotalCrimeXp(
 }
 
 
-export function calculateOutcome(
+export async function calculateOutcome(
   crime:            CrimeDefinition,
   progress:         CrimeProgress,
   availableSpecial: CrimeSpecial | null,

@@ -1,11 +1,11 @@
 {
   "backend/**/*.{ts,tsx}": [
-    "eslint --fix --max-warnings=0",
-    "prettier --write"
+    "bash -c 'cd backend && npx eslint --fix --max-warnings=0 \"$@\"' --",
+    "bash -c 'cd backend && npx prettier --write \"$@\"' --"
   ],
   "frontend/**/*.{ts,tsx}": [
-    "eslint --fix --max-warnings=0",
-    "prettier --write"
+    "bash -c 'cd frontend && npx eslint --fix --max-warnings=0 \"$@\"' --",
+    "bash -c 'cd frontend && npx prettier --write \"$@\"' --"
   ],
   "**/*.{json,md,yml,yaml}": [
     "prettier --write"

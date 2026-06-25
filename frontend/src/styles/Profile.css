@@ -147,3 +147,142 @@
 @media (max-width: 640px) {
   .profile-stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ── Profile additions ── */
+
+.profile-meta {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       0.5rem;
+  margin-top: 0.25rem;
+}
+
+.profile-joined,
+.profile-seen,
+.profile-location {
+  font-size: 0.8rem;
+  color:     var(--color-muted);
+}
+
+.profile-location {
+  color: var(--color-accent);
+}
+
+/* Memorial banner */
+.profile-memorial-banner {
+  display:       flex;
+  align-items:   flex-start;
+  gap:           1rem;
+  background:    rgba(156,163,175,0.1);
+  border:        1px solid var(--color-muted);
+  border-radius: 8px;
+  padding:       1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.profile-memorial-icon  { font-size: 2rem; flex-shrink: 0; }
+.profile-memorial-title { font-weight: 700; font-size: 1rem; }
+.profile-memorial-msg   { font-size: 0.85rem; color: var(--color-muted); margin-top: 0.25rem; font-style: italic; }
+
+/* Marriage card */
+.profile-marriage-card {
+  background:    var(--color-surface);
+  border:        1px solid var(--color-accent);
+  border-radius: 8px;
+  padding:       1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.profile-marriage-header {
+  display:     flex;
+  align-items: flex-start;
+  gap:         0.75rem;
+}
+
+.profile-marriage-ring { font-size: 1.75rem; flex-shrink: 0; }
+
+.profile-marriage-info { flex: 1; }
+
+.profile-marriage-title {
+  font-weight: 700;
+  font-size:   0.95rem;
+}
+
+.profile-spouse-link {
+  color:           var(--color-accent);
+  text-decoration: none;
+}
+.profile-spouse-link:hover { text-decoration: underline; }
+
+.profile-marriage-sub {
+  font-size:  0.8rem;
+  color:      var(--color-muted);
+  margin-top: 0.2rem;
+}
+
+.profile-marriage-date {
+  font-size:  0.78rem;
+  color:      var(--color-muted);
+  margin-top: 0.15rem;
+}
+
+.profile-blessing-badge {
+  background:    rgba(var(--color-accent-rgb), 0.15);
+  color:         var(--color-accent);
+  border:        1px solid var(--color-accent);
+  border-radius: 999px;
+  padding:       0.2rem 0.6rem;
+  font-size:     0.72rem;
+  font-weight:   700;
+  white-space:   nowrap;
+  align-self:    flex-start;
+}
+
+/* Two column layout */
+.profile-columns {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   1rem;
+}
+
+@media (max-width: 640px) {
+  .profile-columns { grid-template-columns: 1fr; }
+}
+
+.profile-section {
+  background:    var(--color-surface);
+  border:        1px solid var(--color-border);
+  border-radius: 8px;
+  padding:       1rem 1.25rem;
+}
+
+.profile-section-title {
+  display:       flex;
+  align-items:   center;
+  gap:           0.4rem;
+  font-size:     0.82rem;
+  font-weight:   700;
+  color:         var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin:        0 0 0.75rem;
+}
+
+.profile-stat-rows {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.5rem;
+}
+
+.profile-stat-row {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     center;
+  font-size:       0.85rem;
+}
+
+.profile-stat-row span:first-child { color: var(--color-muted); }
+
+.profile-success  { color: var(--color-success); font-weight: 600; }
+.profile-fail     { color: var(--color-error);   font-weight: 600; }
+.profile-top-crime { font-weight: 600; }

@@ -186,7 +186,7 @@ export const attemptCrime = async (req: Request, res: Response): Promise<void> =
 
     const progress         = await loadOrCreateProgress(client, user.id, crime.id);
     const availableSpecial = await pickAvailableSpecial(client, user.id, crime.id, progress.crime_level);
-    const outcome          = calculateOutcome(crime, progress, availableSpecial, user, trustInfo);
+    const outcome          = await calculateOutcome(crime, progress, availableSpecial, user, trustInfo);
 
     const totalCrimeXp     = await getTotalCrimeXp(client, user.id);
     const stats            = buildUpdatedStats(user, crime, progress, outcome, totalCrimeXp);

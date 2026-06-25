@@ -34,3 +34,16 @@
 .attack-log-target { color: var(--text-primary); }
 .attack-log-money { color: var(--accent); text-align: right; }
 .attack-log-date { color: var(--text-muted); text-align: right; font-size: var(--text-xs); }
+
+/* Attack log ID badge */
+.attack-log-id {
+  font-size: 0.72rem;
+  font-family: monospace;
+  color: var(--color-muted);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+  cursor: help;
+  flex-shrink: 0;
+}
