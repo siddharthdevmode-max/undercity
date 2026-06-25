@@ -1,7 +1,6 @@
 # Undercity Architecture
 
 ## Frontend
-
 - React + Vite + TypeScript
 - pages/ for route screens
 - services/ for API wrappers
@@ -10,7 +9,6 @@
 - hooks/ for client logic
 
 ## Backend
-
 - Express + TypeScript
 - routes/ for HTTP handlers
 - services/ for business logic
@@ -21,7 +19,6 @@
 - modules/ only for fully modularized systems (currently auth, crimes)
 
 ## Infra
-
 - PostgreSQL
 - Redis
 - Docker Compose local stack
@@ -30,10 +27,8 @@
 - MailHog
 
 ## Key Rules
-
 - Money uses BIGINT
 - Business logic belongs in services/
 - Routes stay thin
 - Anti-cheat stays enabled from day one
 - Localhost must stay production-like
-  test
