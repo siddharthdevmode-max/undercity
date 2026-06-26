@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import Shell from '../components/Shell';
 import Icon  from '../components/ui/Icon';
 import { useAuth } from '../hooks/useAuth';
+import { jailAPI }  from '../services/jail';
+import type { JailStatus } from '../services/jail';
+import { userEvents } from '../utils/userEvents';
 
 function formatTimer(seconds: number): string {
   if (seconds <= 0) return 'Released';
@@ -24,12 +27,50 @@ export default function Jail() {
   const [now, setNow] = useState(() => Date.now());
   const wasLockedRef  = useRef(false);
 
+  const [jailInfo, setJailInfo]       = useState<JailStatus | null>(null);
+  const [bailing, setBailing]         = useState(false);
+  const [bailTarget, setBailTarget]   = useState("");
+
   const hasActiveTimer = !!(user?.jailUntil || user?.federalJailUntil);
 
   useEffect(() => {
     if (!hasActiveTimer) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+  
+  const handleBailSelf = async () => {
+    setBailing(true);
+    try {
+      const r = await jailAPI.postBailSelf();
+      toast.success(r.message);
+      userEvents.emit({ money: parseInt(r.walletMoney, 10) });
+      void refreshUser();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Bail failed");
+    } finally { setBailing(false); }
+  };
+
+  const handleBailOther = async () => {
+    if (!bailTarget.trim()) return;
+    setBailing(true);
+    try {
+      const r = await jailAPI.postBailFor(bailTarget.trim());
+      toast.success(r.message);
+      userEvents.emit({ money: parseInt(r.walletMoney, 10) });
+      setBailTarget("");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Bail failed");
+    } finally { setBailing(false); }
+  };
+
+  // Load bail info for self
+  useEffect(() => {
+    if (!isLocked) return;
+    jailAPI.getStatus()
+      .then(setJailInfo)
+      .catch(() => {});
+  }, [isLocked]);
+
+  return () => clearInterval(id);
   }, [hasActiveTimer]);
 
   const jailSeconds    = getSecondsRemaining(user?.jailUntil        ?? null, now);
@@ -48,6 +89,40 @@ export default function Jail() {
       void refreshUser();
     }
   }, [isLocked, refreshUser]);
+
+
+  const handleBailSelf = async () => {
+    setBailing(true);
+    try {
+      const r = await jailAPI.postBailSelf();
+      toast.success(r.message);
+      userEvents.emit({ money: parseInt(r.walletMoney, 10) });
+      void refreshUser();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Bail failed");
+    } finally { setBailing(false); }
+  };
+
+  const handleBailOther = async () => {
+    if (!bailTarget.trim()) return;
+    setBailing(true);
+    try {
+      const r = await jailAPI.postBailFor(bailTarget.trim());
+      toast.success(r.message);
+      userEvents.emit({ money: parseInt(r.walletMoney, 10) });
+      setBailTarget("");
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Bail failed");
+    } finally { setBailing(false); }
+  };
+
+  // Load bail info for self
+  useEffect(() => {
+    if (!isLocked) return;
+    jailAPI.getStatus()
+      .then(setJailInfo)
+      .catch(() => {});
+  }, [isLocked]);
 
   return (
     <Shell>
@@ -98,6 +173,79 @@ export default function Jail() {
                 <Icon name="jail" size={13} /> City jail: {formatTimer(jailSeconds)}
               </div>
             )}
+
+            {/* Bail options */}
+            {!isInFedJail && jailInfo?.bailAvailable && (
+              <div style={{
+                background:   'var(--color-surface)',
+                border:       '1px solid var(--color-accent)',
+                borderRadius: 6,
+                padding:      '1rem',
+                marginBottom: '1rem',
+              }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+                  💰 Post Bail — Guaranteed Release
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--color-muted)', marginBottom: '0.75rem' }}>
+                  Full bail: <strong>${parseInt(jailInfo?.bailAmount ?? "0").toLocaleString()}</strong>
+                  {" "}($1,000/min remaining). 100% success.
+                </div>
+                <button
+                  disabled={bailing}
+                  onClick={() => void handleBailSelf()}
+                  style={{
+                    background: 'var(--color-accent)', color: '#fff',
+                    border: 'none', borderRadius: 6,
+                    padding: '0.5rem 1.25rem', fontSize: '0.85rem',
+                    fontWeight: 700, cursor: 'pointer', width: '100%',
+                  }}
+                >
+                  {bailing ? "Processing..." : `Post Bail ($${parseInt(jailInfo?.bailAmount ?? "0").toLocaleString()})`}
+                </button>
+              </div>
+            )}
+
+            {/* Bail someone else */}
+            <div style={{
+              background:   'var(--color-surface)',
+              border:       '1px solid var(--color-border)',
+              borderRadius: 6,
+              padding:      '1rem',
+              marginBottom: '1rem',
+            }}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+                🤝 Bail a Player
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  style={{
+                    flex: 1, background: 'var(--color-bg)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 6, padding: '0.45rem 0.75rem',
+                    color: 'var(--color-text)', fontSize: '0.85rem',
+                  }}
+                  placeholder="Username..."
+                  value={bailTarget}
+                  onChange={(e) => setBailTarget(e.target.value)}
+                />
+                <button
+                  disabled={bailing || !bailTarget.trim()}
+                  onClick={() => void handleBailOther()}
+                  style={{
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-accent)',
+                    color: 'var(--color-accent)',
+                    borderRadius: 6, padding: '0.45rem 1rem',
+                    fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  Bail
+                </button>
+              </div>
+              <p style={{ fontSize: '0.75rem', color: 'var(--color-muted)', margin: '0.4rem 0 0' }}>
+                Gang members: use the Church for discounted bail (25% cost, 25% chance)
+              </p>
+            </div>
 
             <div style={{
               background:   'var(--color-bg)',

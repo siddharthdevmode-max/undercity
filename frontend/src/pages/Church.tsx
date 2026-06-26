@@ -81,8 +81,6 @@ export default function Church() {
   const [recordsLoading, setRecordsLoading] = useState(false);
 
   // Confession
-  const [confessAmount, setConfessAmount] = useState("");
-  const [confessing, setConfessing] = useState(false);
 
   // Tithe
   const [titheAmount, setTitheAmount] = useState("");
@@ -159,23 +157,6 @@ export default function Church() {
 
   // ─── Actions ────────────────────────────────────────────────
 
-  const handleConfess = async () => {
-    const amount = parseInt(confessAmount, 10);
-    if (isNaN(amount) || amount < 5000) {
-      toast.error("Minimum confession is $5,000");
-      return;
-    }
-    setConfessing(true);
-    try {
-      const r = await churchAPI.confess(amount);
-      toast.success(`Confession heard. +${r.trustGained} trust. Come back in 24h.`);
-      setConfessAmount("");
-      userEvents.emit({ money: parseInt(r.walletMoney, 10) });
-      statusRef.current();
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Confession failed");
-    } finally { setConfessing(false); }
-  };
 
   const handleTithe = async () => {
     const amount = parseInt(titheAmount, 10);
@@ -204,11 +185,13 @@ export default function Church() {
     }
   };
 
+  const [prayTarget, setPrayTarget] = useState("");
   const handlePray = async () => {
+    if (!prayTarget.trim()) { toast.error("Enter your gang mate's username"); return; }
     setPraying(true);
     setPrayResult(null);
     try {
-      const r = await churchAPI.pray();
+      const r = await churchAPI.pray(prayTarget.trim());
       setPrayResult({ succeeded: r.succeeded, message: r.message, nextChance: r.nextChance });
       if (r.succeeded) {
         toast.success("A miracle! You are free.");
@@ -228,10 +211,10 @@ export default function Church() {
     setCharitySubmitting(true);
     try {
       const r = await churchAPI.donateToCharity(amount);
-      if (r.buffTriggered) {
-        toast.success("🎉 Threshold reached! Divine Providence buff is active for 48 hours!");
+      if (r.tiersUnlocked && r.tiersUnlocked.length > 0) {
+        toast.success(`🎉 Tier ${r.tiersUnlocked[r.tiersUnlocked.length - 1]} unlocked! Community buff active for 24 hours!`);
       } else {
-        toast.success(`Donated ${fmt(amount)} to the Church charity fund.`);
+        toast.success(`Donated ${fmt(amount)} to the Church charity fund. ${r.percentToNext}% to next tier.`);
       }
       setCharityAmount("");
       userEvents.emit({ money: parseInt(r.walletMoney, 10) });
@@ -330,12 +313,7 @@ export default function Church() {
   const isMarried = !!status?.marriage;
   const hasPending = (status?.pendingProposals.length ?? 0) > 0;
   const hasSent    = (status?.sentProposals.length ?? 0) > 0;
-  const charityPct = status?.charityPool
-    ? Math.min(100, Math.round(
-        (Number(status.charityPool.total_donated ?? (status.charityPool as unknown as { totalPool: string }).totalPool) /
-         Number(status.charityPool.threshold ?? "100000000")) * 100
-      ))
-    : 0;
+  const charityPct = status?.charityPool?.percentFull ?? 0;
 
   const recordsTotalPages = Math.ceil(recordsTotal / 20);
 
@@ -514,43 +492,6 @@ export default function Church() {
             ) : (
               <div className="church-services-grid">
 
-                {/* Confession */}
-                <div className="church-service-card">
-                  <div className="church-service-header">
-                    <Icon name="confession" size={20} className="icon-accent" />
-                    <div>
-                      <h3 className="church-service-title">Confession</h3>
-                      <p className="church-service-desc">
-                        Donate to the church and receive trust score recovery.
-                        24-hour cooldown. Minimum $5,000.
-                      </p>
-                    </div>
-                  </div>
-                  {status?.confesssionCooldown ? (
-                    <div className="church-cooldown">
-                      ⏳ Available in {timeLeft(status.confesssionCooldown)}
-                    </div>
-                  ) : (
-                    <div className="church-service-form">
-                      <input
-                        className="church-input"
-                        type="number"
-                        min={5000}
-                        placeholder="Donation amount ($5,000+)"
-                        value={confessAmount}
-                        onChange={(e) => setConfessAmount(e.target.value)}
-                      />
-                      <button
-                        className="church-service-btn"
-                        disabled={confessing || !confessAmount}
-                        onClick={() => void handleConfess()}
-                      >
-                        {confessing ? "Confessing..." : "Confess"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
                 {/* Tithe */}
                 <div className="church-service-card">
                   <div className="church-service-header">
@@ -604,41 +545,37 @@ export default function Church() {
                     <div>
                       <h3 className="church-service-title">Divine Intervention</h3>
                       <p className="church-service-desc">
-                        Pray for early release from jail. $10,000 per attempt.
-                        5% base chance, +2% per failed attempt (max 25%).
-                        Not available in federal jail.
+                        Pay the church to intercede for a jailed gang member.
+                        Gang members only. 25% chance of success.
+                        Cost = 25% of bail amount. One-shot — no retry if fail.
                       </p>
                     </div>
                   </div>
-                  {status?.jailPrayerCooldown ? (
-                    <div className="church-cooldown">
-                      ⏳ Pray again in {timeLeft(status.jailPrayerCooldown)}
-                    </div>
-                  ) : !isInJail ? (
-                    <div className="church-service-disabled">
-                      You are not in jail. The Lord rewards those who need it most.
-                    </div>
-                  ) : (
-                    <div>
-                      <button
-                        className="church-service-btn"
-                        disabled={praying}
-                        onClick={() => void handlePray()}
-                      >
-                        {praying ? "Praying..." : "Pray for Release ($10,000)"}
-                      </button>
-                      {prayResult && (
-                        <div className={`church-pray-result ${prayResult.succeeded ? "success" : "fail"}`}>
-                          {prayResult.message}
-                          {!prayResult.succeeded && (
-                            <div className="church-next-chance">
-                              Next attempt: {prayResult.nextChance}% chance
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <div>
+                    <input
+                      className="church-input"
+                      placeholder="Gang mate username..."
+                      value={prayTarget}
+                      onChange={(e) => setPrayTarget(e.target.value)}
+                      style={{ marginBottom: "0.5rem" }}
+                    />
+                    <button
+                      className="church-service-btn"
+                      disabled={praying || !prayTarget.trim()}
+                      onClick={() => void handlePray()}
+                    >
+                      {praying ? "Praying..." : "Pay Church Bail (25% of bail)"}
+                    </button>
+                    <p className="church-section-note" style={{ marginTop: "0.5rem" }}>
+                      Gang members only. 25% chance. One attempt per sentence.
+                      Cost = 25% of bail amount. If fail, money is lost.
+                    </p>
+                    {prayResult && (
+                      <div className={`church-pray-result ${prayResult.succeeded ? "success" : "fail"}`}>
+                        {prayResult.message}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Charity Donation */}
@@ -659,12 +596,19 @@ export default function Church() {
                     </div>
                     <span className="church-charity-pct-label">{charityPct}% full</span>
                   </div>
+                  <div className="vault-preview" style={{ marginBottom: "0.5rem" }}>
+                    <span>Tier 1: $10M → +2 Job Points</span>
+                    <span>Tier 2: $25M → +5 Job Points</span>
+                    <span>Tier 3: $50M → +10% Job Income</span>
+                    <span>Tier 4: $100M → +30% Job Income</span>
+                    <span>Tier 5: $200M → +7 JP & +50% Income</span>
+                  </div>
                   <div className="church-service-form">
                     <input
                       className="church-input"
                       type="number"
-                      min={1}
-                      placeholder="Donation amount"
+                      min={1000}
+                      placeholder="Min $1,000"
                       value={charityAmount}
                       onChange={(e) => setCharityAmount(e.target.value)}
                     />

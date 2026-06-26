@@ -1,5 +1,19 @@
 /**
  * church.ts — Frontend API service for Church system
+ *
+ * Features:
+ *   Rings              → GET /church/rings (public)
+ *   Charity Fund       → tiered daily pool (5 tiers)
+ *   Marriage Records   → GET /church/records (public)
+ *   Attack Reveal      → $1M, 35% chance, ONE-SHOT
+ *   Tithe              → $100K/week minimum
+ *   Gang Bail Prayer   → gang-only, 25% cost, 25% chance
+ *   Charity Donate     → min $1K, 5 tiers
+ *   Marriage Proposal  → rings, accept/reject/delay
+ *   Wedding Ceremony   → both donate, church day bonus
+ *   Monthly Blessing   → both visit church same day
+ *   Divorce            → filer loses donation
+ *   Honeymoon          → both in Hawaii, monthly renewal
  */
 import { apiCall, publicCall } from "./api";
 
@@ -50,6 +64,26 @@ export interface Marriage {
   days_together:         number | null;
 }
 
+export interface CharityTier {
+  threshold: string;
+  label:     string;
+  perk:      string;
+}
+
+export interface CharityPool {
+  totalPool:      string;
+  threshold:      string;  // kept for backwards compat
+  percentFull:    number;
+  buffActive:     boolean;
+  buffExpires:    string | null;
+  topDonors:      { username: string; total: string }[];
+  // new tiered fields
+  currentTier?:   number;
+  nextTierAt?:    string | null;
+  nextTierName?:  string | null;
+  tiersUnlocked?: number[];
+}
+
 export interface ChurchStatus {
   isChurchDay:          boolean;
   nextChurchDay:        string;
@@ -58,18 +92,8 @@ export interface ChurchStatus {
   sentProposals:        MarriageProposal[];
   activeTithe:          { weekly_amount: string; next_deduction_at: string } | null;
   charityPool:          CharityPool;
-  confesssionCooldown:  string | null;
   jailPrayerCooldown:   string | null;
   rings:                RingType[];
-}
-
-export interface CharityPool {
-  totalPool:    string;
-  threshold:    string;
-  percentFull:  number;
-  buffActive:   boolean;
-  buffExpires:  string | null;
-  topDonors:    { username: string; total: string }[];
 }
 
 export interface MarriageRecord {
@@ -80,7 +104,6 @@ export interface MarriageRecord {
   ring_slug:             string;
   ring_rarity:           string;
   ring_color:            string;
-  ring_cost:             string;
   wedding_donation:      string;
   is_church_day_wedding: boolean;
   wedding_date:          string;
@@ -92,7 +115,7 @@ export interface MarriageRecord {
 // ─── API ──────────────────────────────────────────────────────
 
 export const churchAPI = {
-  // Public endpoints
+  // Public
   getRings: () =>
     publicCall<{ rings: RingType[] }>("/v1/church/rings"),
 
@@ -104,25 +127,18 @@ export const churchAPI = {
       `/v1/church/records?page=${page}`
     ),
 
-  // Auth endpoints
+  // Auth required
   getStatus: () =>
     apiCall<ChurchStatus>("/church/status"),
 
-  // Confession
-  confess: (amount: number) =>
-    apiCall<{ trustGained: number; cooldownUntil: string; walletMoney: string }>(
-      "/church/confess",
-      { method: "POST", body: JSON.stringify({ amount }) }
-    ),
-
-  // Attack reveal
+  // Attack reveal — $1M, 35% chance, ONE-SHOT ONLY
   revealAttacker: (attackId: number) =>
     apiCall<{ revealed: boolean; attackerName: string | null; walletMoney: string }>(
       "/church/reveal-attacker",
       { method: "POST", body: JSON.stringify({ attackId }) }
     ),
 
-  // Tithe
+  // Tithe — $100K/week minimum
   setupTithe: (weeklyAmount: number) =>
     apiCall<{ tithe: unknown; message: string }>(
       "/church/tithe",
@@ -132,16 +148,24 @@ export const churchAPI = {
   cancelTithe: () =>
     apiCall<{ message: string }>("/church/tithe", { method: "DELETE" }),
 
-  // Jail prayer
-  pray: () =>
-    apiCall<{ succeeded: boolean; message: string; walletMoney: string; nextChance: number }>(
+  // Gang bail prayer — requires targetUsername (gang member only)
+  pray: (targetUsername: string) =>
+    apiCall<{ succeeded: boolean; message: string; walletMoney: string; bailAmount: string }>(
       "/church/pray",
-      { method: "POST", body: JSON.stringify({}) }
+      { method: "POST", body: JSON.stringify({ targetUsername }) }
     ),
 
-  // Charity
+  // Charity — tiered daily system, min $1K
   donateToCharity: (amount: number) =>
-    apiCall<{ totalPool: string; percentFull: number; buffTriggered: boolean; walletMoney: string }>(
+    apiCall<{
+      totalPool:     string;
+      currentTier:   number;
+      nextTierAt:    string | null;
+      nextTierName:  string | null;
+      percentToNext: number;
+      tiersUnlocked: number[];
+      walletMoney:   string;
+    }>(
       "/church/charity/donate",
       { method: "POST", body: JSON.stringify({ amount }) }
     ),
@@ -178,7 +202,9 @@ export const churchAPI = {
     ),
 
   checkHoneymoon: () =>
-    apiCall<{ eligible: boolean; completed: boolean; message: string }>(
-      "/church/honeymoon"
-    ),
+    apiCall<{
+      eligible: boolean; completed: boolean;
+      bothInHawaii: boolean; spouseInHawaii: boolean;
+      message: string; monthlyActive?: boolean;
+    }>("/church/honeymoon"),
 };
