@@ -92,7 +92,7 @@ const envSchema = z.object({
   NERVE_REGEN_SEC:    optionalEnv(numericString),
 
   EMAIL_FROM:     optionalEnv(z.string().min(5)),
-  EMAIL_PROVIDER: optionalEnv(z.enum(["console", "sendgrid", "resend"])),
+  EMAIL_PROVIDER: optionalEnv(z.enum(["console", "sendgrid", "resend", "smtp"])),
   EMAIL_API_KEY:  optionalEnv(z.string()),
   RESEND_API_KEY: optionalEnv(z.string()),
 

@@ -222,3 +222,101 @@ export async function getAttackLog(
   );
   return result.rows;
 }
+
+// ─────────────────────────────────────────────────────────────
+// JAIL BAIL — Anyone can bail anyone (full price, guaranteed)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * postBail — Pay full bail amount to release a player from jail
+ *
+ * Cost:    100% of bail amount ($1,000 per minute remaining, min $10K)
+ * Chance:  100% guaranteed release
+ * Rules:
+ *   - Anyone can bail anyone (including self)
+ *   - Full bail amount required
+ *   - Federal jail = blocked
+ *   - Guaranteed release on payment
+ */
+export async function postBail(
+  payerId:    number,
+  prisonerId: number
+): Promise<{
+  message:     string;
+  walletMoney: string;
+  bailAmount:  string;
+}> {
+  return withTransaction(async (client) => {
+    const payer    = await client.query<{ id: number; money: string }>(
+      `SELECT id, money::text FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
+      [payerId]
+    );
+    if (!payer.rows[0]) throw new NotFoundError("User");
+
+    const prisoner = await client.query<{
+      id: number; username: string;
+      jail_until: string | null; federal_jail_until: string | null;
+    }>(
+      `SELECT id, username, jail_until, federal_jail_until
+       FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
+      [prisonerId]
+    );
+    if (!prisoner.rows[0]) throw new NotFoundError("Player");
+
+    const p = prisoner.rows[0];
+
+    if (!p.jail_until || new Date(p.jail_until) <= new Date()) {
+      throw new ValidationError(
+        payerId === prisonerId
+          ? "You are not in jail."
+          : `${p.username} is not in jail.`
+      );
+    }
+    if (p.federal_jail_until && new Date(p.federal_jail_until) > new Date()) {
+      throw new ValidationError("Federal sentences cannot be bailed out.");
+    }
+
+    // Calculate bail: $1,000 per minute remaining (min $10,000)
+    const remainingSecs = Math.ceil(
+      (new Date(p.jail_until).getTime() - Date.now()) / 1000
+    );
+    const remainingMins = Math.max(1, Math.ceil(remainingSecs / 60));
+    const bail          = BigInt(Math.max(10_000, remainingMins * 1_000));
+    const payerMoney    = BigInt(payer.rows[0].money);
+
+    if (payerMoney < bail) {
+      throw new ValidationError(
+        `Bail is $${bail.toLocaleString()}. You have $${payerMoney.toLocaleString()}.`
+      );
+    }
+
+    // Deduct full bail from payer
+    const afterR = await client.query<{ money: string }>(
+      `UPDATE users SET money = money - $2, updated_at = NOW()
+       WHERE id = $1 RETURNING money::text AS money`,
+      [payerId, bail.toString()]
+    );
+
+    await client.query(
+      `INSERT INTO bank_transactions
+         (user_id, type, amount, balance_before, balance_after, description)
+       VALUES ($1, 'item_use', $2, $3, $4, $5)`,
+      [payerId, bail.toString(), payerMoney.toString(), afterR.rows[0]!.money,
+       `Bail posted for ${payerId === prisonerId ? "self" : p.username}`]
+    );
+
+    // Release prisoner (guaranteed)
+    await client.query(
+      `UPDATE users SET jail_until = NULL, updated_at = NOW() WHERE id = $1`,
+      [prisonerId]
+    );
+
+    return {
+      message: payerId === prisonerId
+        ? `Bail posted. You are free! Cost: $${bail.toLocaleString()}`
+        : `Bail posted for ${p.username}. They are free! Cost: $${bail.toLocaleString()}`,
+      walletMoney: afterR.rows[0]!.money,
+      bailAmount:  bail.toString(),
+    };
+  });
+}

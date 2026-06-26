@@ -188,34 +188,29 @@ router.delete(
   })
 );
 
-// Bail schema — can bail yourself or another player
-const bailSchema = z.object({
+// Church bail — gang members only, must target another player
+const churchBailSchema = z.object({
   body: z.object({
-    targetUsername: z.string().min(3).max(20).optional(),
+    targetUsername: z.string().min(3).max(20),
   }),
 });
 
 router.post(
   "/pray",
   verifyFirebaseToken, checkBanStatus, bankLimiter,
-  validate(bailSchema),
+  validate(churchBailSchema),
   idempotencyCheck,
   asyncHandler(async (req, res) => {
     const userId = await resolveUserId(req.firebaseUser!.uid);
-    const { targetUsername } = req.body as { targetUsername?: string };
+    const { targetUsername } = req.body as { targetUsername: string };
 
-    let targetId = userId;
-    if (targetUsername) {
-      const { pool } = await import("../config/database");
-      const r = await pool.query<{ id: number }>(
-        `SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
-        [targetUsername]
-      );
-      if (!r.rows[0]) throw new (await import("../utils/errors")).NotFoundError("Player");
-      targetId = r.rows[0].id;
-    }
+    const r = await pool.query<{ id: number }>(
+      `SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
+      [targetUsername]
+    );
+    if (!r.rows[0]) throw new NotFoundError("Player");
 
-    const result = await prayForRelease(userId, targetId);
+    const result = await prayForRelease(userId, r.rows[0].id);
     res.json(result);
   })
 );
@@ -233,11 +228,6 @@ router.post(
   })
 );
 
-
-    const result = await seekAbsolution(userId);
-    res.json(result);
-  })
-);
 
 // ─────────────────────────────────────────────────────────────
 // MARRIAGE SYSTEM

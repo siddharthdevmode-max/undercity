@@ -498,53 +498,76 @@ export async function processTithes(): Promise<{ processed: number; failed: numb
  *
  * Can be paid by ANYONE for ANY player (bail bondsman mechanic)
  */
+/**
+ * prayForRelease — Church Divine Intervention (gang members only)
+ *
+ * A gang member pays the church to attempt divine intervention
+ * for their jailed gang mate.
+ *
+ * Cost:    25% of bail amount (discounted — church discount)
+ * Chance:  25% success
+ * Rules:
+ *   - Must be in SAME GANG as the prisoner
+ *   - Cannot bail yourself (use jail bail for that)
+ *   - One attempt per sentence per gang
+ *   - Fail = money lost, prisoner stays
+ *   - Federal jail = blocked
+ *
+ * Bail amount = $1,000 per minute remaining (min $10,000)
+ */
 export async function prayForRelease(
-  userId:    number,
-  targetId?: number  // if set, paying bail for another player
+  payerId:     number,
+  prisonerId:  number
 ): Promise<{
   succeeded:   boolean;
   message:     string;
   walletMoney: string;
   bailAmount:  string;
 }> {
-  const payerId    = userId;
-  const prisonerId = targetId ?? userId;
+  if (payerId === prisonerId) {
+    throw new ValidationError(
+      "You cannot pray for your own release. Ask a gang member, or post bail at the jail."
+    );
+  }
 
   return withTransaction(async (client) => {
-    const payer   = await getUserRow(client, payerId);
-    const prisoner = prisonerId === payerId
-      ? payer
-      : await getUserRow(client, prisonerId);
+    const payer    = await getUserRow(client, payerId);
+    const prisoner = await getUserRow(client, prisonerId);
 
-    // Must be in jail (not federal, not hospital)
-    if (!prisoner.jail_until || new Date(prisoner.jail_until) <= new Date()) {
+    // Must be in same gang
+    const gangR = await client.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
+       FROM gang_members gm1
+       JOIN gang_members gm2 ON gm1.gang_id = gm2.gang_id
+       WHERE gm1.user_id = $1 AND gm2.user_id = $2`,
+      [payerId, prisonerId]
+    );
+    if ((gangR.rows[0]?.count ?? 0) === 0) {
       throw new ValidationError(
-        prisonerId === payerId
-          ? "You are not in jail."
-          : "This player is not in jail."
+        "You must be in the same gang as the prisoner to pray at the church for them."
       );
+    }
+
+    // Prisoner must be in jail (not federal)
+    if (!prisoner.jail_until || new Date(prisoner.jail_until) <= new Date()) {
+      throw new ValidationError("This player is not in jail.");
     }
     if (prisoner.federal_jail_until && new Date(prisoner.federal_jail_until) > new Date()) {
       throw new ValidationError(
-        "Federal crimes are beyond the Church's reach. Serve your time."
+        "Federal crimes are beyond the Church's reach."
       );
     }
 
-    // Check if this prisoner already had a bail attempt this sentence
+    // One attempt per sentence per gang
     const attemptR = await client.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM church_jail_prayers
        WHERE user_id = $1
-         AND created_at > (
-           SELECT COALESCE(
-             (SELECT updated_at FROM users WHERE id = $1 AND jail_until IS NOT NULL LIMIT 1),
-             NOW() - INTERVAL '24 hours'
-           )
-         )`,
+         AND created_at > NOW() - INTERVAL '24 hours'`,
       [prisonerId]
     );
     if (parseInt(attemptR.rows[0]?.count ?? "0", 10) > 0) {
       throw new ValidationError(
-        "Bail has already been attempted for this sentence. The judge has spoken."
+        "The church has already been petitioned for this prisoner's sentence."
       );
     }
 
@@ -552,14 +575,14 @@ export async function prayForRelease(
     const remainingSecs = Math.ceil(
       (new Date(prisoner.jail_until).getTime() - Date.now()) / 1000
     );
-    const remainingMins = Math.ceil(remainingSecs / 60);
-    const bailRate      = 1_000n; // $1,000 per minute
-    const rawBail       = BigInt(remainingMins) * bailRate;
+    const remainingMins = Math.max(1, Math.ceil(remainingSecs / 60));
+    const bailRate      = 1_000n;
+    const fullBail      = BigInt(remainingMins) * bailRate;
     const minBail       = 10_000n;
-    const fullBail      = rawBail < minBail ? minBail : rawBail;
+    const bail          = fullBail < minBail ? minBail : fullBail;
 
-    // Payer pays 25% of full bail amount to church
-    const cost          = BigInt(Math.ceil(Number(fullBail) * JAIL_PRAYER_BAIL_PCT));
+    // Church discount: 25% of bail amount
+    const cost = BigInt(Math.ceil(Number(bail) * 0.25));
 
     if (payer.money < cost) {
       throw new InsufficientFundsError(Number(payer.money), Number(cost));
@@ -567,11 +590,11 @@ export async function prayForRelease(
 
     const walletMoney = await deductMoney(
       client, payerId, cost,
-      `Bail payment for ${prisonerId === payerId ? "self" : `player #${prisonerId}`} ($${fullBail.toLocaleString()} bail, 25% = $${cost.toLocaleString()})`
+      `Church bail for \${(prisoner as unknown as { username: string }).username} (25% of $\${bail.toLocaleString()} bail)`
     );
 
-    // 25% fixed chance — one shot
-    const succeeded = Math.random() < JAIL_PRAYER_BASE_CHANCE;
+    // 25% chance of success
+    const succeeded = Math.random() < 0.25;
 
     await client.query(
       `INSERT INTO church_jail_prayers
@@ -587,25 +610,21 @@ export async function prayForRelease(
       );
     }
 
-    const selfBail = prisonerId === payerId;
-    logger.info("[Church] Bail attempt", {
+    logger.info("[Church] Gang bail attempt", {
       payerId, prisonerId, cost: cost.toString(), succeeded,
     });
 
     return {
       succeeded,
       message: succeeded
-        ? selfBail
-          ? "The Lord accepts your offering. The gates swing open — you are free!"
-          : `Bail paid! The player has been released.`
-        : selfBail
-          ? "Your offering was rejected. The sentence stands."
-          : "The bail was rejected. The prisoner remains.",
+        ? "Father Matthias intervened! The gates swing open. Your gang mate is free!"
+        : "The Lord was not moved by your offering. The sentence stands. The money is lost.",
       walletMoney: walletMoney.toString(),
       bailAmount:  cost.toString(),
     };
   });
 }
+
 
 // ─────────────────────────────────────────────────────────────
 // 6. CHARITY FUND
