@@ -4,8 +4,8 @@ import dotenv from "dotenv";
 // Load .env FIRST before any other imports
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
-import { runTrustRecovery } from "../services/trustRecovery";
-import { logger } from "../utils/logger";
+import { runTrustRecovery } from "../src/services/trustRecovery";
+import { logger } from "../src/utils/logger";
 
 // ============================================================
 // Run this script daily via cron:

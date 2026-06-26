@@ -5,7 +5,7 @@
 // Safe to run multiple times.
 // ============================================================
 
-import { pool } from "../config/database";
+import { pool } from "../src/config/database";
 
 async function main() {
   const client = await pool.connect();

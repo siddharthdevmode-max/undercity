@@ -106,7 +106,8 @@ function buildConfig() {
   const emailProvider = optional("EMAIL_PROVIDER", "console") as
     | "console"
     | "resend"
-    | "sendgrid";
+    | "sendgrid"
+    | "smtp";
 
   const emailApiKey =
     optionalSecret("RESEND_API_KEY") ?? optionalSecret("EMAIL_API_KEY");

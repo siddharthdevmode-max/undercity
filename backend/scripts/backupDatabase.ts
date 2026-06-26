@@ -17,16 +17,29 @@ export async function backupDatabase(): Promise<string> {
   }
 
   try {
-    const dbHost = process.env.DB_HOST ?? "localhost";
-    const dbName = process.env.DB_NAME ?? "undercity";
-    const dbUser = process.env.DB_USER ?? "postgres";
+    // Parse from DATABASE_URL if available (Docker uses service name "db")
+    const dbUrl  = process.env.DATABASE_URL;
+    let dbHost   = process.env.DB_HOST ?? "localhost";
+    let dbName   = process.env.DB_NAME ?? "undercity";
+    let dbUser   = process.env.DB_USER ?? "postgres";
+    let dbPass   = process.env.DB_PASSWORD ?? process.env.PGPASSWORD ?? "";
+
+    if (dbUrl) {
+      try {
+        const u = new URL(dbUrl);
+        dbHost  = u.hostname;
+        dbName  = u.pathname.slice(1);
+        dbUser  = u.username;
+        dbPass  = u.password;
+      } catch { /* use defaults */ }
+    }
 
     // Set env for pg_dump
-    const dumpEnv = { ...process.env, PGPASSWORD: process.env.DB_PASSWORD };
+    const dumpEnv = { ...process.env, PGPASSWORD: dbPass };
 
     const { execSync } = require("child_process");
     execSync(
-      `pg_dump -h ${dbHost} -U ${dbUser} -F p -f ${filepath} ${dbName}`,
+      `pg_dump -h ${dbHost} -U ${dbUser} -d ${dbName} -F p -f ${filepath} --no-password`,
       { env: dumpEnv, stdio: "inherit" }
     );
 

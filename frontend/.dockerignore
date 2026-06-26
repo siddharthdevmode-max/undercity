@@ -1,12 +1,11 @@
 node_modules
 dist
 dist-ssr
-*.local
-.env
-.env.*
 !*.env.example
 *.log
 .DS_Store
 coverage
 .vscode
 .idea
+# Env files — .env.local IS needed for Vite
+!.env.local

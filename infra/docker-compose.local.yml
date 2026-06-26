@@ -102,6 +102,7 @@ services:
       - ../backend/migrations:/app/migrations
       - ../backend/package.json:/app/package.json
       - ../backend/package-lock.json:/app/package-lock.json
+      - backend_backups:/app/backups
     depends_on:
       db:
         condition: service_healthy
@@ -120,6 +121,7 @@ services:
       - ../frontend/.env.local
     environment:
       VITE_API_URL: http://localhost:5000/api/v1
+      VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     volumes:
       - ../frontend/src:/app/src
       - ../frontend/public:/app/public
@@ -133,3 +135,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  backend_backups:

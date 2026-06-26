@@ -5,7 +5,7 @@
 // Reload the crimes page to see jail banner.
 // ============================================================
 
-import { pool } from "../config/database";
+import { pool } from "../src/config/database";
 
 async function testJail(): Promise<void> {
   const client = await pool.connect();

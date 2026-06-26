@@ -1,24 +1,76 @@
+/**
+ * emailService.ts
+ *
+ * Email delivery with multiple provider support:
+ *   - "resend"    → Resend API (production)
+ *   - "smtp"      → Nodemailer via SMTP (localhost MailHog)
+ *   - "console"   → Log to console only (test/fallback)
+ *
+ * Set EMAIL_PROVIDER in .env:
+ *   EMAIL_PROVIDER=smtp    → uses SMTP_HOST:SMTP_PORT (MailHog)
+ *   EMAIL_PROVIDER=resend  → uses RESEND_API_KEY
+ *   EMAIL_PROVIDER=console → logs only, no delivery
+ */
 
-import { Resend }  from "resend";
 import { logger }  from "../utils/logger";
 import { config }  from "../config";
-import type { EmailJob, PaymentWebhookJob } from "../queues/index";
-
-const resend = config.email.apiKey
-  ? new Resend(config.email.apiKey)
-  : null;
+import type { EmailJob } from "../queues/index";
 
 const FROM_EMAIL = config.email.from;
 const GAME_NAME  = "Undercity";
-const APP_URL    = process.env.APP_URL?.trim() || "https://undercity.online";
+const APP_URL    = process.env.APP_URL?.trim() || "http://localhost:5173";
 
-if (!resend) {
-  logger.warn("⚠️  RESEND_API_KEY not set — emails disabled");
+// ─── Provider setup ───────────────────────────────────────────
+
+type Provider = "resend" | "smtp" | "console";
+
+const provider: Provider = (() => {
+  const p = config.email.provider as string;
+  if (p === "resend" || p === "smtp" || p === "console") return p;
+  return "console";
+})();
+
+// Resend client (synchronous init)
+let resend: import("resend").Resend | null = null;
+if (provider === "resend" && config.email.apiKey) {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Resend } = require("resend") as typeof import("resend");
+    resend = new Resend(config.email.apiKey!);
+    logger.info("📧 Email provider: Resend");
+  } catch {
+    logger.warn("📧 Failed to load Resend");
+  }
 }
 
-export async function sendEmail(job: EmailJob): Promise<boolean> {
-  if (!resend) return false;
+// Nodemailer transporter (synchronous init)
+let transporter: import("nodemailer").Transporter | null = null;
+if (provider === "smtp") {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const nodemailer = require("nodemailer") as typeof import("nodemailer");
+    transporter = nodemailer.createTransport({
+      host:      process.env.SMTP_HOST || "mailhog",
+      port:      parseInt(process.env.SMTP_PORT || "1025", 10),
+      secure:    false,
+      ignoreTLS: true,
+    });
+    logger.info("📧 Email provider: SMTP (MailHog)", {
+      host: process.env.SMTP_HOST || "mailhog",
+      port: process.env.SMTP_PORT || "1025",
+    });
+  } catch {
+    logger.warn("📧 nodemailer not available — emails disabled");
+  }
+}
 
+if (provider === "console") {
+  logger.info("📧 Email provider: console (emails logged, not sent)");
+}
+
+// ─── Main send function ───────────────────────────────────────
+
+export async function sendEmail(job: EmailJob): Promise<boolean> {
   let subject = "";
   let html    = "";
 
@@ -56,6 +108,45 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
       return false;
   }
 
+  // Console provider — just log it
+  if (provider === "console") {
+    logger.info("📧 [console] Email would be sent", {
+      to:      job.to,
+      type:    job.type,
+      subject,
+    });
+    return true;
+  }
+
+  // SMTP provider — nodemailer → MailHog
+  if (provider === "smtp") {
+    if (!transporter) {
+      logger.warn("📧 SMTP transporter not ready yet");
+      return false;
+    }
+    try {
+      await transporter.sendMail({
+        from:    FROM_EMAIL,
+        to:      job.to,
+        subject,
+        html,
+      });
+      logger.info("📧 Email sent via SMTP", { to: job.to, type: job.type });
+      return true;
+    } catch (err) {
+      logger.error("📧 SMTP send failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return false;
+    }
+  }
+
+  // Resend provider
+  if (!resend) {
+    logger.warn("📧 Resend not initialized — RESEND_API_KEY missing");
+    return false;
+  }
+
   try {
     const { error } = await resend.emails.send({
       from:    FROM_EMAIL,
@@ -63,29 +154,21 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
       subject,
       html,
     });
-
     if (error) {
-      logger.error("📧 Email send failed", { error, to: job.to });
+      logger.error("📧 Resend send failed", { error, to: job.to });
       return false;
     }
-
-    logger.info("📧 Email sent", { to: job.to, type: job.type });
+    logger.info("📧 Email sent via Resend", { to: job.to, type: job.type });
     return true;
   } catch (err) {
-    logger.error("📧 Email exception", {
+    logger.error("📧 Resend exception", {
       error: err instanceof Error ? err.message : String(err),
     });
     return false;
   }
 }
 
-export async function processPaymentWebhook(job: PaymentWebhookJob): Promise<void> {
-  logger.info("💳 Payment webhook received (Phase 3 stub)", {
-    eventId:   job.paymentEventId,
-    eventType: job.paymentEventType,
-  });
-}
-
+// ─── HTML templates ───────────────────────────────────────────
 
 function baseHtml(content: string): string {
   return `<!DOCTYPE html>
@@ -198,6 +281,13 @@ function supportReplyHtml(username: string, ticketId: string, message: string): 
       VIEW TICKET →
     </a>
   `);
+}
+
+export async function processPaymentWebhook(job: import("../queues/index").PaymentWebhookJob): Promise<void> {
+  logger.info("💳 Payment webhook received", {
+    eventId:   job.paymentEventId,
+    eventType: job.paymentEventType,
+  });
 }
 
 export const EmailService = {

@@ -7,7 +7,7 @@
 // tables will be added post-launch. For now: money rewards only.
 // ============================================================
 
-import { pool } from "../config/database";
+import { pool } from "../src/config/database";
 
 const minutes = (n: number) => n * 60;
 const hours   = (n: number) => n * 3600;

@@ -1,5 +1,5 @@
-import { pool } from "../config/database";
-import { logger } from "../utils/logger";
+import { pool } from "../src/config/database";
+import { logger } from "../src/utils/logger";
 
 async function cleanExpiredKeys() {
   try {
