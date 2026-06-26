@@ -147,14 +147,6 @@ export const marketCancelSchema = z.object({
   params: z.object({ listingId: safeCoercedInt(1) }),
 });
 
-export const bankDepositSchema = z.object({
-  body: z.object({ amount: safeCoercedInt(1, 1_000_000_000) }),
-});
-
-export const bankWithdrawSchema = z.object({
-  body: z.object({ amount: safeCoercedInt(1, 1_000_000_000) }),
-});
-
 export const bankTransferSchema = z.object({
   body: z.object({
     username: safeUsername,
@@ -209,7 +201,6 @@ export const gangApplicationSchema = z.object({
   body:   z.object({ message: safeText(300).optional() }),
 });
 
-
 export type AttemptCrimeInput     = z.infer<typeof attemptCrimeSchema>["body"];
 export type RegisterInput         = z.infer<typeof registerSchema>["body"];
 export type SyncUserInput         = z.infer<typeof syncUserSchema>["body"];
@@ -217,9 +208,7 @@ export type AdminBanInput         = z.infer<typeof adminBanSchema>["body"];
 export type SupportTicketInput    = z.infer<typeof createSupportTicketSchema>["body"];
 export type MarketListingInput    = z.infer<typeof marketListingSchema>["body"];
 export type MarketBuyInput        = z.infer<typeof marketBuySchema>["body"];
-export type BankDepositInput      = z.infer<typeof bankDepositSchema>["body"];
-export type BankWithdrawInput     = z.infer<typeof bankWithdrawSchema>["body"];
-export type BankTransferInput     = z.infer<typeof bankTransferSchema>["body"];
+
 export type InventoryActionInput  = z.infer<typeof inventoryActionSchema>["body"];
 export type SendMessageInput      = z.infer<typeof sendMessageSchema>["body"];
 

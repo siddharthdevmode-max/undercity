@@ -1,15 +1,16 @@
 /**
  * modules/index.ts
  *
- * Only REAL module implementations are exported here.
- * Everything else lives in /src/routes/ + /src/services/
- * and is mounted directly in app.ts.
+ * Module pattern available for future features.
+ * Currently all routes/services live in /src/routes/ + /src/services/
+ * and are mounted directly in app.ts.
  *
  * Convention for new features:
  *   1. Build full implementation in /modules/<feature>/
  *   2. Export from here
  *   3. Mount in app.ts
- *   4. Delete corresponding stub from /routes/
+ *   4. Delete corresponding file from /routes/
  */
-export { default as authRoutes }  from "./auth/authRoutes";
-export { default as mfaRoutes }   from "./auth/mfaRoutes";
+
+// No active modules — all routes use /routes/ + /services/ pattern
+export {};
