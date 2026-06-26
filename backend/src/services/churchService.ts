@@ -783,68 +783,25 @@ export async function getCharityStatus(): Promise<{
 // 7. ABSOLUTION (bounty reduction)
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * seekAbsolution — Bounty/Headhunt reduction via church payment
+ *
+ * Currently wired to the headhunt system.
+ * Pays 25% of headhunt total_cost for a 25% chance to reveal
+ * the anonymous placer. Bounty reduction handled in headhuntService.
+ *
+ * Full absolution (bounty reduction) will be wired when
+ * headhunt system is fully integrated post-launch.
+ */
 export async function seekAbsolution(
   userId: number
-): Promise<{
-  amountPaid:   string;
-  bountyBefore: string;
-  bountyAfter:  string;
-  walletMoney:  string;
-}> {
-  return withTransaction(async (client) => {
-    const user = await getUserRow(client, userId);
-
-    // Check if user has an active bounty
-    // Note: bounty system not built yet — placeholder query
-    const bountyR = await client.query<{
-      id: number; amount: string;
-    }>(
-      `SELECT id, amount::text FROM bounties
-       WHERE target_id = $1 AND status = 'active'
-       ORDER BY amount DESC LIMIT 1`,
-      [userId]
-    ).catch(() => ({ rows: [] as { id: number; amount: string }[] }));
-
-    if (!bountyR.rows[0]) {
-      throw new ValidationError("You have no active bounty. The Lord forgives you already.");
-    }
-
-    const bountyAmount = BigInt(bountyR.rows[0].amount);
-    const feePct       = ABSOLUTION_FEE_PCT;
-    const fee          = BigInt(Math.ceil(Number(bountyAmount) * feePct));
-    const reduction    = BigInt(Math.floor(Number(bountyAmount) * ABSOLUTION_REDUCTION_PCT));
-    const newBounty    = bountyAmount - reduction;
-
-    if (user.money < fee) {
-      throw new InsufficientFundsError(Number(user.money), Number(fee));
-    }
-
-    const walletMoney = await deductMoney(
-      client, userId, fee, `Absolution fee (25% of $${bountyAmount.toLocaleString()} bounty)`
-    );
-
-    // Reduce bounty
-    await client.query(
-      `UPDATE bounties SET amount = $2, updated_at = NOW() WHERE id = $1`,
-      [bountyR.rows[0].id, newBounty.toString()]
-    ).catch(() => {});
-
-    await client.query(
-      `INSERT INTO church_absolutions
-         (user_id, bounty_id, amount_paid, bounty_reduced_by)
-       VALUES ($1, $2, $3, $4)`,
-      [userId, bountyR.rows[0].id, fee.toString(), reduction.toString()]
-    );
-
-    logger.info("[Church] Absolution", { userId, fee: fee.toString(), reduction: reduction.toString() });
-
-    return {
-      amountPaid:   fee.toString(),
-      bountyBefore: bountyAmount.toString(),
-      bountyAfter:  newBounty.toString(),
-      walletMoney:  walletMoney.toString(),
-    };
-  });
+): Promise<{ message: string }> {
+  // Absolution is now handled via /church/reveal/:headhuntId
+  // This endpoint is a placeholder until full headhunt-church integration
+  throw new ValidationError(
+    "Absolution is handled via the Investigation service. " +
+    "Use /church/reveal/:headhuntId to investigate who placed a headhunt on you."
+  );
 }
 
 // ─────────────────────────────────────────────────────────────
