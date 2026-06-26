@@ -11,6 +11,5 @@
  *   3. Mount in app.ts
  *   4. Delete corresponding stub from /routes/
  */
-export { default as crimeRoutes } from "./crimes/crimeRoutes";
 export { default as authRoutes }  from "./auth/authRoutes";
 export { default as mfaRoutes }   from "./auth/mfaRoutes";

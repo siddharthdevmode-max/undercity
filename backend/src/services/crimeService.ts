@@ -34,6 +34,7 @@ import {
   RateLimitError,
 } from "../utils/errors";
 import { logger } from "../utils/logger";
+import { pool }  from "../config/database";
 
 
 export function assertCanAttempt(user: UserRow): void {
@@ -232,6 +233,41 @@ export async function getTotalCrimeXp(
   return toNumber(result.rows[0]?.total_xp ?? 0);
 }
 
+
+
+/**
+ * Applies Sacred Union marriage blessing bonus to crime outcome.
+ * +10% crime money reward and +5% points if player has active marriage blessing.
+ * Non-fatal — if DB fails, returns original outcome unchanged.
+ */
+async function applyMarriageBlessing(
+  outcome: OutcomeResult,
+  userId:  number
+): Promise<OutcomeResult> {
+  try {
+    const r = await pool.query<{ blessing_expires_at: string | null }>(
+      `SELECT m.blessing_expires_at
+       FROM marriages m
+       WHERE (m.player1_id = $1 OR m.player2_id = $1)
+         AND m.status = 'active'
+         AND m.blessing_expires_at > NOW()
+       LIMIT 1`,
+      [userId]
+    );
+    if (r.rows.length === 0) return outcome;
+
+    const moneyBonus  = Math.floor(outcome.reward_money * 0.10);
+    const pointsBonus = Math.floor(outcome.reward_points * 0.05);
+
+    return {
+      ...outcome,
+      reward_money:  outcome.reward_money  + moneyBonus,
+      reward_points: outcome.reward_points + pointsBonus,
+    };
+  } catch {
+    return outcome;
+  }
+}
 
 export async function calculateOutcome(
   crime:            CrimeDefinition,
