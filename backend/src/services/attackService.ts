@@ -2,6 +2,7 @@ import { randomInt } from "crypto";
 import { pool, withTransaction } from "../config/database";
 import { ValidationError, NotFoundError } from "../utils/errors";
 import { Notifications }          from "./notificationService";
+import { claimHeadhunt }           from "./headhuntService";
 
 const NERVE_COST               = 5;
 const NEWBIE_PROTECTION_LEVEL  = 5;
@@ -151,6 +152,11 @@ export async function attack(
         [targetId, `${hospitalSeconds} seconds`]
       );
       result = "hospitalized";
+
+      // Claim highest headhunt on target (if any) — fully non-fatal
+      try {
+        await claimHeadhunt(attackerId, targetId, client);
+      } catch { /* headhunt claim never blocks attack result */ }
     }
 
     await client.query(

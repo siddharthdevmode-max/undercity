@@ -129,10 +129,16 @@ describe("attackService", () => {
       mocks.mockClientQuery
         .mockResolvedValueOnce({ rows: [{ ...ATTACKER, strength: 999 }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ ...TARGET, life: 1 }], rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
-        .mockResolvedValueOnce({ rowCount: 1 })
+        .mockResolvedValueOnce({ rowCount: 1 })  // update target money/life
+        .mockResolvedValueOnce({ rowCount: 1 })  // update attacker money/life/nerve
+        .mockResolvedValueOnce({ rowCount: 1 })  // hospital_until update
+        .mockResolvedValueOnce({ rowCount: 1 })  // pvp_attacks insert
+        // claimHeadhunt queries (no active headhunt = empty rows)
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // headhunts SELECT
+        // notification queries (try/catch — return undefined safely)
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // victim firebase uid
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // attacker username
+        // final attacker/target selects
         .mockResolvedValueOnce({ rows: [{ money: 5000, nerve: 5, life: 95 }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ username: "tgt", money: 2000, life: 1 }], rowCount: 1 });
       const result = await attack(1, 5);

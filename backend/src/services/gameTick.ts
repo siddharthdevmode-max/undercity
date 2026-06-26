@@ -9,6 +9,7 @@ import { Alerts }           from "../utils/alerts";
 import { regenNerveByTier } from "./nerveService";
 import { expireListings } from "./marketService";
 import { processVaultMaturities, processOverseasMaturities } from "./bankService";
+import { processExpiredHeadhunts } from "./headhuntService";
 import { Notifications } from "./notificationService";
 import { processTithes } from "./churchService";
 
@@ -285,6 +286,7 @@ export async function runGameTick(): Promise<TickResult | null> {
         expireListings(),
         processVaultMaturities(),
         processOverseasMaturities(),
+        processExpiredHeadhunts(),
         processTithes(),
         processVaultMaturities(),
       ]);

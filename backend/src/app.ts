@@ -64,6 +64,8 @@ import announcementsRoutes from "./routes/announcementsRoutes";
 import gameConfigRoutes    from "./routes/gameConfigRoutes";
 import churchRoutes        from './routes/churchRoutes';
 import notificationRoutes  from './routes/notificationRoutes';
+import headhuntRoutes      from './routes/headhuntRoutes';
+import friendRoutes        from './routes/friendRoutes';
 import statRoutes          from "./routes/statRoutes";
 
 
@@ -231,6 +233,8 @@ app.use("/api/v1/announcements", announcementsRoutes);
 app.use("/api/v1/game-config",   gameConfigRoutes);
 app.use('/api/v1/church',      churchRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/headhunt', headhuntRoutes);
+app.use('/api/v1/friends',  friendRoutes);
 
 app.use("/api/v1/payments",  paymentRoutes);
 app.use("/api/v1/challenge", challengeRoutes);

@@ -35,6 +35,11 @@ export type NotificationType =
   | "divorced"
   | "tithe_failed"
   | "tithe_deducted"
+  | "headhunt_placed"
+  | "headhunt_claimed"
+  | "headhunt_expired"
+  | "headhunt_survived"
+  | "friend_added"
   | "system";
 
 export interface CreateNotification {
@@ -428,4 +433,98 @@ export const Notifications = {
       metadata: { amount },
     });
   },
+
+  headhuntPlaced(
+    target:     { userId: number; firebaseUid: string },
+    placer:     { name: string; isAnonymous: boolean },
+    headhunt:   { amount: string; colour: string }
+  ) {
+    const who = placer.isAnonymous ? "Anonymous" : placer.name;
+    return notify(target.userId, target.firebaseUid, {
+      type:    "headhunt_placed",
+      title:   "🎯 Headhunt Placed On You",
+      message: `${who} placed a $${Number(headhunt.amount).toLocaleString()} headhunt on you.`,
+      link:    "/headhunt",
+      metadata: { placerName: who, amount: headhunt.amount, colour: headhunt.colour },
+    });
+  },
+
+  headhuntClaimed(
+    claimer: { userId: number; firebaseUid: string },
+    target:  { username: string },
+    payout:  string
+  ) {
+    return notify(claimer.userId, claimer.firebaseUid, {
+      type:    "headhunt_claimed",
+      title:   "💰 Headhunt Claimed!",
+      message: `You claimed a $${Number(payout).toLocaleString()} headhunt on ${target.username}!`,
+      link:    "/headhunt",
+      metadata: { targetUsername: target.username, payout },
+    });
+  },
+
+  headhuntPlacerNotified(
+    placer:  { userId: number; firebaseUid: string },
+    target:  { username: string }
+  ) {
+    return notify(placer.userId, placer.firebaseUid, {
+      type:    "headhunt_claimed",
+      title:   "🎯 Your Target Was Claimed",
+      message: `Your headhunt on ${target.username} has been claimed.`,
+      link:    "/headhunt",
+      metadata: { targetUsername: target.username },
+    });
+  },
+
+  headhuntTargetClaimed(
+    target:  { userId: number; firebaseUid: string },
+    payout:  string
+  ) {
+    return notify(target.userId, target.firebaseUid, {
+      type:    "headhunt_claimed",
+      title:   "💀 Headhunt Claimed Against You",
+      message: `A $${Number(payout).toLocaleString()} headhunt on you was claimed. You survived but the hunter got paid.`,
+      link:    "/headhunt",
+      metadata: { payout },
+    });
+  },
+
+  headhuntExpiredPlacer(
+    placer:  { userId: number; firebaseUid: string },
+    target:  { username: string }
+  ) {
+    return notify(placer.userId, placer.firebaseUid, {
+      type:    "headhunt_expired",
+      title:   "⏰ Headhunt Expired",
+      message: `Your headhunt on ${target.username} expired unclaimed. No refund.`,
+      link:    "/headhunt",
+      metadata: { targetUsername: target.username },
+    });
+  },
+
+  headhuntSurvived(
+    target: { userId: number; firebaseUid: string }
+  ) {
+    return notify(target.userId, target.firebaseUid, {
+      type:    "headhunt_survived",
+      title:   "✅ You Survived a Headhunt",
+      message: "A headhunt on you has expired unclaimed. You survived.",
+      link:    "/headhunt",
+      metadata: {},
+    });
+  },
+
+  friendAdded(
+    user:   { userId: number; firebaseUid: string },
+    friend: { username: string }
+  ) {
+    return notify(user.userId, user.firebaseUid, {
+      type:    "friend_added",
+      title:   "👤 Friend Added",
+      message: `${friend.username} added to your friends list.`,
+      link:    "/friends",
+      metadata: { friendUsername: friend.username },
+    });
+  },
+
 };

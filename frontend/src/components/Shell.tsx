@@ -47,6 +47,7 @@ const NAV_SECTIONS = [
     label: 'UNDERWORLD',
     items: [
       { path: '/attack',       label: 'Attack',       icon: 'attack'       },
+      { path: '/headhunt',     label: 'Headhunt',     icon: 'target'       },
       { path: '/gang',         label: 'Gang',         icon: 'gang'         },
       { path: '/linked-gangs', label: 'Linked Gangs', icon: 'linked-gangs' },
       { path: '/gang-wars',    label: 'Gang Wars',    icon: 'gang-wars'    },
