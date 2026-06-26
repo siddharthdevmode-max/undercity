@@ -38,14 +38,12 @@ import { z }                   from "zod";
 
 import {
   getChurchStatus,
-  confess,
   revealAttacker,
   setupTithe,
   cancelTithe,
   prayForRelease,
   donateToCharity,
   getCharityStatus,
-  seekAbsolution,
   getRings,
   proposeMarriage,
   respondToProposal,
@@ -73,9 +71,7 @@ async function resolveUserId(uid: string): Promise<number> {
 }
 
 // ─── Schemas ─────────────────────────────────────────────────
-const confessSchema = z.object({
-  body: z.object({ amount: z.coerce.number().int().min(5000) }),
-});
+
 
 const revealSchema = z.object({
   body: z.object({ attackId: z.coerce.number().int().positive() }),
@@ -85,9 +81,6 @@ const titheSchema = z.object({
   body: z.object({ weeklyAmount: z.coerce.number().int().min(1000) }),
 });
 
-const praySchema = z.object({
-  body: z.object({}),
-});
 
 const charityDonateSchema = z.object({
   body: z.object({ amount: z.coerce.number().int().min(1) }),
@@ -158,18 +151,7 @@ router.get("/honeymoon", verifyFirebaseToken, checkBanStatus, asyncHandler(async
 // CHURCH SERVICES
 // ─────────────────────────────────────────────────────────────
 
-router.post(
-  "/confess",
-  verifyFirebaseToken, checkBanStatus, bankLimiter,
-  validate(confessSchema),
-  idempotencyCheck,
-  asyncHandler(async (req, res) => {
-    const userId = await resolveUserId(req.firebaseUser!.uid);
-    const { amount } = req.body as { amount: number };
-    const result = await confess(userId, amount);
-    res.json(result);
-  })
-);
+
 
 router.post(
   "/reveal-attacker",
@@ -206,14 +188,34 @@ router.delete(
   })
 );
 
+// Bail schema — can bail yourself or another player
+const bailSchema = z.object({
+  body: z.object({
+    targetUsername: z.string().min(3).max(20).optional(),
+  }),
+});
+
 router.post(
   "/pray",
   verifyFirebaseToken, checkBanStatus, bankLimiter,
-  validate(praySchema),
+  validate(bailSchema),
   idempotencyCheck,
   asyncHandler(async (req, res) => {
     const userId = await resolveUserId(req.firebaseUser!.uid);
-    const result = await prayForRelease(userId);
+    const { targetUsername } = req.body as { targetUsername?: string };
+
+    let targetId = userId;
+    if (targetUsername) {
+      const { pool } = await import("../config/database");
+      const r = await pool.query<{ id: number }>(
+        `SELECT id FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
+        [targetUsername]
+      );
+      if (!r.rows[0]) throw new (await import("../utils/errors")).NotFoundError("Player");
+      targetId = r.rows[0].id;
+    }
+
+    const result = await prayForRelease(userId, targetId);
     res.json(result);
   })
 );
@@ -231,12 +233,7 @@ router.post(
   })
 );
 
-router.post(
-  "/absolution",
-  verifyFirebaseToken, checkBanStatus, bankLimiter,
-  idempotencyCheck,
-  asyncHandler(async (req, res) => {
-    const userId = await resolveUserId(req.firebaseUser!.uid);
+
     const result = await seekAbsolution(userId);
     res.json(result);
   })

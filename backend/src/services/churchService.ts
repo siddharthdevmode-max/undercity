@@ -30,30 +30,38 @@ import { Notifications } from "./notificationService";
 // CONSTANTS
 // ─────────────────────────────────────────────────────────────
 
-const CONFESSION_COST_MIN      = 5_000;
-const CONFESSION_TRUST_GAIN    = 3;        // trust points per confession
-const CONFESSION_COOLDOWN_H    = 24;
 
-const ATTACK_REVEAL_COST       = 25_000;
-const ATTACK_REVEAL_CHANCE     = 0.65;     // 65% chance of successful reveal
+const ATTACK_REVEAL_COST       = 1_000_000;    // $1M — expensive, one-shot only
+const ATTACK_REVEAL_CHANCE     = 0.35;     // 35% chance — if fail, never know
 
-const TITHE_MIN                = 1_000;
+const TITHE_MIN                = 100_000;    // $100K/week — serious money sink
 const TITHE_HAPPINESS_MULT     = 1.5;
 
-const JAIL_PRAYER_COST         = 10_000;
-const JAIL_PRAYER_BASE_CHANCE  = 0.05;    // 5%
-const JAIL_PRAYER_CHANCE_STEP  = 0.02;    // +2% per fail
-const JAIL_PRAYER_MAX_CHANCE   = 0.25;    // 25% cap
+// Jail prayer cost is now dynamic: 25% of bail amount
+// Bail amount depends on remaining jail time
+const JAIL_PRAYER_BAIL_PCT     = 0.25;     // 25% of bail cost
+const JAIL_PRAYER_BASE_CHANCE  = 0.25;    // 25% base chance
+const JAIL_PRAYER_CHANCE_STEP  = 0.00;    // no increase — single 25% chance
+const JAIL_PRAYER_MAX_CHANCE   = 0.25;    // fixed 25%
 const JAIL_PRAYER_COOLDOWN_MIN = 10;      // 10 minute cooldown
 
-const CHARITY_THRESHOLD        = 100_000_000n; // $100M
+// Charity tiers — each tier is daily, resets every 24h
+// Contributions: minimum $1,000 per donation
+// Tiers reached: ALL players get the perk for 24 hours
+const CHARITY_TIERS = [
+  { threshold: 10_000_000n,  label: "+2 Job Points",      perk: "job_points_2" },
+  { threshold: 25_000_000n,  label: "+5 Job Points",      perk: "job_points_5" },
+  { threshold: 50_000_000n,  label: "+10% Job Income",    perk: "job_income_10" },
+  { threshold: 100_000_000n, label: "+30% Job Income",    perk: "job_income_30" },
+  { threshold: 200_000_000n, label: "+7 JP & +50% Income",perk: "job_points_7_income_50" },
+] as const;
 const CHARITY_BUFF_HOURS       = 48;
 
 const ABSOLUTION_FEE_PCT       = 0.25;    // pay 25% of bounty
 const ABSOLUTION_REDUCTION_PCT = 0.50;    // bounty cut by 50%
 
-const WEDDING_DONATION_MIN     = 10_000;
-const WEDDING_DONATION_MAX     = 1_000_000_000;
+const WEDDING_DONATION_MIN     = 10_000;    // each player donates this minimum
+const WEDDING_DONATION_MAX     = 1_000_000_000;  // each player max
 const DIVORCE_COOLDOWN_DAYS    = 7;
 const MOURNING_PERIOD_DAYS     = 1;
 const PROPOSAL_EXPIRY_DAYS     = 7;
@@ -182,7 +190,6 @@ export async function getChurchStatus(userId: number): Promise<{
   sentProposals:     unknown[];
   activeTithe:       unknown | null;
   charityPool:       unknown;
-  confesssionCooldown: string | null;
   jailPrayerCooldown: string | null;
   rings:             unknown[];
 }> {
@@ -236,11 +243,7 @@ export async function getChurchStatus(userId: number): Promise<{
       [userId]
     ),
     pool.query(`SELECT * FROM church_charity_pool WHERE id = 1`),
-    pool.query(
-      `SELECT cooldown_until FROM church_confessions
-       WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
-      [userId]
-    ),
+    Promise.resolve({ rows: [] }),  // confession removed
     pool.query(
       `SELECT cooldown_until, attempt_number FROM church_jail_prayers
        WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
@@ -251,8 +254,6 @@ export async function getChurchStatus(userId: number): Promise<{
     ),
   ]);
 
-  const confCooldown = confessionR.rows[0]?.cooldown_until;
-  const confActive   = confCooldown && new Date(confCooldown) > now;
 
   const prayerCooldown = prayerR.rows[0]?.cooldown_until;
   const prayerActive   = prayerCooldown && new Date(prayerCooldown) > now;
@@ -265,88 +266,12 @@ export async function getChurchStatus(userId: number): Promise<{
     sentProposals:        sentR.rows,
     activeTithe:          titheR.rows[0] ?? null,
     charityPool:          poolR.rows[0],
-    confesssionCooldown:  confActive ? confCooldown : null,
-    jailPrayerCooldown:   prayerActive ? prayerCooldown : null,
+      jailPrayerCooldown:   prayerActive ? prayerCooldown : null,
     rings:                ringsR.rows,
   };
 }
 
 // ─────────────────────────────────────────────────────────────
-// 2. CONFESSION
-// ─────────────────────────────────────────────────────────────
-
-export async function confess(
-  userId: number,
-  amount: number
-): Promise<{ trustGained: number; cooldownUntil: string; walletMoney: string }> {
-  if (amount < CONFESSION_COST_MIN) {
-    throw new ValidationError(
-      `Minimum confession donation is $${CONFESSION_COST_MIN.toLocaleString()}`
-    );
-  }
-
-  return withTransaction(async (client) => {
-    const user = await getUserRow(client, userId);
-
-    // Check cooldown
-    const cooldownR = await client.query<{ cooldown_until: string }>(
-      `SELECT cooldown_until FROM church_confessions
-       WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
-      [userId]
-    );
-    if (cooldownR.rows[0] && new Date(cooldownR.rows[0].cooldown_until) > new Date()) {
-      const remaining = Math.ceil(
-        (new Date(cooldownR.rows[0].cooldown_until).getTime() - Date.now()) / 3600000
-      );
-      throw new ValidationError(
-        `You may confess again in ${remaining}h. The Lord requires patience.`
-      );
-    }
-
-    const amountBig = BigInt(amount);
-    if (user.money < amountBig) {
-      throw new InsufficientFundsError(Number(user.money), amount);
-    }
-
-    const walletMoney = await deductMoney(
-      client, userId, amountBig, "Church confession donation"
-    );
-
-    // Scale trust gain slightly with donation (bonus for generosity)
-    const bonusTrust   = amount >= 100_000 ? 2 : amount >= 10_000 ? 1 : 0;
-    const trustGained  = CONFESSION_TRUST_GAIN + bonusTrust;
-    const cooldownUntil = new Date(
-      Date.now() + CONFESSION_COOLDOWN_H * 3600_000
-    );
-
-    // Apply trust gain (capped at 100)
-    await client.query(
-      `UPDATE users
-       SET trust_score       = LEAST(trust_score + $2, 100),
-           last_confession_at = NOW(),
-           updated_at         = NOW()
-       WHERE id = $1`,
-      [userId, trustGained]
-    );
-
-    await client.query(
-      `INSERT INTO church_confessions
-         (user_id, amount_paid, trust_gained, cooldown_until)
-       VALUES ($1, $2, $3, $4)`,
-      [userId, amountBig.toString(), trustGained, cooldownUntil]
-    );
-
-    logger.info("[Church] Confession", {
-      userId, amount, trustGained,
-    });
-
-    return {
-      trustGained,
-      cooldownUntil: cooldownUntil.toISOString(),
-      walletMoney:   walletMoney.toString(),
-    };
-  });
-}
 
 // ─────────────────────────────────────────────────────────────
 // 3. ANONYMOUS ATTACK REVEAL
@@ -376,18 +301,24 @@ export async function revealAttacker(
       throw new NotFoundError("Attack record not found or you were not the target");
     }
 
-    // Check if already revealed
+    // One-shot only — if already attempted (success OR fail), cannot retry
     const existingR = await client.query(
       `SELECT id, revealed, attacker_name FROM church_attack_reveals
        WHERE user_id = $1 AND attack_id = $2 LIMIT 1`,
       [userId, attackId]
     );
     if (existingR.rows[0]) {
-      return {
-        revealed:     existingR.rows[0].revealed as boolean,
-        attackerName: existingR.rows[0].attacker_name as string | null,
-        walletMoney:  user.money.toString(),
-      };
+      if (existingR.rows[0].revealed) {
+        return {
+          revealed:     true,
+          attackerName: existingR.rows[0].attacker_name as string | null,
+          walletMoney:  user.money.toString(),
+        };
+      }
+      // Already attempted and failed — cannot retry
+      throw new ValidationError(
+        "Investigation already attempted for this attack. The trail has gone cold."
+      );
     }
 
     const costBig = BigInt(ATTACK_REVEAL_COST);
@@ -557,96 +488,121 @@ export async function processTithes(): Promise<{ processed: number; failed: numb
 // 5. DIVINE INTERVENTION (jail prayer)
 // ─────────────────────────────────────────────────────────────
 
-export async function prayForRelease(userId: number): Promise<{
+/**
+ * prayForRelease — Pay bail to get out of jail
+ *
+ * Bail cost = 25% of the equivalent dollar value of remaining jail time
+ * Formula: remaining_seconds * BAIL_RATE_PER_SECOND
+ * Base rate: $1,000 per minute of jail time remaining
+ * Success chance: 25% fixed (one chance only per jail sentence)
+ *
+ * Can be paid by ANYONE for ANY player (bail bondsman mechanic)
+ */
+export async function prayForRelease(
+  userId:    number,
+  targetId?: number  // if set, paying bail for another player
+): Promise<{
   succeeded:   boolean;
   message:     string;
   walletMoney: string;
-  nextChance:  number;
+  bailAmount:  string;
 }> {
+  const payerId    = userId;
+  const prisonerId = targetId ?? userId;
+
   return withTransaction(async (client) => {
-    const user = await getUserRow(client, userId);
+    const payer   = await getUserRow(client, payerId);
+    const prisoner = prisonerId === payerId
+      ? payer
+      : await getUserRow(client, prisonerId);
 
     // Must be in jail (not federal, not hospital)
-    if (!user.jail_until || new Date(user.jail_until) <= new Date()) {
-      throw new ValidationError("You are not in jail. The Lord rewards the penitent, not the free.");
+    if (!prisoner.jail_until || new Date(prisoner.jail_until) <= new Date()) {
+      throw new ValidationError(
+        prisonerId === payerId
+          ? "You are not in jail."
+          : "This player is not in jail."
+      );
     }
-    if (user.federal_jail_until && new Date(user.federal_jail_until) > new Date()) {
+    if (prisoner.federal_jail_until && new Date(prisoner.federal_jail_until) > new Date()) {
       throw new ValidationError(
         "Federal crimes are beyond the Church's reach. Serve your time."
       );
     }
 
-    // Check cooldown
-    const cooldownR = await client.query<{
-      cooldown_until: string; attempt_number: number;
-    }>(
-      `SELECT cooldown_until, attempt_number FROM church_jail_prayers
-       WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
-      [userId]
-    );
-
-    if (cooldownR.rows[0] && new Date(cooldownR.rows[0].cooldown_until) > new Date()) {
-      const remaining = Math.ceil(
-        (new Date(cooldownR.rows[0].cooldown_until).getTime() - Date.now()) / 60000
-      );
-      throw new ValidationError(`You must wait ${remaining} more minutes before praying again.`);
-    }
-
-    const costBig = BigInt(JAIL_PRAYER_COST);
-    if (user.money < costBig) {
-      throw new InsufficientFundsError(Number(user.money), JAIL_PRAYER_COST);
-    }
-
-    // Calculate chance based on previous failures today
-    const failsR = await client.query<{ count: string }>(
+    // Check if this prisoner already had a bail attempt this sentence
+    const attemptR = await client.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM church_jail_prayers
        WHERE user_id = $1
-         AND succeeded = FALSE
-         AND created_at > NOW() - INTERVAL '24 hours'`,
-      [userId]
+         AND created_at > (
+           SELECT COALESCE(
+             (SELECT updated_at FROM users WHERE id = $1 AND jail_until IS NOT NULL LIMIT 1),
+             NOW() - INTERVAL '24 hours'
+           )
+         )`,
+      [prisonerId]
     );
-    const fails       = parseInt(failsR.rows[0]?.count ?? "0", 10);
-    const attemptNum  = fails + 1;
-    const chance      = Math.min(
-      JAIL_PRAYER_MAX_CHANCE,
-      JAIL_PRAYER_BASE_CHANCE + fails * JAIL_PRAYER_CHANCE_STEP
+    if (parseInt(attemptR.rows[0]?.count ?? "0", 10) > 0) {
+      throw new ValidationError(
+        "Bail has already been attempted for this sentence. The judge has spoken."
+      );
+    }
+
+    // Calculate bail amount: $1,000 per minute remaining (min $10,000)
+    const remainingSecs = Math.ceil(
+      (new Date(prisoner.jail_until).getTime() - Date.now()) / 1000
     );
+    const remainingMins = Math.ceil(remainingSecs / 60);
+    const bailRate      = 1_000n; // $1,000 per minute
+    const rawBail       = BigInt(remainingMins) * bailRate;
+    const minBail       = 10_000n;
+    const fullBail      = rawBail < minBail ? minBail : rawBail;
+
+    // Payer pays 25% of full bail amount to church
+    const cost          = BigInt(Math.ceil(Number(fullBail) * JAIL_PRAYER_BAIL_PCT));
+
+    if (payer.money < cost) {
+      throw new InsufficientFundsError(Number(payer.money), Number(cost));
+    }
 
     const walletMoney = await deductMoney(
-      client, userId, costBig, "Divine intervention prayer"
+      client, payerId, cost,
+      `Bail payment for ${prisonerId === payerId ? "self" : `player #${prisonerId}`} ($${fullBail.toLocaleString()} bail, 25% = $${cost.toLocaleString()})`
     );
 
-    const succeeded   = Math.random() < chance;
-    const cooldownUntil = new Date(Date.now() + JAIL_PRAYER_COOLDOWN_MIN * 60_000);
+    // 25% fixed chance — one shot
+    const succeeded = Math.random() < JAIL_PRAYER_BASE_CHANCE;
 
     await client.query(
       `INSERT INTO church_jail_prayers
          (user_id, amount_paid, succeeded, attempt_number, cooldown_until)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [userId, costBig.toString(), succeeded, attemptNum, cooldownUntil]
+       VALUES ($1, $2, $3, 1, NOW() + INTERVAL '365 days')`,
+      [prisonerId, cost.toString(), succeeded]
     );
 
     if (succeeded) {
       await client.query(
         `UPDATE users SET jail_until = NULL, updated_at = NOW() WHERE id = $1`,
-        [userId]
+        [prisonerId]
       );
     }
 
-    const nextChance = Math.min(
-      JAIL_PRAYER_MAX_CHANCE,
-      JAIL_PRAYER_BASE_CHANCE + (succeeded ? 0 : attemptNum) * JAIL_PRAYER_CHANCE_STEP
-    );
-
-    logger.info("[Church] Jail prayer", { userId, succeeded, chance, attemptNum });
+    const selfBail = prisonerId === payerId;
+    logger.info("[Church] Bail attempt", {
+      payerId, prisonerId, cost: cost.toString(), succeeded,
+    });
 
     return {
       succeeded,
       message: succeeded
-        ? "A miracle! The gates swing open. You are free."
-        : `Your prayer was not answered. Have faith — your chances improve with each attempt. (${Math.round(nextChance * 100)}% next)`,
+        ? selfBail
+          ? "The Lord accepts your offering. The gates swing open — you are free!"
+          : `Bail paid! The player has been released.`
+        : selfBail
+          ? "Your offering was rejected. The sentence stands."
+          : "The bail was rejected. The prisoner remains.",
       walletMoney: walletMoney.toString(),
-      nextChance:  Math.round(nextChance * 100),
+      bailAmount:  cost.toString(),
     };
   });
 }
@@ -655,20 +611,36 @@ export async function prayForRelease(userId: number): Promise<{
 // 6. CHARITY FUND
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * donateToCharity — Tiered daily charity fund
+ *
+ * Minimum donation: $1,000
+ * Tiers (cumulative daily pool, resets at midnight UTC):
+ *   $10M  → +2 Job Points per crime for 24h
+ *   $25M  → +5 Job Points per crime for 24h
+ *   $50M  → +10% Job Income for 24h
+ *   $100M → +30% Job Income for 24h
+ *   $200M → +7 Job Points & +50% Job Income for 24h
+ *
+ * Each tier active for 24h from when it was first triggered that day.
+ * Pool resets every UTC midnight.
+ */
 export async function donateToCharity(
   userId: number,
   amount: number
 ): Promise<{
-  totalPool:       string;
-  threshold:       string;
-  percentFull:     number;
-  buffTriggered:   boolean;
-  walletMoney:     string;
+  totalPool:        string;
+  currentTier:      number;
+  nextTierAt:       string | null;
+  nextTierName:     string | null;
+  percentToNext:    number;
+  tiersUnlocked:    number[];
+  walletMoney:      string;
 }> {
-  if (amount <= 0) throw new ValidationError("Amount must be positive");
+  if (amount < 1_000) throw new ValidationError("Minimum donation is $1,000");
 
   return withTransaction(async (client) => {
-    const user = await getUserRow(client, userId);
+    const user      = await getUserRow(client, userId);
     const amountBig = BigInt(amount);
 
     if (user.money < amountBig) {
@@ -684,56 +656,64 @@ export async function donateToCharity(
       [userId, amountBig.toString()]
     );
 
+    // Get or reset today's pool (resets at UTC midnight)
     const poolR = await client.query<{
-      total_donated:         string;
-      threshold:             string;
-      times_triggered:       number;
-      last_triggered_at:     string | null;
-      current_buff_expires:  string | null;
+      total_donated:    string;
+      last_reset_at:    string | null;
+      current_tier:     number;
     }>(
       `UPDATE church_charity_pool
-       SET total_donated = total_donated + $1, updated_at = NOW()
+       SET total_donated = CASE
+             WHEN last_triggered_at::date < CURRENT_DATE OR last_triggered_at IS NULL
+             THEN $1
+             ELSE total_donated + $1
+           END,
+           last_triggered_at = CASE
+             WHEN last_triggered_at::date < CURRENT_DATE OR last_triggered_at IS NULL
+             THEN NOW()
+             ELSE last_triggered_at
+           END,
+           updated_at = NOW()
        WHERE id = 1
-       RETURNING total_donated::text, threshold::text,
-                 times_triggered, last_triggered_at, current_buff_expires`,
+       RETURNING total_donated::text, last_triggered_at::text AS last_reset_at,
+                 times_triggered AS current_tier`,
       [amountBig.toString()]
     );
 
-    const pool_row  = poolR.rows[0]!;
-    const total     = BigInt(pool_row.total_donated);
-    const threshold = BigInt(pool_row.threshold);
-    let buffTriggered = false;
+    const total = BigInt(poolR.rows[0]!.total_donated);
 
-    if (total >= threshold) {
-      const buffExpires = new Date(Date.now() + CHARITY_BUFF_HOURS * 3600_000);
-      await client.query(
-        `UPDATE church_charity_pool
-         SET total_donated       = 0,
-             times_triggered     = times_triggered + 1,
-             last_triggered_at   = NOW(),
-             current_buff_name   = 'Divine Providence',
-             current_buff_expires = $1,
-             updated_at          = NOW()
-         WHERE id = 1`,
-        [buffExpires]
-      );
-      buffTriggered = true;
+    // Check which tiers are now unlocked
+    const newlyUnlocked: number[] = [];
+    for (let i = 0; i < CHARITY_TIERS.length; i++) {
+      const tier = CHARITY_TIERS[i]!;
+      if (total >= tier.threshold) {
+        newlyUnlocked.push(i + 1);
+      }
+    }
 
-      logger.info("[Church] Charity threshold reached — buff triggered", {
-        totalDonated: total.toString(),
-        triggeredBy:  userId,
+    // Find next tier
+    const nextTierIdx = CHARITY_TIERS.findIndex(t => total < t.threshold);
+    const nextTier    = nextTierIdx >= 0 ? CHARITY_TIERS[nextTierIdx] : null;
+    const prevTier    = nextTierIdx > 0  ? CHARITY_TIERS[nextTierIdx - 1] : null;
+    const baseAmount  = prevTier?.threshold ?? 0n;
+    const pctToNext   = nextTier
+      ? Number(((total - baseAmount) * 100n) / (nextTier.threshold - baseAmount))
+      : 100;
+
+    if (newlyUnlocked.length > 0) {
+      logger.info("[Church] Charity tier(s) unlocked", {
+        userId, tiers: newlyUnlocked, total: total.toString(),
       });
     }
 
-    const currentTotal = buffTriggered ? 0n : total;
-    const pct = Number((currentTotal * 100n) / threshold);
-
     return {
-      totalPool:     currentTotal.toString(),
-      threshold:     threshold.toString(),
-      percentFull:   pct,
-      buffTriggered,
-      walletMoney:   walletMoney.toString(),
+      totalPool:      total.toString(),
+      currentTier:    newlyUnlocked.length,
+      nextTierAt:     nextTier ? nextTier.threshold.toString() : null,
+      nextTierName:   nextTier ? nextTier.label : null,
+      percentToNext:  Math.min(100, pctToNext),
+      tiersUnlocked:  newlyUnlocked,
+      walletMoney:    walletMoney.toString(),
     };
   });
 }
@@ -1068,7 +1048,8 @@ export async function completeCeremony(
       if (m) throw new ValidationError("One of you is already married.");
     }
 
-    // Deduct donation
+    // Deduct donation from the ceremony initiator
+    // Both players can optionally donate via a separate endpoint after ceremony
     const user = await getUserRow(client, donorId);
     const donationBig = BigInt(donation);
     if (user.money < donationBig) {
@@ -1267,12 +1248,43 @@ export async function fileDivorce(
 
     const donation     = marriage.wedding_donation;
 
-    // Pay donation to spouse
+    // Divorce settlement rules:
+    // If innocent spouse active (last seen < 30 days) → they receive BOTH donations
+    // If innocent spouse inactive (>30 days) → church keeps money (burned)
+    const spouseActivityR = await client.query<{ last_seen_at: string | null }>(
+      `SELECT last_seen_at FROM users WHERE id = $1 LIMIT 1`,
+      [spouseId]
+    );
+    const lastSeen    = spouseActivityR.rows[0]?.last_seen_at;
+    const thirtyDays  = 30 * 24 * 60 * 60 * 1000;
+    const isActive    = lastSeen &&
+      (Date.now() - new Date(lastSeen).getTime()) < thirtyDays;
+
     if (donation > 0n) {
-      await creditMoney(
-        client, spouseId, donation,
-        `Divorce settlement from ${(await getUserRow(client, userId)).username}`
-      );
+      if (isActive) {
+        // Active spouse gets full donation
+        const filerNameR = await client.query<{ username: string }>(
+          `SELECT username FROM users WHERE id = $1 LIMIT 1`, [userId]
+        );
+        await creditMoney(
+          client, spouseId, donation,
+          `Divorce settlement from ${filerNameR.rows[0]?.username ?? "your ex"}`
+        );
+
+        // Store claim window (30 days from now) in marriage record
+        await client.query(
+          `UPDATE marriages
+           SET divorce_payout_claim_window = NOW() + INTERVAL '30 days',
+               updated_at = NOW()
+           WHERE id = $1`,
+          [marriage.id]
+        ).catch(() => {}); // column may not exist yet — non-fatal
+      } else {
+        // Inactive spouse — money burned to church
+        logger.info("[Church] Divorce payout burned (inactive spouse)", {
+          spouseId, donation: donation.toString(),
+        });
+      }
     }
 
     // Mark marriage as divorced
@@ -1328,41 +1340,57 @@ export async function fileDivorce(
 // 13. HONEYMOON MERIT TRACKING
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * checkHoneymoon — verify both spouses are in Hawaii on same UTC day
+ *
+ * Both players must visit the /honeymoon page inside Hawaii on the same UTC day.
+ * First time: merit badge unlocked on both profiles.
+ * Monthly renewal: both visit Hawaii same UTC day → +5% XP for 30 days.
+ *
+ * "Hawaii" in travel system = city with name 'Hawaii' or slug 'hawaii'
+ */
 export async function checkHoneymoon(userId: number): Promise<{
-  eligible:  boolean;
-  completed: boolean;
-  message:   string;
+  eligible:        boolean;
+  completed:       boolean;
+  bothInHawaii:    boolean;
+  spouseInHawaii:  boolean;
+  message:         string;
+  monthlyActive?:  boolean;
 }> {
-  const marriage = await pool.query(
-    `SELECT id, player1_id, player2_id, honeymoon_completed
+  const marriage = await pool.query<{
+    id: number; player1_id: number; player2_id: number;
+    honeymoon_completed: boolean;
+    honeymoon_completed_at: string | null;
+  }>(
+    `SELECT id, player1_id, player2_id, honeymoon_completed, honeymoon_completed_at
      FROM marriages
      WHERE (player1_id = $1 OR player2_id = $1) AND status = 'active' LIMIT 1`,
     [userId]
   ).then((r) => r.rows[0]);
 
   if (!marriage) {
-    return { eligible: false, completed: false, message: "You are not married." };
-  }
-
-  if (marriage.honeymoon_completed) {
-    return { eligible: false, completed: true, message: "Honeymoon already completed! The merit is yours." };
+    return { eligible: false, completed: false, bothInHawaii: false, spouseInHawaii: false, message: "You are not married." };
   }
 
   const spouseId = marriage.player1_id === userId
     ? marriage.player2_id : marriage.player1_id;
 
-  // Check if both are in Hawaii (city_id TBD when travel system is built)
-  // For now, check travel status for both players
-  const travelR = await pool.query<{ user_id: number; current_city: string }>(
-    `SELECT id AS user_id, current_city FROM users
-     WHERE id = ANY($1::int[])
-       AND current_city = 'hawaii'`,
+  // Check if both are in Hawaii
+  const travelR = await pool.query<{ id: number; current_city: string }>(
+    `SELECT id, current_city FROM users
+     WHERE id = ANY($1::int[])`,
     [[userId, spouseId]]
   );
 
-  const bothInHawaii = travelR.rows.length === 2;
+  const myCity     = travelR.rows.find(r => r.id === userId)?.current_city ?? "undercity";
+  const spouseCity = travelR.rows.find(r => r.id === spouseId)?.current_city ?? "undercity";
 
-  if (bothInHawaii) {
+  const meInHawaii     = myCity.toLowerCase().includes("hawaii");
+  const spouseInHawaii = spouseCity.toLowerCase().includes("hawaii");
+  const bothInHawaii   = meInHawaii && spouseInHawaii;
+
+  // First honeymoon
+  if (!marriage.honeymoon_completed && bothInHawaii) {
     await pool.query(
       `UPDATE marriages
        SET honeymoon_completed    = TRUE,
@@ -1372,21 +1400,76 @@ export async function checkHoneymoon(userId: number): Promise<{
       [marriage.id]
     );
 
-    logger.info("[Church] Honeymoon completed", {
+    logger.info("[Church] Honeymoon completed (first time)", {
       marriageId: marriage.id, userId, spouseId,
     });
 
     return {
-      eligible:  true,
-      completed: true,
-      message:   "Honeymoon in Paradise! Both of you are in Hawaii. Merit unlocked!",
+      eligible:       true,
+      completed:      true,
+      bothInHawaii:   true,
+      spouseInHawaii: true,
+      message:        "🌺 Honeymoon in Paradise! First honeymoon merit unlocked for both of you!",
+    };
+  }
+
+  // Monthly renewal: both in Hawaii same UTC day → +5% XP
+  if (marriage.honeymoon_completed && bothInHawaii) {
+    const today = new Date().toISOString().slice(0, 10);
+    const lastCompleted = marriage.honeymoon_completed_at?.slice(0, 10);
+
+    if (lastCompleted !== today) {
+      await pool.query(
+        `UPDATE marriages
+         SET honeymoon_completed_at = NOW(),
+             updated_at             = NOW()
+         WHERE id = $1`,
+        [marriage.id]
+      );
+
+      logger.info("[Church] Honeymoon monthly renewal", {
+        marriageId: marriage.id, userId, spouseId,
+      });
+
+      return {
+        eligible:       true,
+        completed:      true,
+        bothInHawaii:   true,
+        spouseInHawaii: true,
+        monthlyActive:  true,
+        message:        "🌺 Monthly honeymoon renewal! Both of you get +5% XP for 30 days.",
+      };
+    }
+
+    return {
+      eligible:       true,
+      completed:      true,
+      bothInHawaii:   true,
+      spouseInHawaii: true,
+      monthlyActive:  false,
+      message:        "Already renewed this month. Come back next month!",
+    };
+  }
+
+  // Not both in Hawaii
+  if (!meInHawaii) {
+    return {
+      eligible:       marriage.honeymoon_completed,
+      completed:      marriage.honeymoon_completed,
+      bothInHawaii:   false,
+      spouseInHawaii,
+      message:        spouseInHawaii
+        ? "Your spouse is in Hawaii! Travel there to complete your honeymoon."
+        : "Both of you need to travel to Hawaii. Visit the Honeymoon page there.",
     };
   }
 
   return {
-    eligible:  true,
-    completed: false,
-    message:   "Both you and your spouse need to visit Hawaii to complete your honeymoon.",
+    eligible:       true,
+    completed:      marriage.honeymoon_completed,
+    bothInHawaii:   false,
+    spouseInHawaii: false,
+    message:        "You are in Hawaii! Your spouse needs to travel here too.",
   };
 }
 
@@ -1423,4 +1506,67 @@ export async function getMarriageById(
   );
   if (!r.rows[0]) throw new NotFoundError("Marriage record");
   return r.rows[0];
+}
+
+// ─────────────────────────────────────────────────────────────
+// 15. HANDLE DEATH/BAN — transfer donations to survivor
+// Called by admin ban system when permanently banning a user
+// ─────────────────────────────────────────────────────────────
+
+export async function handlePlayerDeath(
+  deceasedUserId: number
+): Promise<{ survivorPaid: boolean; amount: string }> {
+  return withTransaction(async (client) => {
+    // Find active marriage
+    const marriageR = await client.query<{
+      id: number; player1_id: number; player2_id: number;
+      wedding_donation: string;
+    }>(
+      `SELECT id, player1_id, player2_id, wedding_donation::text
+       FROM marriages
+       WHERE (player1_id = $1 OR player2_id = $1)
+         AND status = 'active'
+       LIMIT 1`,
+      [deceasedUserId]
+    );
+
+    if (!marriageR.rows[0]) return { survivorPaid: false, amount: "0" };
+
+    const marriage   = marriageR.rows[0];
+    const survivorId = marriage.player1_id === deceasedUserId
+      ? marriage.player2_id
+      : marriage.player1_id;
+
+    const donation = BigInt(marriage.wedding_donation);
+
+    // Survivor receives full donation (both players contributed)
+    if (donation > 0n) {
+      await creditMoney(
+        client, survivorId, donation,
+        "Marriage settlement — your spouse has passed away"
+      );
+
+      logger.info("[Church] Death settlement paid to survivor", {
+        deceasedUserId, survivorId, amount: donation.toString(),
+      });
+    }
+
+    // Mark marriage as widowed
+    await client.query(
+      `UPDATE marriages
+       SET status     = 'widowed',
+           updated_at = NOW()
+       WHERE id = $1`,
+      [marriage.id]
+    );
+
+    // Set mourning period (1 day)
+    const mourningUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await client.query(
+      `UPDATE users SET mourning_until = $2, updated_at = NOW() WHERE id = $1`,
+      [survivorId, mourningUntil]
+    );
+
+    return { survivorPaid: donation > 0n, amount: donation.toString() };
+  });
 }

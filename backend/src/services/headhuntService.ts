@@ -32,7 +32,7 @@ import { Notifications }  from "./notificationService";
 // ─────────────────────────────────────────────────────────────
 
 const ANON_FEE_PCT       = 0.25;   // +25% for anonymous headhunt
-const REVEAL_COST_PCT    = 0.50;   // 50% of total_cost to attempt reveal
+const REVEAL_COST_PCT    = 0.25;   // 25% of total_cost to attempt reveal
 const REVEAL_CHANCE      = 0.25;   // 25% success chance
 const MAX_ACTIVE         = 10;     // max headhunts per placer
 const EXPIRY_DAYS        = 7;      // headhunts expire after 7 days
