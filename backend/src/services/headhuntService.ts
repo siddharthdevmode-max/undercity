@@ -193,9 +193,12 @@ export async function placeHeadhunt(
     // Auto-anonymous for green/blue/orange/purple (relationship-based)
     // Red can optionally be anonymous too
     const isAnonymous = colour !== "red" && colour !== "black";
-    const serviceFee  = Math.ceil(amount * 0.50);  // 50% service fee (money sink)
-    const anonFee     = isAnonymous ? Math.ceil(amount * ANON_FEE_PCT) : 0;
-    const totalCost   = BigInt(amount) + BigInt(serviceFee) + BigInt(anonFee);
+    const serviceFee  = Math.ceil(amount * 0.50);           // 50% service fee (burned)
+    const subtotal    = amount + serviceFee;                  // bounty + service fee
+    const anonFee     = isAnonymous
+      ? Math.ceil(subtotal * ANON_FEE_PCT)                   // 25% of subtotal
+      : 0;
+    const totalCost   = BigInt(subtotal) + BigInt(anonFee);  // final total
 
     // Check placer wallet
     const walletR = await client.query<{ money: string }>(

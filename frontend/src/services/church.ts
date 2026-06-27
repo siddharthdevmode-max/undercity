@@ -207,6 +207,13 @@ export const churchAPI = {
       bothInHawaii: boolean; spouseInHawaii: boolean;
       message: string; monthlyActive?: boolean;
     }>("/church/honeymoon"),
+  // Respond to divorce proposal
+  respondToDivorce: (response: "accept" | "reject") =>
+    apiCall<{ message: string; payoutAmount?: string }>( 
+      "/church/divorce/respond",
+      { method: "POST", body: JSON.stringify({ response }) }
+    ),
+
   // Sunday Mass
   getSundayMassStatus: () =>
     apiCall<{

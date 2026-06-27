@@ -1299,139 +1299,342 @@ export async function renewBlessing(userId: number): Promise<{
 // 12. DIVORCE
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * fileDivorce — File a divorce proposal
+ * Creates a 24-hour window for the spouse to accept or reject.
+ *
+ * Accept  → Settlement (no money, 1-day cooldown both)
+ * Reject  → One-sided divorce (filer loses donation)
+ * Ignore  → One-sided divorce after 24h (auto-processed by game tick)
+ */
 export async function fileDivorce(
   userId: number
 ): Promise<{
-  message:      string;
-  payoutTo:     string;
-  payoutAmount: string;
+  message:     string;
+  expiresAt:   string;
+  spouseName:  string;
 }> {
   return withTransaction(async (client) => {
     const marriage = await getActiveMarriage(client, userId);
-    if (!marriage) {
-      throw new ValidationError("You are not married.");
-    }
+    if (!marriage) throw new ValidationError("You are not married.");
 
     const spouseId = marriage.player1_id === userId
-      ? marriage.player2_id
-      : marriage.player1_id;
+      ? marriage.player2_id : marriage.player1_id;
 
-    // Get spouse username
-    const spouseR = await client.query<{ username: string }>(
-      `SELECT username FROM users WHERE id = $1 LIMIT 1`,
-      [spouseId]
+    // Check if already a pending proposal
+    const existingR = await client.query(
+      `SELECT id FROM divorce_proposals
+       WHERE marriage_id = $1 AND status = 'pending' AND expires_at > NOW() LIMIT 1`,
+      [marriage.id]
     );
-    const spouseName = spouseR.rows[0]?.username ?? "your spouse";
-
-    const donation     = marriage.wedding_donation;
-
-    // Divorce settlement rules:
-    // If innocent spouse active (last seen < 30 days) → they receive BOTH donations
-    // If innocent spouse inactive (>30 days) → church keeps money (burned)
-    const spouseActivityR = await client.query<{ last_seen_at: string | null }>(
-      `SELECT last_seen_at FROM users WHERE id = $1 LIMIT 1`,
-      [spouseId]
-    );
-    const lastSeen    = spouseActivityR.rows[0]?.last_seen_at;
-    const thirtyDays  = 30 * 24 * 60 * 60 * 1000;
-    const isActive    = lastSeen &&
-      (Date.now() - new Date(lastSeen).getTime()) < thirtyDays;
-
-    if (donation > 0n) {
-      if (isActive) {
-        // Active spouse gets full donation
-        const filerNameR = await client.query<{ username: string }>(
-          `SELECT username FROM users WHERE id = $1 LIMIT 1`, [userId]
-        );
-        await creditMoney(
-          client, spouseId, donation,
-          `Divorce settlement from ${filerNameR.rows[0]?.username ?? "your ex"}`
-        );
-
-        // Store claim window (30 days from now) in marriage record
-        await client.query(
-          `UPDATE marriages
-           SET divorce_payout_claim_window = NOW() + INTERVAL '30 days',
-               updated_at = NOW()
-           WHERE id = $1`,
-          [marriage.id]
-        ).catch(() => {}); // column may not exist yet — non-fatal
-      } else {
-        // Inactive spouse — money burned to church
-        logger.info("[Church] Divorce payout burned (inactive spouse)", {
-          spouseId, donation: donation.toString(),
-        });
-      }
-    }
-
-    // Mark marriage as divorced
-    await client.query(
-      `UPDATE marriages
-       SET status              = 'divorced',
-           divorced_by         = $2,
-           divorce_date        = NOW(),
-           divorce_payout_to   = $3,
-           divorce_payout_amount = $4,
-           updated_at          = NOW()
-       WHERE id = $1`,
-      [marriage.id, userId, spouseId, donation.toString()]
-    );
-
-    // Clear engaged status for both
-    await client.query(
-      `UPDATE users SET engaged_to = NULL WHERE id = ANY($1::int[])`,
-      [[userId, spouseId]]
-    );
-
-    // Add divorce cooldown for the filer only
-    const canRemarryAt = new Date(Date.now() + DIVORCE_COOLDOWN_DAYS * 86400_000);
-    await client.query(
-      `INSERT INTO divorce_cooldowns (user_id, marriage_id, can_remarry_at)
-       VALUES ($1, $2, $3)`,
-      [userId, marriage.id, canRemarryAt]
-    );
-
-    logger.info("[Church] Divorce filed", {
-      userId, spouseId,
-      donation: donation.toString(),
-    });
-
-    // Notify the innocent spouse
-    const spouseFbR = await client.query<{ firebase_uid: string }>(
-      `SELECT firebase_uid FROM users WHERE id = $1 LIMIT 1`, [spouseId]
-    );
-    const filerNameR = await client.query<{ username: string }>(
-      `SELECT username FROM users WHERE id = $1 LIMIT 1`, [userId]
-    );
-    if (spouseFbR.rows[0] && filerNameR.rows[0]) {
-      void Notifications.divorced(
-        { userId: spouseId, firebaseUid: spouseFbR.rows[0].firebase_uid },
-        { username: filerNameR.rows[0].username },
-        donation.toString()
+    if (existingR.rows[0]) {
+      throw new ValidationError(
+        "A divorce proposal is already pending. Your spouse has 24 hours to respond."
       );
     }
 
+    const spouseR = await client.query<{ username: string; firebase_uid: string }>(
+      `SELECT username, firebase_uid FROM users WHERE id = $1 LIMIT 1`,
+      [spouseId]
+    );
+    const spouse    = spouseR.rows[0]!;
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    // Create divorce proposal
+    await client.query(
+      `INSERT INTO divorce_proposals
+         (marriage_id, filer_id, spouse_id, expires_at)
+       VALUES ($1, $2, $3, $4)`,
+      [marriage.id, userId, spouseId, expiresAt]
+    );
+
+    // Notify spouse — they have 24h to respond
+    const filerR = await client.query<{ username: string }>(
+      `SELECT username FROM users WHERE id = $1 LIMIT 1`, [userId]
+    );
+    void notify(spouseId, spouse.firebase_uid, {
+      type:    "divorced",
+      title:   "⚖️ Divorce Proposed",
+      message: `${filerR.rows[0]?.username ?? "Your spouse"} has filed for divorce. You have 24 hours to accept (settlement) or reject (they pay the price).`,
+      link:    "/church",
+      metadata: { marriageId: marriage.id, expiresAt: expiresAt.toISOString() },
+    });
+
+    logger.info("[Church] Divorce proposed", {
+      userId, spouseId, marriageId: marriage.id, expiresAt,
+    });
+
     return {
-      message:      `Divorced from ${spouseName}. The wedding gift of $${donation.toLocaleString()} has been transferred to them.`,
-      payoutTo:     spouseName,
-      payoutAmount: donation.toString(),
+      message:    `Divorce proposal sent to ${spouse.username}. They have 24 hours to accept or reject.`,
+      expiresAt:  expiresAt.toISOString(),
+      spouseName: spouse.username,
     };
   });
 }
 
-// ─────────────────────────────────────────────────────────────
-// 13. HONEYMOON MERIT TRACKING
-// ─────────────────────────────────────────────────────────────
+/**
+ * respondToDivorce — Spouse accepts or rejects the divorce proposal
+ *
+ * Accept  → Settlement: both agree, no money back, 1-day cooldown both
+ * Reject  → One-sided divorce: filer loses donation, innocent gets it, 7-day filer cooldown
+ */
+export async function respondToDivorce(
+  spouseId: number,
+  response: "accept" | "reject"
+): Promise<{
+  message:      string;
+  payoutAmount?: string;
+  payoutTo?:    string;
+}> {
+  return withTransaction(async (client) => {
+    // Find pending proposal for this spouse
+    const proposalR = await client.query<{
+      id: number; marriage_id: number; filer_id: number;
+      expires_at: string;
+    }>(
+      `SELECT id, marriage_id, filer_id, expires_at
+       FROM divorce_proposals
+       WHERE spouse_id = $1 AND status = 'pending' AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+      [spouseId]
+    );
+    if (!proposalR.rows[0]) {
+      throw new ValidationError("No pending divorce proposal found.");
+    }
+    const proposal = proposalR.rows[0];
+
+    // Get marriage
+    const marriageR = await client.query<{
+      id: number; player1_id: number; player2_id: number;
+      wedding_donation: string;
+    }>(
+      `SELECT id, player1_id, player2_id, wedding_donation::text
+       FROM marriages WHERE id = $1 FOR UPDATE`,
+      [proposal.marriage_id]
+    );
+    if (!marriageR.rows[0]) throw new NotFoundError("Marriage");
+    const marriage  = marriageR.rows[0];
+    const donation  = BigInt(marriage.wedding_donation);
+    const filerId   = proposal.filer_id;
+
+    // Mark proposal responded
+    await client.query(
+      `UPDATE divorce_proposals
+       SET status = $2, responded_at = NOW()
+       WHERE id = $1`,
+      [proposal.id, response === "accept" ? "accepted" : "rejected"]
+    );
+
+    // Clear engaged status
+    await client.query(
+      `UPDATE users SET engaged_to = NULL
+       WHERE id = ANY($1::int[])`,
+      [[filerId, spouseId]]
+    );
+
+    if (response === "accept") {
+      // SETTLEMENT — no money back, 1-day cooldown both
+      await client.query(
+        `UPDATE marriages
+         SET status = 'divorced', divorced_by = NULL,
+             divorce_date = NOW(), updated_at = NOW()
+         WHERE id = $1`,
+        [marriage.id]
+      );
+
+      const cooldown = new Date(Date.now() + 86_400_000); // 1 day
+      for (const pid of [filerId, spouseId]) {
+        await client.query(
+          `INSERT INTO divorce_cooldowns (user_id, marriage_id, can_remarry_at)
+           VALUES ($1, $2, $3)`,
+          [pid, marriage.id, cooldown]
+        );
+      }
+
+      // Notify filer
+      const filerFbR = await client.query<{ firebase_uid: string; username: string }>(
+        `SELECT firebase_uid, username FROM users WHERE id = $1`, [filerId]
+      );
+      const spouseNameR = await client.query<{ username: string }>(
+        `SELECT username FROM users WHERE id = $1`, [spouseId]
+      );
+      if (filerFbR.rows[0]) {
+        void notify(filerId, filerFbR.rows[0].firebase_uid, {
+          type: "divorced", title: "⚖️ Settlement Accepted",
+          message: `${spouseNameR.rows[0]?.username ?? "Your spouse"} accepted the settlement. Marriage dissolved. 1-day cooldown.`,
+          link: "/church",
+        });
+      }
+
+      logger.info("[Church] Settlement accepted", { filerId, spouseId, marriageId: marriage.id });
+
+      return {
+        message: "Settlement accepted. Marriage dissolved by mutual agreement. No funds returned. 1-day cooldown for both.",
+      };
+
+    } else {
+      // ONE-SIDED DIVORCE — filer loses donation, spouse gets it
+      const lastSeenR = await client.query<{ last_seen_at: string | null }>(
+        `SELECT last_seen_at FROM users WHERE id = $1 LIMIT 1`, [spouseId]
+      );
+      const lastSeen   = lastSeenR.rows[0]?.last_seen_at;
+      const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+      const isActive   = lastSeen &&
+        (Date.now() - new Date(lastSeen).getTime()) < thirtyDays;
+
+      if (donation > 0n && isActive) {
+        await client.query(
+          `UPDATE users SET money = money + $2, updated_at = NOW() WHERE id = $1`,
+          [spouseId, donation.toString()]
+        );
+      }
+
+      await client.query(
+        `UPDATE marriages
+         SET status = 'divorced', divorced_by = $2,
+             divorce_date = NOW(),
+             divorce_payout_to = $3,
+             divorce_payout_amount = $4,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [marriage.id, filerId, spouseId, donation.toString()]
+      );
+
+      // 7-day cooldown for filer only
+      const filerCooldown = new Date(Date.now() + 7 * 86_400_000);
+      await client.query(
+        `INSERT INTO divorce_cooldowns (user_id, marriage_id, can_remarry_at)
+         VALUES ($1, $2, $3)`,
+        [filerId, marriage.id, filerCooldown]
+      );
+
+      // Notify filer
+      const filerFbR = await client.query<{ firebase_uid: string; username: string }>(
+        `SELECT firebase_uid, username FROM users WHERE id = $1`, [filerId]
+      );
+      const spouseNameR = await client.query<{ username: string }>(
+        `SELECT username FROM users WHERE id = $1`, [spouseId]
+      );
+      if (filerFbR.rows[0]) {
+        void notify(filerId, filerFbR.rows[0].firebase_uid, {
+          type: "divorced", title: "💔 Divorce Rejected",
+          message: `${spouseNameR.rows[0]?.username ?? "Your spouse"} rejected the settlement. One-sided divorce processed. You lost $${donation.toLocaleString()}.`,
+          link: "/church",
+        });
+      }
+
+      logger.info("[Church] Divorce rejected → one-sided", {
+        filerId, spouseId, donation: donation.toString(),
+      });
+
+      return {
+        message:      `Divorce processed. ${isActive ? `$${donation.toLocaleString()} transferred to your spouse.` : "Spouse inactive — funds kept by the church."}`,
+        payoutAmount: donation.toString(),
+        payoutTo:     spouseId.toString(),
+      };
+    }
+  });
+}
 
 /**
- * checkHoneymoon — verify both spouses are in Hawaii on same UTC day
- *
- * Both players must visit the /honeymoon page inside Hawaii on the same UTC day.
- * First time: merit badge unlocked on both profiles.
- * Monthly renewal: both visit Hawaii same UTC day → +5% XP for 30 days.
- *
- * "Hawaii" in travel system = city with name 'Hawaii' or slug 'hawaii'
+ * processExpiredDivorceProposals — game tick
+ * Any pending proposal older than 24h → auto one-sided divorce
  */
+export async function processExpiredDivorceProposals(): Promise<{ processed: number }> {
+  const r = await pool.query<{
+    id: number; marriage_id: number; filer_id: number; spouse_id: number;
+  }>(
+    `UPDATE divorce_proposals SET status = 'expired'
+     WHERE status = 'pending' AND expires_at <= NOW()
+     RETURNING id, marriage_id, filer_id, spouse_id`
+  );
+
+  let processed = 0;
+  for (const row of r.rows) {
+    try {
+      // Auto-process as one-sided divorce (filer loses donation)
+      await withTransaction(async (client) => {
+        const mR = await client.query<{
+          id: number; player1_id: number; player2_id: number; wedding_donation: string;
+        }>(
+          `SELECT id, player1_id, player2_id, wedding_donation::text
+           FROM marriages WHERE id = $1 AND status = 'active' FOR UPDATE`,
+          [row.marriage_id]
+        );
+        if (!mR.rows[0]) return;
+        const m        = mR.rows[0];
+        const donation = BigInt(m.wedding_donation);
+        const spouseId = row.spouse_id;
+
+        // Check spouse activity
+        const lsR = await client.query<{ last_seen_at: string | null }>(
+          `SELECT last_seen_at FROM users WHERE id = $1`, [spouseId]
+        );
+        const isActive = lsR.rows[0]?.last_seen_at &&
+          (Date.now() - new Date(lsR.rows[0].last_seen_at).getTime()) < 30 * 86_400_000;
+
+        if (donation > 0n && isActive) {
+          await client.query(
+            `UPDATE users SET money = money + $2 WHERE id = $1`,
+            [spouseId, donation.toString()]
+          );
+        }
+
+        await client.query(
+          `UPDATE marriages SET status = 'divorced',
+             divorced_by = $2, divorce_date = NOW(), updated_at = NOW()
+           WHERE id = $1`,
+          [m.id, row.filer_id]
+        );
+
+        await client.query(
+          `UPDATE users SET engaged_to = NULL WHERE id = ANY($1::int[])`,
+          [[row.filer_id, spouseId]]
+        );
+
+        const filerCooldown = new Date(Date.now() + 7 * 86_400_000);
+        await client.query(
+          `INSERT INTO divorce_cooldowns (user_id, marriage_id, can_remarry_at)
+           VALUES ($1, $2, $3)`,
+          [row.filer_id, m.id, filerCooldown]
+        );
+
+        // Notify both
+        const [filerFbR, spouseFbR] = await Promise.all([
+          client.query<{ firebase_uid: string }>(
+            `SELECT firebase_uid FROM users WHERE id = $1`, [row.filer_id]
+          ),
+          client.query<{ firebase_uid: string }>(
+            `SELECT firebase_uid FROM users WHERE id = $1`, [spouseId]
+          ),
+        ]);
+
+        if (filerFbR.rows[0]) {
+          void notify(row.filer_id, filerFbR.rows[0].firebase_uid, {
+            type: "divorced", title: "💔 Divorce Finalized",
+            message: "Your spouse did not respond within 24 hours. Divorce processed automatically.",
+            link: "/church",
+          });
+        }
+        if (spouseFbR.rows[0]) {
+          void notify(spouseId, spouseFbR.rows[0].firebase_uid, {
+            type: "divorced", title: "💔 Divorce Finalized",
+            message: "You did not respond to the divorce proposal. It has been processed automatically.",
+            link: "/church",
+          });
+        }
+      });
+      processed++;
+    } catch { /* non-fatal */ }
+  }
+
+  if (processed > 0) {
+    logger.info("[Church] Expired divorce proposals processed", { count: processed });
+  }
+  return { processed };
+}
+
+
 export async function checkHoneymoon(userId: number): Promise<{
   eligible:        boolean;
   completed:       boolean;
@@ -1634,6 +1837,11 @@ export async function handlePlayerDeath(
       });
     }
 
+    // Calculate days of marriage to carry forward for merits
+    const daysMarried = Math.floor(
+      (Date.now() - new Date(marriage.wedding_date).getTime()) / 86_400_000
+    );
+
     // Mark marriage as widowed
     await client.query(
       `UPDATE marriages
@@ -1643,12 +1851,20 @@ export async function handlePlayerDeath(
       [marriage.id]
     );
 
-    // Set mourning period (1 day)
+    // Set mourning period (1 day) + carry over marriage days for merits
     const mourningUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
     await client.query(
-      `UPDATE users SET mourning_until = $2, updated_at = NOW() WHERE id = $1`,
-      [survivorId, mourningUntil]
+      `UPDATE users
+       SET mourning_until         = $2,
+           carried_marriage_days  = carried_marriage_days + $3,
+           updated_at             = NOW()
+       WHERE id = $1`,
+      [survivorId, mourningUntil, daysMarried]
     );
+
+    logger.info("[Church] Carried marriage days for merit", {
+      survivorId, daysMarried,
+    });
 
     return { survivorPaid: donation > 0n, amount: donation.toString() };
   });

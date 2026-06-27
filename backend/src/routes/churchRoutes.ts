@@ -55,6 +55,7 @@ import {
   attendSundayMass,
   forgiveMassAbsence,
   getSundayMassStatus,
+  respondToDivorce,
   agreeToSettlement,
   sponsorMarriage,
   activateSoloBlessing,
@@ -371,6 +372,22 @@ router.post("/solo-blessing/renew", verifyFirebaseToken, checkBanStatus, bankLim
   asyncHandler(async (req, res) => {
     const userId = await resolveUserId(req.firebaseUser!.uid);
     const result = await renewSoloBlessing(userId);
+    res.json(result);
+  })
+);
+
+
+// POST /church/divorce/respond — respond to pending divorce proposal
+router.post(
+  "/divorce/respond",
+  verifyFirebaseToken, checkBanStatus, bankLimiter,
+  asyncHandler(async (req, res) => {
+    const userId = await resolveUserId(req.firebaseUser!.uid);
+    const { response } = req.body as { response: "accept" | "reject" };
+    if (response !== "accept" && response !== "reject") {
+      throw new NotFoundError("Response must be 'accept' or 'reject'");
+    }
+    const result = await respondToDivorce(userId, response);
     res.json(result);
   })
 );
