@@ -32,6 +32,7 @@ import { Notifications }  from "./notificationService";
 // ─────────────────────────────────────────────────────────────
 
 const ANON_FEE_PCT       = 0.25;   // +25% for anonymous headhunt
+// Service fee: 50% on top of bounty (burned from economy)
 const REVEAL_COST_PCT    = 0.25;   // 25% of total_cost to attempt reveal
 const REVEAL_CHANCE      = 0.25;   // 25% success chance
 const MAX_ACTIVE         = 10;     // max headhunts per placer
@@ -173,8 +174,9 @@ export async function placeHeadhunt(
     // Determine colour + anonymity
     const colour      = await determineColour(client, placerId, target.id);
     const isAnonymous = colour === "green" || colour === "blue";
+    const serviceFee  = Math.ceil(amount * 0.50);  // 50% service fee (money sink)
     const anonFee     = isAnonymous ? Math.ceil(amount * ANON_FEE_PCT) : 0;
-    const totalCost   = BigInt(amount) + BigInt(anonFee);
+    const totalCost   = BigInt(amount) + BigInt(serviceFee) + BigInt(anonFee);
 
     // Check placer wallet
     const walletR = await client.query<{ money: string }>(
