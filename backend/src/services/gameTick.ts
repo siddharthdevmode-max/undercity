@@ -11,7 +11,7 @@ import { expireListings } from "./marketService";
 import { processVaultMaturities, processOverseasMaturities } from "./bankService";
 import { processExpiredHeadhunts } from "./headhuntService";
 import { Notifications } from "./notificationService";
-import { processTithes } from "./churchService";
+import { processTithes, processAnniversaries } from "./churchService";
 
 const TICK_INTERVAL_MS       = config.game.tickIntervalMs;
 const SLOW_TICK_THRESHOLD_MS = 30_000;
@@ -288,6 +288,7 @@ export async function runGameTick(): Promise<TickResult | null> {
         processOverseasMaturities(),
         processExpiredHeadhunts(),
         processTithes(),
+        processAnniversaries(),
         processVaultMaturities(),
       ]);
 

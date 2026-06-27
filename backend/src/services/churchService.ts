@@ -836,13 +836,37 @@ export async function proposeMarriage(
       throw new ValidationError("You are already married. Divorce first.");
     }
 
+    // Check proposer not engaged
+    const engagedR = await client.query<{ engaged_to: number | null }>(
+      `SELECT engaged_to FROM users WHERE id = $1 LIMIT 1`,
+      [proposerId]
+    );
+    if (engagedR.rows[0]?.engaged_to) {
+      throw new ValidationError("You are already engaged. Complete your ceremony or end the engagement first.");
+    }
+
+    // Check proposal rejection cooldown (1 day)
+    const cooldownR = await client.query<{ can_propose_at: string }>(
+      `SELECT can_propose_at FROM proposal_rejection_cooldowns
+       WHERE proposer_id = $1 ORDER BY created_at DESC LIMIT 1`,
+      [proposerId]
+    );
+    if (cooldownR.rows[0] && new Date(cooldownR.rows[0].can_propose_at) > new Date()) {
+      const hours = Math.ceil(
+        (new Date(cooldownR.rows[0].can_propose_at).getTime() - Date.now()) / 3600000
+      );
+      throw new ValidationError(
+        `You must wait ${hours}h before proposing again (cooldown after rejection).`
+      );
+    }
+
     // Check proposer not in divorce cooldown
-    const cooldownR = await client.query<{ can_remarry_at: string }>(
+    const remarryCooldownR = await client.query<{ can_remarry_at: string }>(
       `SELECT can_remarry_at FROM divorce_cooldowns
        WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
       [proposerId]
     );
-    if (cooldownR.rows[0] && new Date(cooldownR.rows[0].can_remarry_at) > new Date()) {
+    if (remarryCooldownR.rows[0] && new Date(remarryCooldownR.rows[0].can_remarry_at) > new Date()) {
       const days = Math.ceil(
         (new Date(cooldownR.rows[0].can_remarry_at).getTime() - Date.now()) / 86400000
       );
@@ -868,6 +892,15 @@ export async function proposeMarriage(
     const recipMarriage = await getActiveMarriage(client, recipient.id);
     if (recipMarriage) {
       throw new ValidationError(`${recipient.username} is already married.`);
+    }
+
+    // Check recipient not engaged
+    const recipEngagedR = await client.query<{ engaged_to: number | null }>(
+      `SELECT engaged_to FROM users WHERE id = $1 LIMIT 1`,
+      [recipient.id]
+    );
+    if (recipEngagedR.rows[0]?.engaged_to) {
+      throw new ValidationError(`${recipient.username} is already engaged.`);
     }
 
     // Check no pending proposal between these two
@@ -994,13 +1027,20 @@ export async function respondToProposal(
           `${ringR.rows[0].name} returned — proposal rejected`
         );
       }
+      // Set 1-day cooldown on proposer
+      await client.query(
+        `INSERT INTO proposal_rejection_cooldowns (proposer_id)
+         VALUES ($1)`,
+        [proposal.proposer_id]
+      );
+
       if (proposerFb) {
         void Notifications.proposalRejected(
           { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid },
           { username: recipientName }
         );
       }
-      return { message: "Proposal rejected. The ring has been returned." };
+      return { message: "Proposal rejected. The ring has been returned. Proposer has a 1-day cooldown." };
     }
 
     if (response === "delayed" as string) {
@@ -1013,6 +1053,16 @@ export async function respondToProposal(
     }
 
     if (response === "accepted") {
+      // Set both as engaged
+      await client.query(
+        `UPDATE users SET engaged_to = $2 WHERE id = $1`,
+        [proposal.proposer_id, recipientId]
+      );
+      await client.query(
+        `UPDATE users SET engaged_to = $2 WHERE id = $1`,
+        [recipientId, proposal.proposer_id]
+      );
+
       if (proposerFb) {
         void Notifications.proposalAccepted(
           { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid },
@@ -1021,7 +1071,7 @@ export async function respondToProposal(
       }
     }
 
-    return { message: "Proposal accepted! Visit the church together to complete the ceremony." };
+    return { message: "Proposal accepted! You are now engaged. Visit the church together to complete the ceremony." };
   });
 }
 
@@ -1117,6 +1167,12 @@ export async function completeCeremony(
     const ringR = await client.query<{ name: string }>(
       `SELECT name FROM ring_types WHERE id = $1`,
       [proposal.ring_type_id]
+    );
+
+    // Clear engaged status (now married)
+    await client.query(
+      `UPDATE users SET engaged_to = NULL WHERE id = ANY($1::int[])`,
+      [[p1, p2]]
     );
 
     logger.info("[Church] Wedding ceremony", {
@@ -1319,6 +1375,12 @@ export async function fileDivorce(
            updated_at          = NOW()
        WHERE id = $1`,
       [marriage.id, userId, spouseId, donation.toString()]
+    );
+
+    // Clear engaged status for both
+    await client.query(
+      `UPDATE users SET engaged_to = NULL WHERE id = ANY($1::int[])`,
+      [[userId, spouseId]]
     );
 
     // Add divorce cooldown for the filer only
@@ -1916,4 +1978,231 @@ export async function agreeToSettlement(
       bothAgreed: false,
     };
   });
+}
+
+// ─────────────────────────────────────────────────────────────
+// 18. VETERAN SUPPORT PROGRAM
+// Veterans (>31 days) can sponsor a newbie's (<31 days) marriage
+// Pay for ring + minimum donation
+// ─────────────────────────────────────────────────────────────
+
+export async function sponsorMarriage(
+  veteranId:        number,
+  newbieUsername:    string,
+  ringSlug:         string,
+  donationAmount:   number
+): Promise<{
+  message:     string;
+  walletMoney: string;
+}> {
+  return withTransaction(async (client) => {
+    // Verify veteran status (>31 days old)
+    const vetR = await client.query<{
+      id: number; username: string; money: string; created_at: string;
+    }>(
+      `SELECT id, username, money::text, created_at
+       FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
+      [veteranId]
+    );
+    if (!vetR.rows[0]) throw new NotFoundError("User");
+    const vet = vetR.rows[0];
+
+    const accountAge = Date.now() - new Date(vet.created_at).getTime();
+    const thirtyOneDays = 31 * 24 * 60 * 60 * 1000;
+    if (accountAge < thirtyOneDays) {
+      throw new ValidationError(
+        "You must have an account older than 31 days to be a veteran sponsor."
+      );
+    }
+
+    // Find newbie
+    const newbieR = await client.query<{
+      id: number; username: string; created_at: string;
+    }>(
+      `SELECT id, username, created_at FROM users
+       WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
+      [newbieUsername]
+    );
+    if (!newbieR.rows[0]) throw new NotFoundError("Player");
+    const newbie = newbieR.rows[0];
+
+    const newbieAge = Date.now() - new Date(newbie.created_at).getTime();
+    if (newbieAge >= thirtyOneDays) {
+      throw new ValidationError(
+        `${newbie.username} is not a newbie (account older than 31 days).`
+      );
+    }
+
+    // Get ring cost
+    const ringR = await client.query<{ id: number; cost: string; name: string }>(
+      `SELECT id, cost::text, name FROM ring_types WHERE slug = $1 LIMIT 1`,
+      [ringSlug]
+    );
+    if (!ringR.rows[0]) throw new ValidationError("Invalid ring type.");
+    const ring     = ringR.rows[0];
+    const ringCost = BigInt(ring.cost);
+
+    // Donation minimum $10,000
+    if (donationAmount < 10_000) {
+      throw new ValidationError("Minimum sponsorship donation is $10,000.");
+    }
+    const donBig   = BigInt(donationAmount);
+    const totalCost = ringCost + donBig;
+
+    if (BigInt(vet.money) < totalCost) {
+      throw new ValidationError(
+        `Total cost: $${totalCost.toLocaleString()} (ring $${ringCost.toLocaleString()} + donation $${donBig.toLocaleString()}). You have $${vet.money}.`
+      );
+    }
+
+    // Deduct from veteran
+    const afterR = await client.query<{ money: string }>(
+      `UPDATE users SET money = money - $2, updated_at = NOW()
+       WHERE id = $1 RETURNING money::text AS money`,
+      [veteranId, totalCost.toString()]
+    );
+
+    await client.query(
+      `INSERT INTO bank_transactions
+         (user_id, type, amount, balance_before, balance_after, description)
+       VALUES ($1, 'item_use', $2, $3, $4, $5)`,
+      [veteranId, totalCost.toString(), vet.money, afterR.rows[0]!.money,
+       `Veteran sponsorship: ${ring.name} + $${donationAmount.toLocaleString()} for ${newbie.username}`]
+    );
+
+    logger.info("[Church] Veteran sponsorship", {
+      veteranId, newbieId: newbie.id, ring: ringSlug, donation: donationAmount,
+    });
+
+    return {
+      message: `You sponsored ${newbie.username}'s marriage with a ${ring.name} and $${donationAmount.toLocaleString()} donation. You're a true veteran.`,
+      walletMoney: afterR.rows[0]!.money,
+    };
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// 19. SOLO BLESSING FOR WIDOWED PLAYERS
+// If spouse dies (real life), widowed player gets permanent solo blessing
+// Same as marriage blessing: +10% crime, +5% XP
+// ─────────────────────────────────────────────────────────────
+
+export async function activateSoloBlessing(
+  userId: number
+): Promise<{ message: string }> {
+  return withTransaction(async (client) => {
+    // Check if widowed
+    const marriageR = await client.query<{ status: string }>(
+      `SELECT status FROM marriages
+       WHERE (player1_id = $1 OR player2_id = $1)
+         AND status = 'widowed'
+       LIMIT 1`,
+      [userId]
+    );
+    if (!marriageR.rows[0]) {
+      throw new ValidationError("Solo blessing is only available for widowed players.");
+    }
+
+    const blessingExpires = new Date();
+    blessingExpires.setUTCMonth(blessingExpires.getUTCMonth() + 1);
+    blessingExpires.setUTCDate(1);
+
+    await client.query(
+      `UPDATE users
+       SET solo_blessing_active     = TRUE,
+           solo_blessing_expires_at = $2,
+           updated_at               = NOW()
+       WHERE id = $1`,
+      [userId, blessingExpires]
+    );
+
+    logger.info("[Church] Solo blessing activated", { userId });
+
+    return {
+      message: "Solo Sacred Union blessing activated. +10% crime rewards, +5% XP. Renews monthly.",
+    };
+  });
+}
+
+export async function renewSoloBlessing(
+  userId: number
+): Promise<{ message: string; expires: string }> {
+  const userR = await pool.query<{
+    solo_blessing_active: boolean;
+  }>(
+    `SELECT solo_blessing_active FROM users WHERE id = $1 LIMIT 1`,
+    [userId]
+  );
+  if (!userR.rows[0]?.solo_blessing_active) {
+    throw new ValidationError("You don't have an active solo blessing.");
+  }
+
+  const newExpiry = new Date();
+  newExpiry.setUTCMonth(newExpiry.getUTCMonth() + 1);
+  newExpiry.setUTCDate(1);
+
+  await pool.query(
+    `UPDATE users
+     SET solo_blessing_expires_at = $2, updated_at = NOW()
+     WHERE id = $1`,
+    [userId, newExpiry]
+  );
+
+  return {
+    message: "Solo blessing renewed for another month.",
+    expires: newExpiry.toISOString(),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 20. WEDDING ANNIVERSARY — 1 week Citizen status for both
+// Called by game tick daily
+// ─────────────────────────────────────────────────────────────
+
+export async function processAnniversaries(): Promise<{ celebrated: number }> {
+  // Find marriages where today is the anniversary
+  const today = new Date();
+  const month = today.getUTCMonth() + 1; // 1-12
+  const day   = today.getUTCDate();
+
+  const r = await pool.query<{
+    id: number; player1_id: number; player2_id: number;
+  }>(
+    `SELECT id, player1_id, player2_id FROM marriages
+     WHERE status = 'active'
+       AND EXTRACT(MONTH FROM wedding_date) = $1
+       AND EXTRACT(DAY FROM wedding_date) = $2
+       AND wedding_date < NOW() - INTERVAL '1 year'`,
+    [month, day]
+  );
+
+  let celebrated = 0;
+
+  for (const marriage of r.rows) {
+    // Grant 1 week of Citizen status to both
+    for (const pid of [marriage.player1_id, marriage.player2_id]) {
+      await pool.query(
+        `UPDATE users
+         SET user_tier       = CASE WHEN user_tier = 'player' THEN 'citizen' ELSE user_tier END,
+             tier_expires_at = GREATEST(
+               COALESCE(tier_expires_at, NOW()),
+               NOW()
+             ) + INTERVAL '7 days',
+             updated_at      = NOW()
+         WHERE id = $1 AND user_tier != 'contributor'`,
+        [pid]
+      );
+    }
+    celebrated++;
+
+    logger.info("[Church] Anniversary celebrated", {
+      marriageId: marriage.id, player1: marriage.player1_id, player2: marriage.player2_id,
+    });
+  }
+
+  if (celebrated > 0) {
+    logger.info("[Church] Anniversaries processed", { count: celebrated });
+  }
+
+  return { celebrated };
 }

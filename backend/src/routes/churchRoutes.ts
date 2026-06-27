@@ -56,6 +56,9 @@ import {
   forgiveMassAbsence,
   getSundayMassStatus,
   agreeToSettlement,
+  sponsorMarriage,
+  activateSoloBlessing,
+  renewSoloBlessing,
 } from "../services/churchService";
 
 const router = Router();
@@ -340,5 +343,36 @@ router.post("/settlement", verifyFirebaseToken, checkBanStatus, bankLimiter, ide
   const result = await agreeToSettlement(userId);
   res.json(result);
 }));
+
+
+// ── VETERAN SUPPORT ─────────────────────────────────────────
+
+router.post("/sponsor-marriage", verifyFirebaseToken, checkBanStatus, bankLimiter,
+  asyncHandler(async (req, res) => {
+    const userId = await resolveUserId(req.firebaseUser!.uid);
+    const { newbieUsername, ringSlug, donationAmount } =
+      req.body as { newbieUsername: string; ringSlug: string; donationAmount: number };
+    const result = await sponsorMarriage(userId, newbieUsername, ringSlug, donationAmount);
+    res.json(result);
+  })
+);
+
+// ── SOLO BLESSING ───────────────────────────────────────────
+
+router.post("/solo-blessing/activate", verifyFirebaseToken, checkBanStatus, bankLimiter,
+  asyncHandler(async (req, res) => {
+    const userId = await resolveUserId(req.firebaseUser!.uid);
+    const result = await activateSoloBlessing(userId);
+    res.json(result);
+  })
+);
+
+router.post("/solo-blessing/renew", verifyFirebaseToken, checkBanStatus, bankLimiter,
+  asyncHandler(async (req, res) => {
+    const userId = await resolveUserId(req.firebaseUser!.uid);
+    const result = await renewSoloBlessing(userId);
+    res.json(result);
+  })
+);
 
 export default router;
