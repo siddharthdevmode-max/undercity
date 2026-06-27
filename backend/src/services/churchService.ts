@@ -655,6 +655,10 @@ export async function donateToCharity(
 }> {
   if (amount < 1_000) throw new ValidationError("Minimum donation is $1,000");
 
+  // CHURCH DAY BONUS: Double charity donations on Sundays
+  const effectiveAmount = isChurchDay() ? amount * 2 : amount;
+  // Note: player pays original amount, but pool gets credited double
+
   return withTransaction(async (client) => {
     const user      = await getUserRow(client, userId);
     const amountBig = BigInt(amount);
@@ -663,13 +667,14 @@ export async function donateToCharity(
       throw new InsufficientFundsError(Number(user.money), amount);
     }
 
+    const effectiveBig = isChurchDay() ? amountBig * 2n : amountBig;
     const walletMoney = await deductMoney(
-      client, userId, amountBig, "Church charity donation"
+      client, userId, amountBig, `Church charity donation${isChurchDay() ? ' (Church Day 2x bonus!)' : ''}`
     );
 
     await client.query(
       `INSERT INTO church_charity_donations (user_id, amount) VALUES ($1, $2)`,
-      [userId, amountBig.toString()]
+      [userId, effectiveBig.toString()]
     );
 
     // Get or reset today's pool (resets at UTC midnight)
@@ -1584,5 +1589,331 @@ export async function handlePlayerDeath(
     );
 
     return { survivorPaid: donation > 0n, amount: donation.toString() };
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// 16. GANG SUNDAY MASS
+// All gang members attend on same Sunday → +10% crime income for week
+// Absent members can be forgiven by majority vote
+// ─────────────────────────────────────────────────────────────
+
+export async function attendSundayMass(userId: number): Promise<{
+  message:       string;
+  gangId:        number | null;
+  attendedCount: number;
+  totalMembers:  number;
+  buffActivated: boolean;
+}> {
+  if (!isChurchDay()) {
+    throw new ValidationError(
+      "Sunday Mass only happens on Sundays (UTC). Come back then."
+    );
+  }
+
+  return withTransaction(async (client) => {
+    // Find gang
+    const gangR = await client.query<{ gang_id: number; member_count: number }>(
+      `SELECT gm.gang_id,
+              (SELECT COUNT(*)::int FROM gang_members WHERE gang_id = gm.gang_id) AS member_count
+       FROM gang_members gm WHERE gm.user_id = $1 LIMIT 1`,
+      [userId]
+    );
+
+    if (!gangR.rows[0]) {
+      throw new ValidationError("You must be in a gang to attend Sunday Mass.");
+    }
+
+    const { gang_id, member_count } = gangR.rows[0];
+
+    // Record attendance
+    await client.query(
+      `INSERT INTO gang_sunday_mass (gang_id, user_id, sunday_date)
+       VALUES ($1, $2, CURRENT_DATE)
+       ON CONFLICT (gang_id, user_id, sunday_date) DO NOTHING`,
+      [gang_id, userId]
+    );
+
+    // Count today's attendance (including forgiven)
+    const attendR = await client.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count FROM gang_sunday_mass
+       WHERE gang_id = $1 AND sunday_date = CURRENT_DATE`,
+      [gang_id]
+    );
+    const attendedCount = attendR.rows[0]?.count ?? 0;
+
+    // Check if 90%+ attendance achieved
+    const threshold    = Math.ceil(member_count * 0.90);
+    const buffActivated = attendedCount >= threshold;
+
+    if (buffActivated) {
+      // Check if buff already granted this week
+      const weekStart = new Date();
+      weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
+      const weekStartStr = weekStart.toISOString().slice(0, 10);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+
+      await client.query(
+        `INSERT INTO gang_weekly_buffs
+           (gang_id, buff_type, buff_value, week_start, week_end)
+         VALUES ($1, 'crime_income_bonus', 0.10, $2::date, $3::date)
+         ON CONFLICT (gang_id, buff_type, week_start) DO NOTHING`,
+        [gang_id, weekStartStr, weekEnd.toISOString().slice(0, 10)]
+      );
+
+      logger.info("[Church] Gang Sunday Mass complete — buff activated", {
+        gang_id, attendedCount, member_count,
+      });
+    }
+
+    return {
+      message: buffActivated
+        ? `🙏 Sunday Mass complete! All ${attendedCount}/${member_count} members attended. +10% crime income this week!`
+        : `You attended Sunday Mass. ${attendedCount}/${member_count} members so far. Need ${threshold} for the blessing.`,
+      gangId:        gang_id,
+      attendedCount,
+      totalMembers:  member_count,
+      buffActivated,
+    };
+  });
+}
+
+export async function forgiveMassAbsence(
+  leaderId: number,
+  targetUserId: number
+): Promise<{ message: string }> {
+  if (!isChurchDay()) {
+    throw new ValidationError("Can only forgive absences on Sundays.");
+  }
+
+  return withTransaction(async (client) => {
+    // Verify leader is in same gang and has leader/co-leader role
+    const leaderR = await client.query<{ gang_id: number; role: string }>(
+      `SELECT gang_id, role FROM gang_members WHERE user_id = $1 LIMIT 1`,
+      [leaderId]
+    );
+    if (!leaderR.rows[0]) throw new ValidationError("You are not in a gang.");
+    const { gang_id, role } = leaderR.rows[0];
+
+    if (role !== "leader" && role !== "co-leader") {
+      throw new ValidationError("Only gang leaders can forgive absences.");
+    }
+
+    // Verify target is in same gang
+    const targetR = await client.query<{ user_id: number }>(
+      `SELECT user_id FROM gang_members WHERE user_id = $1 AND gang_id = $2 LIMIT 1`,
+      [targetUserId, gang_id]
+    );
+    if (!targetR.rows[0]) throw new ValidationError("This player is not in your gang.");
+
+    // Mark as forgiven (insert attendance record with forgiven flag)
+    await client.query(
+      `INSERT INTO gang_sunday_mass (gang_id, user_id, sunday_date, forgiven, forgiven_by)
+       VALUES ($1, $2, CURRENT_DATE, TRUE, $3)
+       ON CONFLICT (gang_id, user_id, sunday_date)
+       DO UPDATE SET forgiven = TRUE, forgiven_by = $3`,
+      [gang_id, targetUserId, leaderId]
+    );
+
+    logger.info("[Church] Gang member absence forgiven", {
+      leaderId, targetUserId, gang_id,
+    });
+
+    return { message: "Absence forgiven. Their spirit was with us." };
+  });
+}
+
+export async function getSundayMassStatus(userId: number): Promise<{
+  isChurchDay:   boolean;
+  inGang:        boolean;
+  attended:      boolean;
+  gangId:        number | null;
+  attendedCount: number;
+  totalMembers:  number;
+  threshold:     number;
+  buffActive:    boolean;
+}> {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const gangR = await pool.query<{ gang_id: number }>(
+    `SELECT gang_id FROM gang_members WHERE user_id = $1 LIMIT 1`,
+    [userId]
+  );
+
+  if (!gangR.rows[0]) {
+    return {
+      isChurchDay: isChurchDay(), inGang: false, attended: false,
+      gangId: null, attendedCount: 0, totalMembers: 0, threshold: 0, buffActive: false,
+    };
+  }
+
+  const gang_id = gangR.rows[0].gang_id;
+
+  const [memberR, attendR, myAttendR, buffR] = await Promise.all([
+    pool.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count FROM gang_members WHERE gang_id = $1`,
+      [gang_id]
+    ),
+    pool.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count FROM gang_sunday_mass
+       WHERE gang_id = $1 AND sunday_date = $2::date`,
+      [gang_id, today]
+    ),
+    pool.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count FROM gang_sunday_mass
+       WHERE gang_id = $1 AND user_id = $2 AND sunday_date = $3::date`,
+      [gang_id, userId, today]
+    ),
+    pool.query<{ count: number }>(
+      `SELECT COUNT(*)::int AS count FROM gang_weekly_buffs
+       WHERE gang_id = $1 AND buff_type = 'crime_income_bonus'
+         AND week_end >= CURRENT_DATE`,
+      [gang_id]
+    ),
+  ]);
+
+  const totalMembers  = memberR.rows[0]?.count ?? 0;
+  const attendedCount = attendR.rows[0]?.count ?? 0;
+  const threshold     = Math.ceil(totalMembers * 0.90);
+
+  return {
+    isChurchDay:   isChurchDay(),
+    inGang:        true,
+    attended:      (myAttendR.rows[0]?.count ?? 0) > 0,
+    gangId:        gang_id,
+    attendedCount,
+    totalMembers,
+    threshold,
+    buffActive:    (buffR.rows[0]?.count ?? 0) > 0,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 17. SETTLEMENT — Mutual divorce agreement
+// Both players agree → no money back → 1 day cooldown
+// ─────────────────────────────────────────────────────────────
+
+export async function agreeToSettlement(
+  userId: number
+): Promise<{
+  message:   string;
+  bothAgreed: boolean;
+  cooldownUntil?: string;
+}> {
+  return withTransaction(async (client) => {
+    const marriage = await getActiveMarriage(client, userId);
+    if (!marriage) throw new ValidationError("You are not married.");
+
+    const spouseId = marriage.player1_id === userId
+      ? marriage.player2_id : marriage.player1_id;
+
+    // Get or create settlement record
+    let settlementR = await client.query<{
+      id: number; player1_agreed: boolean; player2_agreed: boolean;
+    }>(
+      `SELECT id, player1_agreed, player2_agreed FROM marriage_settlements
+       WHERE marriage_id = $1 LIMIT 1`,
+      [marriage.id]
+    );
+
+    if (!settlementR.rows[0]) {
+      settlementR = await client.query(
+        `INSERT INTO marriage_settlements (marriage_id) VALUES ($1) RETURNING *`,
+        [marriage.id]
+      );
+    }
+
+    const settlement = settlementR.rows[0];
+    const isPlayer1  = marriage.player1_id === userId;
+    const colToSet   = isPlayer1 ? "player1_agreed" : "player2_agreed";
+    const timeCol    = isPlayer1 ? "player1_agreed_at" : "player2_agreed_at";
+
+    await client.query(
+      `UPDATE marriage_settlements
+       SET ${colToSet} = TRUE, ${timeCol} = NOW()
+       WHERE id = $1`,
+      [settlement.id]
+    );
+
+    const bothAgreed = isPlayer1
+      ? settlement.player2_agreed
+      : settlement.player1_agreed;
+
+    if (bothAgreed) {
+      // Complete settlement — no money returned, 1-day cooldown
+      await client.query(
+        `UPDATE marriages
+         SET status        = 'divorced',
+             divorced_by   = $2,
+             divorce_date  = NOW(),
+             updated_at    = NOW()
+         WHERE id = $1`,
+        [marriage.id, userId]
+      );
+
+      await client.query(
+        `UPDATE marriage_settlements SET completed_at = NOW() WHERE id = $1`,
+        [settlement.id]
+      );
+
+      // 1-day cooldown for BOTH players
+      const cooldown = new Date(Date.now() + 86_400_000);
+      for (const pid of [userId, spouseId]) {
+        await client.query(
+          `INSERT INTO divorce_cooldowns (user_id, marriage_id, can_remarry_at)
+           VALUES ($1, $2, $3)`,
+          [pid, marriage.id, cooldown]
+        );
+      }
+
+      // Notify spouse
+      const spouseFbR = await client.query<{ firebase_uid: string }>(
+        `SELECT firebase_uid FROM users WHERE id = $1 LIMIT 1`,
+        [spouseId]
+      );
+      const filerNameR = await client.query<{ username: string }>(
+        `SELECT username FROM users WHERE id = $1 LIMIT 1`,
+        [userId]
+      );
+      if (spouseFbR.rows[0] && filerNameR.rows[0]) {
+        void Notifications.divorced(
+          { userId: spouseId, firebaseUid: spouseFbR.rows[0].firebase_uid },
+          { username: filerNameR.rows[0].username },
+          "0"  // no payout in settlement
+        );
+      }
+
+      logger.info("[Church] Settlement completed", { userId, spouseId, marriageId: marriage.id });
+
+      return {
+        message:      "Settlement agreed. Marriage dissolved by mutual consent. No funds returned. 1-day cooldown before remarrying.",
+        bothAgreed:   true,
+        cooldownUntil: cooldown.toISOString(),
+      };
+    }
+
+    // Notify spouse that you've agreed
+    const spouseFbR = await client.query<{ firebase_uid: string; username: string }>(
+      `SELECT firebase_uid, username FROM users WHERE id = $1 LIMIT 1`,
+      [spouseId]
+    );
+    if (spouseFbR.rows[0]) {
+      void notify(
+        spouseId,
+        spouseFbR.rows[0].firebase_uid,
+        {
+          type:    "system",
+          title:   "⚖️ Settlement Proposed",
+          message: "Your spouse has agreed to a settlement. Visit the church to agree and dissolve the marriage.",
+          link:    "/church",
+        }
+      );
+    }
+
+    return {
+      message:   "You have agreed to settlement. Waiting for your spouse to agree.",
+      bothAgreed: false,
+    };
   });
 }

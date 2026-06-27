@@ -52,6 +52,10 @@ import {
   checkHoneymoon,
   getMarriageRecords,
   getMarriageById,
+  attendSundayMass,
+  forgiveMassAbsence,
+  getSundayMassStatus,
+  agreeToSettlement,
 } from "../services/churchService";
 
 const router = Router();
@@ -293,5 +297,48 @@ router.post(
     res.json(result);
   })
 );
+
+
+// ── SUNDAY MASS ─────────────────────────────────────────────
+
+router.get("/sunday-mass", verifyFirebaseToken, checkBanStatus, asyncHandler(async (req, res) => {
+  const userId = await resolveUserId(req.firebaseUser!.uid);
+  const status = await getSundayMassStatus(userId);
+  res.json(status);
+}));
+
+router.post("/sunday-mass/attend", verifyFirebaseToken, checkBanStatus, bankLimiter, asyncHandler(async (req, res) => {
+  const userId = await resolveUserId(req.firebaseUser!.uid);
+  const result = await attendSundayMass(userId);
+  res.json(result);
+}));
+
+router.post(
+  "/sunday-mass/forgive",
+  verifyFirebaseToken, checkBanStatus, bankLimiter,
+  asyncHandler(async (req, res) => {
+    const userId   = await resolveUserId(req.firebaseUser!.uid);
+    const { targetUserId } = req.body as { targetUserId: number };
+    if (!targetUserId) throw new NotFoundError("Target user");
+    const result = await forgiveMassAbsence(userId, targetUserId);
+    res.json(result);
+  })
+);
+
+
+// POST /church/settlement — agree to mutual divorce
+router.post("/settlement", verifyFirebaseToken, checkBanStatus, bankLimiter, idempotencyCheck, asyncHandler(async (req, res) => {
+  const userId = await resolveUserId(req.firebaseUser!.uid);
+  const result = await agreeToSettlement(userId);
+  res.json(result);
+}));
+
+
+// POST /church/settlement — agree to mutual divorce
+router.post("/settlement", verifyFirebaseToken, checkBanStatus, bankLimiter, idempotencyCheck, asyncHandler(async (req, res) => {
+  const userId = await resolveUserId(req.firebaseUser!.uid);
+  const result = await agreeToSettlement(userId);
+  res.json(result);
+}));
 
 export default router;

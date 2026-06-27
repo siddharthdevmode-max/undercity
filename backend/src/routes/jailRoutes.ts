@@ -73,6 +73,7 @@ router.get("/status", asyncHandler(async (req, res) => {
     federalJailRemaining: fedRemaining,
     bailAmount:    bailAmount.toString(),
     bailAvailable: jailRemaining > 0 && fedRemaining === 0,
+    selfBailLocked: true,  // unlocks with education system
   });
 }));
 
@@ -111,14 +112,18 @@ router.get("/status/:username", asyncHandler(async (req, res) => {
     federalJailRemaining: fedRemaining,
     bailAmount:    bailAmount.toString(),
     bailAvailable: jailRemaining > 0 && fedRemaining === 0,
+    selfBailLocked: true,  // unlocks with education system
   });
 }));
 
-// POST /jail/bail — bail yourself
-router.post("/bail", bankLimiter, idempotencyCheck, asyncHandler(async (req, res) => {
-  const userId = await resolveUserId(req.firebaseUser!.uid);
-  const result = await postBail(userId, userId);
-  res.json(result);
+// POST /jail/bail — self-bail LOCKED
+// Will unlock via education system in future update
+router.post("/bail", bankLimiter, asyncHandler(async (_req, res) => {
+  res.status(403).json({
+    error: "SELF_BAIL_LOCKED",
+    message: "Self-bail is not yet available. A friend or gang member must bail you out.",
+    hint: "Ask someone to visit /jail/bail/:username to post your bail.",
+  });
 }));
 
 // POST /jail/bail/:username — bail another player

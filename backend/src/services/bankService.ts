@@ -40,12 +40,12 @@ const OVERSEAS_CAP             = 1_000_000_000_000n;
 
 // Economic pressure thresholds
 // Every VAULT_PRESSURE_STEP locked in vault → multiplier drops by VAULT_PRESSURE_DROP
-const VAULT_PRESSURE_STEP      = 500_000_000_000n;  // 500B per step
+const VAULT_PRESSURE_STEP      = 1_500_000_000_000n; // 1.5T per step
 const VAULT_PRESSURE_DROP      = 0.05;              // -5% per step
 const VAULT_PRESSURE_FLOOR     = 0.50;              // minimum 50% of base rate
 
 // Overseas: every 1T locked globally → rate multiplier drops
-const OVERSEAS_PRESSURE_STEP   = 1_000_000_000_000n; // 1T per step
+const OVERSEAS_PRESSURE_STEP   = 4_500_000_000_000n; // 4.5T per step (3:1 ratio with vault)
 const OVERSEAS_PRESSURE_DROP   = 0.10;               // -10% per step
 const OVERSEAS_PRESSURE_FLOOR  = 0.00;               // can reach 0%
 

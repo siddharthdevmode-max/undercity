@@ -276,12 +276,29 @@ export async function postBail(
       throw new ValidationError("Federal sentences cannot be bailed out.");
     }
 
-    // Calculate bail: $1,000 per minute remaining (min $10,000)
+    // Calculate bail based on crime tier + remaining time
+    // Tier 1: $500/min | Tier 2: $1K/min | Tier 3: $2K/min
+    // Tier 4: $5K/min  | Tier 5: $10K/min | Federal: not bailable
+    // We detect tier from the original jail_min_seconds range
     const remainingSecs = Math.ceil(
       (new Date(p.jail_until).getTime() - Date.now()) / 1000
     );
     const remainingMins = Math.max(1, Math.ceil(remainingSecs / 60));
-    const bail          = BigInt(Math.max(10_000, remainingMins * 1_000));
+
+    // Estimate tier from remaining sentence length (longer = higher tier)
+    // Tier 1: up to 3h | Tier 2: up to 12h | Tier 3: up to 32h
+    // Tier 4: up to 7d  | Tier 5: over 7d
+    const totalMins = remainingMins;
+    const ratePerMin =
+      totalMins <= 180   ? 500n    :  // Tier 1 (~3h max)
+      totalMins <= 720   ? 1_000n  :  // Tier 2 (~12h max)
+      totalMins <= 1_920 ? 2_000n  :  // Tier 3 (~32h max)
+      totalMins <= 10_080 ? 5_000n :  // Tier 4 (~7d max)
+      10_000n;                         // Tier 5 (federal-level)
+
+    const minBail = 10_000n;
+    const rawBail = BigInt(remainingMins) * ratePerMin;
+    const bail    = rawBail < minBail ? minBail : rawBail;
     const payerMoney    = BigInt(payer.rows[0].money);
 
     if (payerMoney < bail) {
