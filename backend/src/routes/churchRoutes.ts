@@ -7,7 +7,6 @@
  * GET  /church/records/:id                → single marriage record
  * GET  /church/charity                    → charity pool status
  *
- * POST /church/confess                    → confession (trust boost)
  * POST /church/reveal-attacker            → attack reveal
  * POST /church/tithe                      → setup tithe
  * DELETE /church/tithe                    → cancel tithe

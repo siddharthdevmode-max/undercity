@@ -329,7 +329,7 @@ export default function Church() {
             <Icon name="church" size={26} className="icon-accent" /> Church of the Undercity
           </h1>
           <p className="church-desc">
-            Seek confession, find peace, and build bonds that transcend the streets.
+            Find peace, build bonds, and seek the Church's intervention when needed.
             {status?.isChurchDay && (
               <span className="church-day-badge">✨ CHURCH DAY — Weddings are free today!</span>
             )}

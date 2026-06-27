@@ -57,8 +57,6 @@ const CHARITY_TIERS = [
 ] as const;
 const CHARITY_BUFF_HOURS       = 48;
 
-const ABSOLUTION_FEE_PCT       = 0.25;    // pay 25% of bounty
-const ABSOLUTION_REDUCTION_PCT = 0.50;    // bounty cut by 50%
 
 const WEDDING_DONATION_MIN     = 10_000;    // each player donates this minimum
 const WEDDING_DONATION_MAX     = 1_000_000_000;  // each player max
@@ -203,7 +201,7 @@ export async function getChurchStatus(userId: number): Promise<{
 
   const [
     marriageR, proposalsR, sentR,
-    titheR, poolR, confessionR,
+    titheR, poolR,
     prayerR, ringsR,
   ] = await Promise.all([
     pool.query(
@@ -243,7 +241,6 @@ export async function getChurchStatus(userId: number): Promise<{
       [userId]
     ),
     pool.query(`SELECT * FROM church_charity_pool WHERE id = 1`),
-    Promise.resolve({ rows: [] }),  // confession removed
     pool.query(
       `SELECT cooldown_until, attempt_number FROM church_jail_prayers
        WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
@@ -1180,9 +1177,9 @@ export async function renewBlessing(userId: number): Promise<{
     // Check if we already logged this visit today
     const visitR = await client.query<{ visited_today: boolean }>(
       `SELECT EXISTS(
-         SELECT 1 FROM church_confessions
-         WHERE user_id = $1
-           AND created_at::date = $2::date
+         SELECT 1 FROM marriages
+         WHERE (player1_id = $1 OR player2_id = $1)
+           AND status = 'active'
        ) AS visited_today`,
       [userId, todayUTC]
     );
