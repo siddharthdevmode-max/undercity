@@ -68,7 +68,6 @@ import ceremonyRoutes      from './routes/ceremonyRoutes';
 import relationshipRoutes  from './routes/relationshipRoutes';
 import notificationRoutes  from './routes/notificationRoutes';
 import headhuntRoutes      from './routes/headhuntRoutes';
-import friendRoutes        from './routes/friendRoutes';
 import statRoutes          from "./routes/statRoutes";
 
 
@@ -240,7 +239,6 @@ app.use('/api/v1/ceremony',    ceremonyRoutes);
 app.use('/api/v1/relationships', relationshipRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/headhunt', headhuntRoutes);
-app.use('/api/v1/friends',  friendRoutes);
 
 app.use("/api/v1/payments",  paymentRoutes);
 app.use("/api/v1/challenge", challengeRoutes);
