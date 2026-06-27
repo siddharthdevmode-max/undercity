@@ -477,30 +477,22 @@ export async function getMutualCircle(userId: number): Promise<{
     federal_jail_until: string | null;
     current_city: string;
   }>(
-    `SELECT DISTINCT ON (pr1.target_id)
-       pr1.id, pr1.user_id, pr1.target_id, 'friend' AS type,
-       u.username, u.level, pr1.created_at,
+    `SELECT DISTINCT ON (pr_you.target_id)
+       pr_you.id, pr_you.user_id, pr_you.target_id, 'friend' AS type,
+       u.username, u.level, pr_you.created_at,
        u.last_seen_at, u.hospital_until, u.jail_until,
        u.federal_jail_until, u.current_city
-     FROM player_relationships pr1
-     -- Spouse added them as friend
-     JOIN player_relationships pr2
-       ON pr2.user_id = pr1.target_id
-       AND pr2.target_id = pr1.user_id
-       AND pr2.type = 'friend'
-     -- They added spouse back (mutual)
-     JOIN users u ON u.id = pr1.target_id
-     WHERE pr1.user_id = $1  -- spouse's friends
-       AND pr1.type = 'friend'
-       AND pr1.target_id != $2  -- exclude you
-       -- Exclude people already in YOUR friend list
-       AND NOT EXISTS (
-         SELECT 1 FROM player_relationships pr3
-         WHERE pr3.user_id = $2
-           AND pr3.target_id = pr1.target_id
-           AND pr3.type = 'friend'
-       )
-     ORDER BY pr1.target_id, pr1.created_at`,
+     FROM player_relationships pr_you
+     -- YOU have them as friend
+     JOIN player_relationships pr_spouse
+       ON pr_spouse.user_id = $1  -- spouse also has them as friend
+       AND pr_spouse.target_id = pr_you.target_id
+       AND pr_spouse.type = 'friend'
+     JOIN users u ON u.id = pr_you.target_id
+     WHERE pr_you.user_id = $2  -- your friends
+       AND pr_you.type = 'friend'
+       AND pr_you.target_id != $1  -- exclude spouse themselves
+     ORDER BY pr_you.target_id, pr_you.created_at`,
     [spouseId, userId]
   );
 

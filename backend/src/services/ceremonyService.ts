@@ -568,7 +568,8 @@ export async function witnessDonate(
 // ─────────────────────────────────────────────────────────────
 
 export async function getMarriageAlbum(
-  marriageId: number
+  marriageId: number,
+  userId:     number  // must be player1 or player2
 ): Promise<{
   album:      unknown;
   witnesses:  unknown[];
@@ -602,6 +603,14 @@ export async function getMarriageAlbum(
   ]);
 
   if (!albumR.rows[0]) return null;
+
+  // Only the married couple can view their album
+  const marriage = marriageR.rows[0] as { player1_id?: number; player2_id?: number } | undefined;
+  if (marriage && marriage.player1_id !== userId && marriage.player2_id !== userId) {
+    throw new (await import("../utils/errors")).ValidationError(
+      "Only the married couple can view their wedding album."
+    );
+  }
 
   return {
     album:     albumR.rows[0],

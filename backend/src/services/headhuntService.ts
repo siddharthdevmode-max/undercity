@@ -42,7 +42,7 @@ const EXPIRY_DAYS        = 7;      // headhunts expire after 7 days
 // TYPES
 // ─────────────────────────────────────────────────────────────
 
-export type HeadhuntColour = "red" | "green" | "blue" | "black";
+export type HeadhuntColour = "red" | "green" | "blue" | "orange" | "purple" | "black";
 
 export interface Headhunt {
   id:           number;
@@ -72,7 +72,23 @@ async function determineColour(
   placerId: number,
   targetId: number
 ): Promise<HeadhuntColour> {
-  // Check if same gang
+  // Check enemy first (orange)
+  const enemyR = await client.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM player_relationships
+     WHERE user_id = $1 AND target_id = $2 AND type = 'enemy'`,
+    [placerId, targetId]
+  );
+  if ((enemyR.rows[0]?.count ?? 0) > 0) return "orange";
+
+  // Check target (purple)
+  const targetR = await client.query<{ count: number }>(
+    `SELECT COUNT(*)::int AS count FROM player_relationships
+     WHERE user_id = $1 AND target_id = $2 AND type = 'target'`,
+    [placerId, targetId]
+  );
+  if ((targetR.rows[0]?.count ?? 0) > 0) return "purple";
+
+  // Check gang (blue)
   const gangR = await client.query<{ count: number }>(
     `SELECT COUNT(*)::int AS count
      FROM gang_members gm1
@@ -82,10 +98,10 @@ async function determineColour(
   );
   if ((gangR.rows[0]?.count ?? 0) > 0) return "blue";
 
-  // Check if friend
+  // Check friend (green)
   const friendR = await client.query<{ count: number }>(
-    `SELECT COUNT(*)::int AS count FROM friends
-     WHERE user_id = $1 AND friend_id = $2`,
+    `SELECT COUNT(*)::int AS count FROM player_relationships
+     WHERE user_id = $1 AND target_id = $2 AND type = 'friend'`,
     [placerId, targetId]
   );
   if ((friendR.rows[0]?.count ?? 0) > 0) return "green";
@@ -173,7 +189,10 @@ export async function placeHeadhunt(
 
     // Determine colour + anonymity
     const colour      = await determineColour(client, placerId, target.id);
-    const isAnonymous = colour === "green" || colour === "blue";
+    // ALL colours can be anonymous (+25% fee)
+    // Auto-anonymous for green/blue/orange/purple (relationship-based)
+    // Red can optionally be anonymous too
+    const isAnonymous = colour !== "red" && colour !== "black";
     const serviceFee  = Math.ceil(amount * 0.50);  // 50% service fee (money sink)
     const anonFee     = isAnonymous ? Math.ceil(amount * ANON_FEE_PCT) : 0;
     const totalCost   = BigInt(amount) + BigInt(serviceFee) + BigInt(anonFee);
@@ -270,6 +289,7 @@ export async function claimHeadhunt(
   client:     PoolClient
 ): Promise<{ claimed: boolean; payout: string; headhuntId: number } | null> {
   // Find highest value active headhunt on target
+  // EXCLUDE headhunts placed by the attacker (cannot claim your own bounty)
   const headhuntR = await client.query<{
     id: number; placer_id: number; amount: string;
     is_anonymous: boolean; colour: string;
@@ -277,10 +297,11 @@ export async function claimHeadhunt(
     `SELECT id, placer_id, amount::text, is_anonymous, colour
      FROM headhunts
      WHERE target_id = $1 AND status = 'active' AND expires_at > NOW()
+       AND placer_id != $2
      ORDER BY amount DESC
      LIMIT 1
      FOR UPDATE SKIP LOCKED`,
-    [targetId]
+    [targetId, attackerId]
   );
 
   if (!headhuntR.rows[0]) return null;
@@ -600,6 +621,16 @@ export async function getPublicBoard(
 // Shows headhunts on friends, faction, + NPC/black
 // ─────────────────────────────────────────────────────────────
 
+/**
+ * Personal Headhunt Board
+ * Shows headhunts where target is someone YOU have a relationship with:
+ *   🟢 Target is your FRIEND
+ *   🔴 Target is your ENEMY (shown as orange context)
+ *   🎯 Target is your TARGET (shown as purple context)
+ *   🔵 Target is your GANG member
+ *   ⚫ NPC headhunts
+ * Excludes headhunts YOU placed (you know about those already)
+ */
 export async function getUnderworldBoard(
   userId: number,
   limit  = 50
@@ -615,12 +646,19 @@ export async function getUnderworldBoard(
        END AS placer_name,
        u_target.username AS target_name,
        u_target.level    AS target_level,
-       -- Relationship context
        CASE
-         WHEN h.colour = 'black' THEN 'npc'
+         WHEN h.is_npc THEN 'npc'
          WHEN EXISTS (
-           SELECT 1 FROM friends f
-           WHERE f.user_id = $1 AND f.friend_id = h.target_id
+           SELECT 1 FROM player_relationships pr
+           WHERE pr.user_id = $1 AND pr.target_id = h.target_id AND pr.type = 'enemy'
+         ) THEN 'enemy'
+         WHEN EXISTS (
+           SELECT 1 FROM player_relationships pr
+           WHERE pr.user_id = $1 AND pr.target_id = h.target_id AND pr.type = 'target'
+         ) THEN 'target'
+         WHEN EXISTS (
+           SELECT 1 FROM player_relationships pr
+           WHERE pr.user_id = $1 AND pr.target_id = h.target_id AND pr.type = 'friend'
          ) THEN 'friend'
          WHEN EXISTS (
            SELECT 1 FROM gang_members gm1
@@ -634,23 +672,20 @@ export async function getUnderworldBoard(
      JOIN users u_target ON u_target.id = h.target_id
      WHERE h.status = 'active'
        AND h.expires_at > NOW()
-       AND h.colour != 'red'
+       AND h.placer_id != $1
        AND (
-         -- NPC headhunts
-         h.colour = 'black'
-         -- Headhunts on my friends
+         h.is_npc
          OR EXISTS (
-           SELECT 1 FROM friends f
-           WHERE f.user_id = $1 AND f.friend_id = h.target_id
+           SELECT 1 FROM player_relationships pr
+           WHERE pr.user_id = $1 AND pr.target_id = h.target_id
          )
-         -- Headhunts on faction members
          OR EXISTS (
            SELECT 1 FROM gang_members gm1
            JOIN gang_members gm2 ON gm1.gang_id = gm2.gang_id
            WHERE gm1.user_id = $1 AND gm2.user_id = h.target_id
          )
        )
-     ORDER BY h.colour = 'black' DESC, h.amount DESC
+     ORDER BY h.amount DESC
      LIMIT $2`,
     [userId, limit]
   );

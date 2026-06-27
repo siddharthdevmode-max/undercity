@@ -191,9 +191,10 @@ router.post("/:marriageId/start-reception", bankLimiter, asyncHandler(async (req
 }));
 
 router.get("/:marriageId/album", asyncHandler(async (req, res) => {
+  const userId     = await resolveUserId(req.firebaseUser!.uid);
   const marriageId = parseInt(req.params["marriageId"]!, 10);
   if (isNaN(marriageId)) throw new NotFoundError("Marriage");
-  const album = await getMarriageAlbum(marriageId);
+  const album = await getMarriageAlbum(marriageId, userId);
   if (!album) throw new NotFoundError("Album");
   res.json(album);
 }));
