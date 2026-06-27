@@ -207,4 +207,50 @@ export const churchAPI = {
       bothInHawaii: boolean; spouseInHawaii: boolean;
       message: string; monthlyActive?: boolean;
     }>("/church/honeymoon"),
+  // Sunday Mass
+  getSundayMassStatus: () =>
+    apiCall<{
+      isChurchDay: boolean; inGang: boolean; attended: boolean;
+      gangId: number | null; attendedCount: number; totalMembers: number;
+      threshold: number; buffActive: boolean;
+    }>("/church/sunday-mass"),
+
+  attendSundayMass: () =>
+    apiCall<{ message: string; buffActivated: boolean }>(
+      "/church/sunday-mass/attend",
+      { method: "POST", body: "{}" }
+    ),
+
+  forgiveMassAbsence: (targetUserId: number) =>
+    apiCall<{ message: string }>(
+      "/church/sunday-mass/forgive",
+      { method: "POST", body: JSON.stringify({ targetUserId }) }
+    ),
+
+  // Settlement (mutual divorce)
+  agreeToSettlement: () =>
+    apiCall<{ message: string; bothAgreed: boolean; cooldownUntil?: string }>(
+      "/church/settlement",
+      { method: "POST", body: "{}" }
+    ),
+
+  // Solo blessing (widowed)
+  activateSoloBlessing: () =>
+    apiCall<{ message: string }>(
+      "/church/solo-blessing/activate",
+      { method: "POST", body: "{}" }
+    ),
+
+  renewSoloBlessing: () =>
+    apiCall<{ message: string; expires: string }>(
+      "/church/solo-blessing/renew",
+      { method: "POST", body: "{}" }
+    ),
+
+  // Veteran support
+  sponsorMarriage: (newbieUsername: string, ringSlug: string, donationAmount: number) =>
+    apiCall<{ message: string; walletMoney: string }>(
+      "/church/sponsor-marriage",
+      { method: "POST", body: JSON.stringify({ newbieUsername, ringSlug, donationAmount }) }
+    ),
 };
