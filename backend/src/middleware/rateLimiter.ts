@@ -1,12 +1,10 @@
-
 import rateLimit, { Options, Store } from "express-rate-limit";
-import { RedisStore }                from "rate-limit-redis";
+import { RedisStore } from "rate-limit-redis";
 import type { Request, Response, NextFunction } from "express";
-import { redis }      from "../config/redis";
-import { config }     from "../config";
-import { logger }     from "../utils/logger";
-import { sendAlert }  from "../utils/alerts";
-
+import { redis } from "../config/redis";
+import { config } from "../config";
+import { logger } from "../utils/logger";
+import { sendAlert } from "../utils/alerts";
 
 const fallbackAlertedAt = new Map<string, number>();
 const FALLBACK_ALERT_COOLDOWN_MS = 10 * 60 * 1_000;
@@ -18,21 +16,19 @@ function alertRedisStoreFallback(prefix: string): void {
   fallbackAlertedAt.set(prefix, Date.now());
 
   logger.error(
-    `[RateLimit] RedisStore unavailable for "${prefix}" — ` +
-    `falling back to memory store.`
+    `[RateLimit] RedisStore unavailable for "${prefix}" — ` + `falling back to memory store.`,
   );
 
   void sendAlert({
-    title:    "Rate Limit Store Fallback",
+    title: "Rate Limit Store Fallback",
     message:
       `RedisStore failed for \`${prefix}\`. ` +
       `Falling back to in-memory store. ` +
       `Rate limits are now per-process — effective limit may be multiplied by worker count.`,
-    severity:  "warning",
+    severity: "warning",
     dedupeKey: `rl-redis-fallback:${prefix}`,
   });
 }
-
 
 function makeRedisStore(prefix: string): Store | undefined {
   if (config.isTest) return undefined;
@@ -52,48 +48,40 @@ function makeRedisStore(prefix: string): Store | undefined {
   }
 }
 
-
 const keyByUidOrIp = (req: Request): string =>
-  req.firebaseUser?.uid
-    ? `uid:${req.firebaseUser.uid}`
-    : `ip:${req.ip ?? "unknown"}`;
+  req.firebaseUser?.uid ? `uid:${req.firebaseUser.uid}` : `ip:${req.ip ?? "unknown"}`;
 
 const keyByIp = (req: Request): string => `ip:${req.ip ?? "unknown"}`;
 
-
 const skipHealthCheck = (req: Request): boolean =>
-  req.path.startsWith("/api/health") ||
-  req.path.startsWith("/api/v1/health");
+  req.path.startsWith("/api/health") || req.path.startsWith("/api/v1/health");
 
-
-const behindCloudflare =
-  process.env["CLOUDFLARE_PROXY"]?.trim() === "true";
-
+const behindCloudflare = process.env["CLOUDFLARE_PROXY"]?.trim() === "true";
 
 function makeLimiter(
-  prefix:  string,
-  options: Partial<Options> & { windowMs: number; max: number }
+  prefix: string,
+  options: Partial<Options> & { windowMs: number; max: number },
 ) {
   const store = makeRedisStore(prefix);
   const { ...restOptions } = options;
 
   return rateLimit({
     standardHeaders: true,
-    legacyHeaders:   false,
-    validate:        { xForwardedForHeader: behindCloudflare },
-    skip:            skipHealthCheck,
-    keyGenerator:    keyByUidOrIp,
+    legacyHeaders: false,
+    validate: { xForwardedForHeader: behindCloudflare },
+    skip: skipHealthCheck,
+    keyGenerator: keyByUidOrIp,
     handler: (req: Request, res: Response) => {
       logger.warn(`Rate limit hit [${prefix}]`, {
-        ip:   req.ip,
-        uid:  req.firebaseUser?.uid,
+        ip: req.ip,
+        uid: req.firebaseUser?.uid,
         path: req.path,
       });
       res.status(429).json({
         statusCode: 429,
-        message:    restOptions.message ?? "Too many requests. Please slow down.",
-        code:       "RATE_LIMIT",
-        errorCode:  "ERR_9001",
+        message: restOptions.message ?? "Too many requests. Please slow down.",
+        code: "RATE_LIMIT",
+        errorCode: "ERR_9001",
         ...(req.requestId ? { requestId: req.requestId } : {}),
       });
     },
@@ -102,140 +90,144 @@ function makeLimiter(
   });
 }
 
-
 export const globalLimiter = makeLimiter("global", {
-  windowMs:     config.rateLimit.windowMs,
-  max:          config.rateLimit.maxRequests,
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.maxRequests,
   keyGenerator: keyByIp,
-  message:      "Too many requests. Please slow down.",
+  message: "Too many requests. Please slow down.",
 });
 
 export const authSyncLimiter = makeLimiter("auth_sync", {
-  windowMs:               config.rateLimit.authWindowMs,
-  max:                    config.rateLimit.authMaxRequests,
-  keyGenerator:           keyByIp,
+  windowMs: config.rateLimit.authWindowMs,
+  max: config.rateLimit.authMaxRequests,
+  keyGenerator: keyByIp,
   skipSuccessfulRequests: false,
-  message:                "Too many registration attempts. Try again later.",
+  message: "Too many registration attempts. Try again later.",
 });
 
 export const authMeLimiter = makeLimiter("auth_me", {
   windowMs: config.rateLimit.windowMs,
-  max:      60,
-  message:  "Too many requests.",
+  max: 60,
+  message: "Too many requests.",
 });
 
 export const usernameCheckLimiter = makeLimiter("username_check", {
-  windowMs:     config.rateLimit.windowMs,
-  max:          20,
+  windowMs: config.rateLimit.windowMs,
+  max: 20,
   keyGenerator: keyByIp,
-  message:      "Too many username checks. Slow down.",
+  message: "Too many username checks. Slow down.",
 });
 
 export const crimeLimiter = makeLimiter("crime", {
   windowMs: config.rateLimit.windowMs,
-  max:      30,
-  message:  "Too many crime requests. Slow down.",
+  max: 30,
+  message: "Too many crime requests. Slow down.",
 });
 
 export const challengeLimiter = makeLimiter("challenge", {
   windowMs: config.rateLimit.windowMs,
-  max:      60,
-  message:  "Too many requests.",
+  max: 60,
+  message: "Too many requests.",
 });
 
 export const adminLimiter = makeLimiter("admin", {
   windowMs: config.rateLimit.windowMs,
-  max:      30,
-  message:  "Too many admin requests.",
+  max: 30,
+  message: "Too many admin requests.",
 });
 
 export const statsLimiter = makeLimiter("stats", {
-  windowMs:     config.rateLimit.windowMs,
-  max:          30,
+  windowMs: config.rateLimit.windowMs,
+  max: 30,
   keyGenerator: keyByIp,
-  message:      "Too many requests.",
+  message: "Too many requests.",
 });
 
 export const paymentLimiter = makeLimiter("payment", {
-  windowMs:     15 * 60 * 1_000,
-  max:          10,
+  windowMs: 15 * 60 * 1_000,
+  max: 10,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many payment requests. Please wait.",
+  message: "Too many payment requests. Please wait.",
 });
 
 export const supportLimiter = makeLimiter("support", {
-  windowMs:     60 * 60 * 1_000,
-  max:          5,
+  windowMs: 60 * 60 * 1_000,
+  max: 5,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many support requests. Please wait.",
+  message: "Too many support requests. Please wait.",
 });
 
 export const gdprLimiter = makeLimiter("gdpr", {
-  windowMs:     24 * 60 * 60 * 1_000,
-  max:          10,
+  windowMs: 24 * 60 * 60 * 1_000,
+  max: 10,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many GDPR requests. Please wait 24 hours.",
+  message: "Too many GDPR requests. Please wait 24 hours.",
 });
 
 export const mfaLimiter = makeLimiter("mfa", {
-  windowMs:     15 * 60 * 1_000,
-  max:          10,
+  windowMs: 15 * 60 * 1_000,
+  max: 10,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many MFA attempts. Please wait.",
+  message: "Too many MFA attempts. Please wait.",
 });
 
 export const bankLimiter = makeLimiter("bank", {
-  windowMs:     60 * 1_000,
-  max:          30,
+  windowMs: 60 * 1_000,
+  max: 30,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many bank requests. Slow down.",
+  message: "Too many bank requests. Slow down.",
 });
 
 export const marketLimiter = makeLimiter("market", {
-  windowMs:     60 * 1_000,
-  max:          30,
+  windowMs: 60 * 1_000,
+  max: 30,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many market requests. Slow down.",
+  message: "Too many market requests. Slow down.",
 });
 
 export const inventoryLimiter = makeLimiter("inventory", {
-  windowMs:     60 * 1_000,
-  max:          30,
+  windowMs: 60 * 1_000,
+  max: 30,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many inventory requests. Slow down.",
+  message: "Too many inventory requests. Slow down.",
 });
 
 export const referralLimiter = makeLimiter("referral", {
-  windowMs:     60 * 1_000,
-  max:          10,
+  windowMs: 60 * 1_000,
+  max: 10,
   keyGenerator: keyByUidOrIp,
-  message:      "Too many referral requests. Slow down.",
+  message: "Too many referral requests. Slow down.",
 });
 
 export const publicMarketLimiter = makeLimiter("public-market", {
-  windowMs:     60 * 1_000,
-  max:          60,
+  windowMs: 60 * 1_000,
+  max: 60,
   keyGenerator: (req) => req.ip ?? "unknown",
-  message:      "Too many requests. Slow down.",
+  message: "Too many requests. Slow down.",
 });
 
 export const leaderboardLimiter = makeLimiter("leaderboard", {
-  windowMs:     60 * 1_000,
-  max:          30,
+  windowMs: 60 * 1_000,
+  max: 30,
   keyGenerator: (req) => req.ip ?? "unknown",
-  message:      "Too many leaderboard requests. Slow down.",
+  message: "Too many leaderboard requests. Slow down.",
 });
 
-
 export const ipBlacklist = async (
-  req:  Request,
-  res:  Response,
-  next: NextFunction
+  req: Request,
+  res: Response,
+  next: NextFunction,
 ): Promise<void> => {
-  if (config.isTest) { next(); return; }
+  if (config.isTest) {
+    next();
+    return;
+  }
 
   const raw = req.ip ?? "";
-  if (!raw) { next(); return; }
+  if (!raw) {
+    next();
+    return;
+  }
 
   const ip = raw.replace(/^::ffff:/, "");
 
@@ -245,9 +237,9 @@ export const ipBlacklist = async (
       logger.warn("Blacklisted IP blocked", { ip, path: req.path });
       res.status(403).json({
         statusCode: 403,
-        message:    "Access denied.",
-        code:       "FORBIDDEN",
-        errorCode:  "ERR_1002",
+        message: "Access denied.",
+        code: "FORBIDDEN",
+        errorCode: "ERR_1002",
       });
       return;
     }
@@ -257,19 +249,21 @@ export const ipBlacklist = async (
   }
 };
 
-
 export const bruteForceProtection = async (
-  req:  Request,
-  res:  Response,
-  next: NextFunction
+  req: Request,
+  res: Response,
+  next: NextFunction,
 ): Promise<void> => {
-  if (config.isTest) { next(); return; }
+  if (config.isTest) {
+    next();
+    return;
+  }
 
-  const ip       = (req.ip ?? "unknown").replace(/^::ffff:/, "");
-  const failKey  = `brute:fail:${ip}`;
-  const lockKey  = `brute:lock:${ip}`;
-  const WINDOW   = 15 * 60;    // 15 minutes
-  const LOCKOUT  = 60 * 60;    // 1 hour
+  const ip = (req.ip ?? "unknown").replace(/^::ffff:/, "");
+  const failKey = `brute:fail:${ip}`;
+  const lockKey = `brute:lock:${ip}`;
+  const WINDOW = 15 * 60; // 15 minutes
+  const LOCKOUT = 60 * 60; // 1 hour
   const MAX_FAIL = 10;
 
   try {
@@ -278,9 +272,9 @@ export const bruteForceProtection = async (
       logger.warn("Brute force lockout active", { ip });
       res.status(429).json({
         statusCode: 429,
-        message:    "Too many failed attempts. Try again in 1 hour.",
-        code:       "RATE_LIMIT",
-        errorCode:  "ERR_9001",
+        message: "Too many failed attempts. Try again in 1 hour.",
+        code: "RATE_LIMIT",
+        errorCode: "ERR_9001",
       });
       return;
     }
@@ -312,3 +306,24 @@ export const bruteForceProtection = async (
     next();
   }
 };
+
+export const accountDeleteLimiter = makeLimiter("account_delete", {
+  windowMs: 60 * 60 * 1_000, // 1 hour window
+  max: 3, // max 3 attempts per hour
+  keyGenerator: keyByUidOrIp,
+  message: "Too many account deletion attempts. Please wait.",
+});
+
+export const logoutLimiter = makeLimiter("logout", {
+  windowMs: 60 * 1_000,
+  max: 10,
+  keyGenerator: keyByUidOrIp,
+  message: "Too many logout attempts.",
+});
+
+export const resendVerifyLimiter = makeLimiter("resend_verify", {
+  windowMs: 60 * 60 * 1_000, // 1 per hour
+  max: 3,
+  keyGenerator: keyByIp,
+  message: "Too many resend attempts. Check your inbox or wait 1 hour.",
+});

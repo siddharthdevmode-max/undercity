@@ -1,7 +1,7 @@
 {
   "name": "undercity-backend",
   "version": "1.0.0",
-  "description": "Undercity — browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
+  "description": "Undercity \u2014 browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
   "private": true,
   "engines": {
     "node": ">=20.0.0",
@@ -13,16 +13,25 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
     "test:coverage": "vitest run --config vitest.config.ts --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:ci": "vitest run --config vitest.config.ts --coverage --reporter verbose",
     "migrate": "node-pg-migrate up",
+    "migrate:down": "node-pg-migrate down",
+    "migrate:redo": "node-pg-migrate redo",
+    "migrate:status": "node-pg-migrate status",
     "seed:crimes": "npx tsx scripts/seedCrimes.ts",
     "seed:specials": "npx tsx scripts/seedSpecials.ts",
     "seed:dev": "npx tsx scripts/seedDev.ts",
-    "backup": "npx tsx scripts/backupDatabase.ts"
+    "seed:all": "npm run seed:crimes && npm run seed:specials && npm run seed:dev",
+    "db:reset": "node-pg-migrate down --count 999 && node-pg-migrate up && npm run seed:all",
+    "backup": "npx tsx scripts/backupDatabase.ts",
+    "health": "curl -sf http://localhost:5000/api/v1/health | python3 -m json.tool || echo 'Backend not running'",
+    "routes": "npx tsx scripts/debugAppImport.ts"
   },
   "license": "BUSL-1.1",
   "dependencies": {
@@ -71,12 +80,18 @@
     "typescript-eslint": "^8.0.0",
     "vitest": "^4.1.8"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/siddharthdevmode-max/undercity.git"
+  "lint-staged": {
+    "src/**/*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ]
   },
-  "bugs": {
-    "url": "https://github.com/siddharthdevmode-max/undercity/issues"
-  },
-  "homepage": "https://github.com/siddharthdevmode-max/undercity#readme"
+  "prettier": {
+    "semi": true,
+    "singleQuote": false,
+    "tabWidth": 2,
+    "trailingComma": "all",
+    "printWidth": 100,
+    "arrowParens": "always"
+  }
 }

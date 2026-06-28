@@ -1,11 +1,11 @@
-import { redis }   from "../config/redis";
-import { config }  from "../config";
-import { logger }  from "../utils/logger";
-import { pool }    from "../config/database";
+import { redis } from "../config/redis";
+import { config } from "../config";
+import { logger } from "../utils/logger";
+import { pool } from "../config/database";
 import type { UserRow } from "../models/userModels";
 
 const CACHE_TTL_SEC = config.isTest ? 1 : 15;
-const CACHE_PREFIX  = "user:cache:";
+const CACHE_PREFIX = "user:cache:";
 
 function cacheKey(uid: string): string {
   return `${CACHE_PREFIX}${uid}`;
@@ -44,18 +44,19 @@ export async function invalidateUserCache(uid: string): Promise<void> {
   try {
     await redis.del(cacheKey(uid));
   } catch {
+    // Cache operation failed — non-fatal
   }
 }
 
 export async function getCachedUserWithFallback(
-  uid: string
+  uid: string,
 ): Promise<{ user: UserRow; cached: boolean }> {
   const cached = await getCachedUser(uid);
   if (cached) return { user: cached, cached: true };
 
   const result = await pool.query(
     `SELECT * FROM users WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
-    [uid]
+    [uid],
   );
   if (result.rows.length === 0) {
     throw new Error("User not found");
@@ -69,5 +70,3 @@ export async function getCachedUserWithFallback(
 export function buildCacheKey(uid: string): string {
   return cacheKey(uid);
 }
-
-

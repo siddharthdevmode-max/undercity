@@ -1,135 +1,326 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+# ============================================================
+# UNDERCITY — DEV START SCRIPT
+# Production-grade local startup with full verification
+# ============================================================
+set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-COMPOSE="docker compose -f $ROOT_DIR/infra/docker-compose.local.yml"
+# ── Colors ───────────────────────────────────────────────────
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+BOLD='\033[1m'
+NC='\033[0m'
 
-echo ""
-echo "╔══════════════════════════════════════╗"
-echo "║     UNDERCITY — DEV START            ║"
-echo "╚══════════════════════════════════════╝"
-echo ""
+# ── Paths ────────────────────────────────────────────────────
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COMPOSE_FILE="$ROOT_DIR/infra/docker-compose.local.yml"
+COMPOSE="docker compose -f $COMPOSE_FILE"
+START_TIME=$(date +%s)
 
-# ── 1. Boot all services ─────────────────────────────────────
-echo "🚀 [1/6] Starting Docker services..."
-$COMPOSE up -d --build 2>&1
+# ── Helpers ──────────────────────────────────────────────────
+log_step()    { echo -e "\n${BOLD}${BLUE}[$1]${NC} ${BOLD}$2${NC}"; }
+log_ok()      { echo -e "  ${GREEN}✅ $1${NC}"; }
+log_warn()    { echo -e "  ${YELLOW}⚠️  $1${NC}"; }
+log_error()   { echo -e "  ${RED}❌ $1${NC}"; }
+log_info()    { echo -e "  ${CYAN}→  $1${NC}"; }
 
-# ── 2. Wait for DB to be healthy ─────────────────────────────
-echo "⏳ [2/6] Waiting for PostgreSQL..."
-for i in $(seq 1 30); do
-  if $COMPOSE exec -T db pg_isready -U postgres -d undercity > /dev/null 2>&1; then
-    echo "   ✅ PostgreSQL ready"
-    break
+wait_for_service() {
+  local name="$1"
+  local check_cmd="$2"
+  local max_attempts="${3:-30}"
+  local attempt=0
+
+  while [ $attempt -lt $max_attempts ]; do
+    if eval "$check_cmd" > /dev/null 2>&1; then
+      return 0
+    fi
+    attempt=$((attempt + 1))
+    sleep 2
+  done
+  return 1
+}
+
+check_port_free() {
+  local port="$1"
+  if lsof -i :"$port" > /dev/null 2>&1; then
+    log_error "Port $port is already in use. Stop the conflicting service first."
+    return 1
   fi
-  sleep 2
+  return 0
+}
+
+# ── Banner ───────────────────────────────────────────────────
+echo ""
+echo -e "${BOLD}${RED}"
+echo "  ██╗   ██╗███╗   ██╗██████╗ ███████╗██████╗  ██████╗██╗████████╗██╗   ██╗"
+echo "  ██║   ██║████╗  ██║██╔══██╗██╔════╝██╔══██╗██╔════╝██║╚══██╔══╝╚██╗ ██╔╝"
+echo "  ██║   ██║██╔██╗ ██║██║  ██║█████╗  ██████╔╝██║     ██║   ██║    ╚████╔╝ "
+echo "  ██║   ██║██║╚██╗██║██║  ██║██╔══╝  ██╔══██╗██║     ██║   ██║     ╚██╔╝  "
+echo "  ╚██████╔╝██║ ╚████║██████╔╝███████╗██║  ██║╚██████╗██║   ██║      ██║   "
+echo "   ╚═════╝ ╚═╝  ╚═══╝╚═════╝ ╚══════╝╚═╝  ╚═╝ ╚═════╝╚═╝   ╚═╝      ╚═╝  "
+echo -e "${NC}"
+echo -e "${CYAN}  Crime MMO — Local Development Environment${NC}"
+echo -e "${CYAN}  $(date '+%Y-%m-%d %H:%M:%S')${NC}"
+echo ""
+
+# ── Step 1: Pre-flight checks ────────────────────────────────
+log_step "1/7" "Pre-flight checks"
+
+# Docker daemon
+if ! docker info > /dev/null 2>&1; then
+  log_error "Docker daemon is not running. Start Docker Desktop or dockerd first."
+  exit 1
+fi
+log_ok "Docker daemon running"
+
+# Required files
+if [ ! -f "$ROOT_DIR/backend/.env" ]; then
+  log_warn "backend/.env not found — copying from .env.example"
+  if [ -f "$ROOT_DIR/backend/.env.example" ]; then
+    cp "$ROOT_DIR/backend/.env.example" "$ROOT_DIR/backend/.env"
+    log_ok "backend/.env created from example (review and update values)"
+  else
+    log_error "backend/.env.example not found either. Cannot continue."
+    exit 1
+  fi
+else
+  log_ok "backend/.env exists"
+fi
+
+if [ ! -f "$ROOT_DIR/frontend/.env.local" ]; then
+  log_warn "frontend/.env.local not found — copying from .env.example"
+  if [ -f "$ROOT_DIR/frontend/.env.example" ]; then
+    cp "$ROOT_DIR/frontend/.env.example" "$ROOT_DIR/frontend/.env.local"
+    log_ok "frontend/.env.local created from example"
+  else
+    # Create minimal frontend env
+    cat > "$ROOT_DIR/frontend/.env.local" << 'ENVEOF'
+VITE_API_URL=http://localhost:5000/api/v1
+VITE_WS_URL=http://localhost:5000
+VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+ENVEOF
+    log_ok "frontend/.env.local created with defaults"
+  fi
+else
+  log_ok "frontend/.env.local exists"
+fi
+
+# Port conflicts
+PORTS=(5432 6379 5000 5173 5050 8081 8025 1025 8083 9090 8080)
+PORT_NAMES=(PostgreSQL Redis Backend Frontend pgAdmin RedisCommander MailHog-SMTP MailHog-UI BullBoard Prometheus Nginx)
+PORT_CONFLICT=0
+for i in "${!PORTS[@]}"; do
+  if lsof -i :"${PORTS[$i]}" > /dev/null 2>&1; then
+    log_warn "Port ${PORTS[$i]} (${PORT_NAMES[$i]}) is in use — may conflict"
+    PORT_CONFLICT=1
+  fi
+done
+if [ $PORT_CONFLICT -eq 0 ]; then
+  log_ok "All ports are available"
+fi
+
+# ── Step 2: Boot all services ────────────────────────────────
+log_step "2/7" "Starting Docker services"
+
+$COMPOSE up -d --build --remove-orphans 2>&1 | while IFS= read -r line; do
+  echo -e "  ${CYAN}${line}${NC}"
 done
 
-# ── 3. Run migrations ─────────────────────────────────────────
-echo "🔄 [3/6] Running migrations..."
-$COMPOSE exec -T backend npm run migrate 2>&1
-echo "   ✅ Migrations complete"
+log_ok "Docker services started"
 
-# ── 4. Seed all required data ─────────────────────────────────
-echo "🌱 [4/6] Seeding data..."
+# ── Step 3: Wait for infrastructure ──────────────────────────
+log_step "3/7" "Waiting for infrastructure"
 
-# Crimes (SQL — always reliable)
-$COMPOSE exec -T db psql -U postgres -d undercity -f /dev/stdin << 'SQLEOF'
+# PostgreSQL
+log_info "Waiting for PostgreSQL..."
+if wait_for_service "PostgreSQL" "$COMPOSE exec -T db pg_isready -U postgres -d undercity" 30; then
+  log_ok "PostgreSQL is healthy"
+else
+  log_error "PostgreSQL failed to become healthy after 60s"
+  echo -e "\n${RED}  Run: $COMPOSE logs db${NC}"
+  exit 1
+fi
+
+# Redis
+log_info "Waiting for Redis..."
+if wait_for_service "Redis" "$COMPOSE exec -T redis redis-cli ping" 20; then
+  log_ok "Redis is healthy"
+else
+  log_error "Redis failed to become healthy after 40s"
+  echo -e "\n${RED}  Run: $COMPOSE logs redis${NC}"
+  exit 1
+fi
+
+# ── Step 4: Database migrations ───────────────────────────────
+log_step "4/7" "Running database migrations"
+
+if $COMPOSE exec -T backend npm run migrate 2>&1 | while IFS= read -r line; do
+  echo -e "  ${CYAN}${line}${NC}"
+done; then
+  log_ok "Migrations complete"
+else
+  log_error "Migrations failed — check output above"
+  exit 1
+fi
+
+# ── Step 5: Seed data ─────────────────────────────────────────
+log_step "5/7" "Seeding game data"
+
+# ── Crimes ─────────────────────────────────────────────
+log_info "Seeding crimes..."
+$COMPOSE exec -T db psql -U postgres -d undercity << 'SQLEOF' > /dev/null 2>&1
 INSERT INTO crimes (crime_key, name, tier, unlock_level, nerve_cost, min_reward, max_reward, jail_min_seconds, jail_max_seconds, is_federal) VALUES
-('beg_for_change','Beg for Change',1,1,2,0,500,0,0,false),
-('pickpocket','Pickpocket',1,1,3,450,1200,1500,2700,false),
-('shoplift','Shoplift',1,1,4,1080,2000,2400,5400,false),
-('vandalize_property','Vandalize Property',1,1,5,1800,3200,3600,9000,false),
-('snatching','Snatching',1,1,6,2880,5000,5400,10800,false),
-('burglary','Burglary',2,5,7,5000,10000,7200,18000,false),
-('street_drug_deal','Street Drug Deal',2,5,8,9000,18000,10800,25200,false),
-('run_numbers','Run Numbers',2,5,9,16200,28000,14400,28800,false),
-('card_skimming','Card Skimming',2,5,10,25200,40000,18000,36000,false),
-('carjacking','Carjacking',2,5,11,36000,50000,21600,43200,false),
-('hacking','Hacking',3,10,12,50000,100000,28800,57600,false),
-('counterfeiting','Counterfeiting',3,10,13,90000,180000,36000,72000,false),
-('extortion_racket','Extortion Racket',3,10,14,162000,300000,43200,86400,false),
-('crypto_scam','Crypto Scam',3,10,15,270000,420000,50400,100800,false),
-('illegal_casino','Illegal Casino',3,10,16,378000,500000,57600,115200,false),
-('armed_robbery','Armed Robbery',4,15,17,500000,900000,43200,172800,true),
-('arson_for_hire','Arson for Hire',4,15,18,810000,1400000,86400,259200,true),
-('gang_war','Gang War',4,15,19,1260000,1800000,172800,345600,true),
-('train_robbery','Train Robbery',4,15,20,1620000,2200000,259200,432000,true),
-('hit_on_rival','Hit on Rival',4,15,21,1980000,2500000,345600,604800,true),
-('plane_hijacking','Plane Hijacking',5,20,22,2500000,4000000,432000,604800,true),
-('bank_heist','Bank Heist',5,20,23,3600000,5500000,432000,604800,true),
-('arms_smuggling','Arms Smuggling',5,20,24,4950000,7000000,432000,604800,true),
-('crypto_exchange_hack','Crypto Exchange Hack',5,20,25,6300000,8500000,432000,604800,true),
-('assassination','Assassination',5,20,26,7650000,10000000,518400,604800,true)
+  ('beg_for_change',       'Beg for Change',         1,  1,  2,  0,          500,        0,       0,       false),
+  ('pickpocket',           'Pickpocket',              1,  1,  3,  450,        1200,       1500,    2700,    false),
+  ('shoplift',             'Shoplift',                1,  1,  4,  1080,       2000,       2400,    5400,    false),
+  ('vandalize_property',   'Vandalize Property',      1,  1,  5,  1800,       3200,       3600,    9000,    false),
+  ('snatching',            'Snatching',               1,  1,  6,  2880,       5000,       5400,    10800,   false),
+  ('burglary',             'Burglary',                2,  5,  7,  5000,       10000,      7200,    18000,   false),
+  ('street_drug_deal',     'Street Drug Deal',        2,  5,  8,  9000,       18000,      10800,   25200,   false),
+  ('run_numbers',          'Run Numbers',             2,  5,  9,  16200,      28000,      14400,   28800,   false),
+  ('card_skimming',        'Card Skimming',           2,  5,  10, 25200,      40000,      18000,   36000,   false),
+  ('carjacking',           'Carjacking',              2,  5,  11, 36000,      50000,      21600,   43200,   false),
+  ('hacking',              'Hacking',                 3,  10, 12, 50000,      100000,     28800,   57600,   false),
+  ('counterfeiting',       'Counterfeiting',          3,  10, 13, 90000,      180000,     36000,   72000,   false),
+  ('extortion_racket',     'Extortion Racket',        3,  10, 14, 162000,     300000,     43200,   86400,   false),
+  ('crypto_scam',          'Crypto Scam',             3,  10, 15, 270000,     420000,     50400,   100800,  false),
+  ('illegal_casino',       'Illegal Casino',          3,  10, 16, 378000,     500000,     57600,   115200,  false),
+  ('armed_robbery',        'Armed Robbery',           4,  15, 17, 500000,     900000,     43200,   172800,  true),
+  ('arson_for_hire',       'Arson for Hire',          4,  15, 18, 810000,     1400000,    86400,   259200,  true),
+  ('gang_war',             'Gang War',                4,  15, 19, 1260000,    1800000,    172800,  345600,  true),
+  ('train_robbery',        'Train Robbery',           4,  15, 20, 1620000,    2200000,    259200,  432000,  true),
+  ('hit_on_rival',         'Hit on Rival',            4,  15, 21, 1980000,    2500000,    345600,  604800,  true),
+  ('plane_hijacking',      'Plane Hijacking',         5,  20, 22, 2500000,    4000000,    432000,  604800,  true),
+  ('bank_heist',           'Bank Heist',              5,  20, 23, 3600000,    5500000,    432000,  604800,  true),
+  ('arms_smuggling',       'Arms Smuggling',          5,  20, 24, 4950000,    7000000,    432000,  604800,  true),
+  ('crypto_exchange_hack', 'Crypto Exchange Hack',    5,  20, 25, 6300000,    8500000,    432000,  604800,  true),
+  ('assassination',        'Assassination',           5,  20, 26, 7650000,    10000000,   518400,  604800,  true)
 ON CONFLICT (crime_key) DO UPDATE SET
-  name=EXCLUDED.name, tier=EXCLUDED.tier, unlock_level=EXCLUDED.unlock_level,
-  nerve_cost=EXCLUDED.nerve_cost, min_reward=EXCLUDED.min_reward,
-  max_reward=EXCLUDED.max_reward, jail_min_seconds=EXCLUDED.jail_min_seconds,
-  jail_max_seconds=EXCLUDED.jail_max_seconds, is_federal=EXCLUDED.is_federal;
+  name               = EXCLUDED.name,
+  tier               = EXCLUDED.tier,
+  unlock_level       = EXCLUDED.unlock_level,
+  nerve_cost         = EXCLUDED.nerve_cost,
+  min_reward         = EXCLUDED.min_reward,
+  max_reward         = EXCLUDED.max_reward,
+  jail_min_seconds   = EXCLUDED.jail_min_seconds,
+  jail_max_seconds   = EXCLUDED.jail_max_seconds,
+  is_federal         = EXCLUDED.is_federal;
 SQLEOF
-echo "   ✅ Crimes seeded (25)"
+CRIME_COUNT=$($COMPOSE exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM crimes" 2>/dev/null | tr -d '[:space:]')
+log_ok "Crimes seeded ($CRIME_COUNT total)"
 
-# Crime specials
-$COMPOSE exec -T backend npm run seed:specials 2>&1 | tail -3 || echo "   ⚠️  Specials seed skipped (already seeded)"
-echo "   ✅ Crime specials seeded"
+# ── Crime Specials ─────────────────────────────────────
+log_info "Seeding crime specials..."
+$COMPOSE exec -T backend npm run seed:specials 2>&1 | tail -2 || true
+log_ok "Crime specials seeded"
 
-# Dev users + gangs + forum data
-$COMPOSE exec -T backend npm run seed:dev 2>&1 | tail -5 || echo "   ⚠️  Dev seed skipped (already seeded)"
-echo "   ✅ Dev data seeded"
-
-# Newspaper articles (SQL)
-$COMPOSE exec -T db psql -U postgres -d undercity -f /dev/stdin << 'NEWSEOF'
-INSERT INTO newspaper_articles (title, content, category, important)
-VALUES
-  ('Welcome to Undercity','The city never sleeps. Crime rates are up, the streets are dangerous, and opportunity is everywhere for those bold enough to take it.','general',true),
-  ('Church Reports Record Donations','Father Matthias announced record donations this month. "The generosity of our community is overwhelming."','community',false),
-  ('New Banking Options Available','The Undercity Banking Authority has announced expanded services including offshore vaults and overseas investment accounts.','finance',false),
-  ('Crime Rates Surge Across the City','Authorities report a 340% increase in criminal activity. Citizens are advised to keep their wallets close.','crime',true),
-  ('Gang Alliances Shifting','Intelligence sources suggest major realignments among the city criminal factions. Tensions remain high.','underworld',false),
-  ('Headhunt Board Sets New Record','The city underground reports the highest single-week headhunt volume in Undercity history.','underworld',false),
-  ('Travel Advisory: International Routes Open','New flight routes open to London, Tokyo, Dubai, Sao Paulo, Bangkok and Moscow.','general',false)
+# ── Newspaper Articles ─────────────────────────────────
+log_info "Seeding newspaper articles..."
+$COMPOSE exec -T db psql -U postgres -d undercity << 'NEWSEOF' > /dev/null 2>&1
+INSERT INTO newspaper_articles (title, content, category, important) VALUES
+  ('Welcome to Undercity',             'The city never sleeps. Crime rates are up, the streets are dangerous, and opportunity is everywhere for those bold enough to take it.',            'general',    true),
+  ('Church Reports Record Donations',  'Father Matthias announced record donations this month. "The generosity of our community is overwhelming."',                                       'community',  false),
+  ('New Banking Options Available',    'The Undercity Banking Authority has announced expanded services including offshore vaults and overseas investment accounts.',                      'finance',    false),
+  ('Crime Rates Surge Across the City','Authorities report a 340% increase in criminal activity. Citizens are advised to keep their wallets close.',                                      'crime',      true),
+  ('Gang Alliances Shifting',          'Intelligence sources suggest major realignments among the city criminal factions. Tensions remain high.',                                          'underworld', false),
+  ('Headhunt Board Sets New Record',   'The city underground reports the highest single-week headhunt volume in Undercity history.',                                                       'underworld', false),
+  ('Travel Advisory: Routes Open',     'New flight routes open to London, Tokyo, Dubai, Sao Paulo, Bangkok and Moscow. All citizens may now travel internationally.',                    'general',    false)
 ON CONFLICT DO NOTHING;
 NEWSEOF
-echo "   ✅ Newspaper articles seeded"
+log_ok "Newspaper articles seeded"
 
-# Cities level adjustment for dev
-$COMPOSE exec -T db psql -U postgres -d undercity -c "
-  UPDATE cities SET min_level = 1 WHERE name IN ('London', 'Sao Paulo', 'Bangkok');
-  UPDATE cities SET min_level = 5 WHERE name IN ('Tokyo', 'Dubai');
-  UPDATE cities SET min_level = 10 WHERE name = 'Moscow';
-" > /dev/null 2>&1
-echo "   ✅ Cities configured for dev"
+# ── Cities dev config ──────────────────────────────────
+log_info "Configuring cities for development..."
+$COMPOSE exec -T db psql -U postgres -d undercity << 'CITYEOF' > /dev/null 2>&1
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'cities') THEN
+    UPDATE cities SET min_level = 1 WHERE name IN ('London', 'Sao Paulo', 'Bangkok');
+    UPDATE cities SET min_level = 5 WHERE name IN ('Tokyo', 'Dubai');
+    UPDATE cities SET min_level = 10 WHERE name = 'Moscow';
+  END IF;
+END $$;
+CITYEOF
+log_ok "Cities configured for dev (lowered level requirements)"
 
-# ── 5. Wait for backend health ────────────────────────────────
-echo "⏳ [5/6] Waiting for backend..."
-for i in $(seq 1 30); do
-  if curl -s http://localhost:5000/api/v1/health > /dev/null 2>&1; then
-    echo "   ✅ Backend healthy"
-    break
-  fi
-  sleep 2
-done
+# ── Dev seed (users/gangs/forum) ───────────────────────
+log_info "Seeding dev data (users, gangs, forum)..."
+$COMPOSE exec -T backend npm run seed:dev 2>&1 | tail -3 || true
+log_ok "Dev data seeded"
 
-# ── 6. Final verification ─────────────────────────────────────
-echo "🔍 [6/6] Verifying stack..."
+# ── Step 6: Wait for backend health ──────────────────────────
+log_step "6/7" "Waiting for backend to be ready"
 
-HEALTH=$(curl -s http://localhost:5000/api/v1/health | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status','unknown'))" 2>/dev/null || echo "unreachable")
-TICK=$(docker compose -f "$ROOT_DIR/infra/docker-compose.local.yml" exec -T redis redis-cli get "gametick:count" 2>/dev/null || echo "0")
-CRIMES=$(docker compose -f "$ROOT_DIR/infra/docker-compose.local.yml" exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM crimes" 2>/dev/null || echo "0")
-USERS=$(docker compose -f "$ROOT_DIR/infra/docker-compose.local.yml" exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM users" 2>/dev/null || echo "0")
+log_info "Waiting for backend health check..."
+if wait_for_service "Backend" "curl -sf http://localhost:5000/api/v1/health" 40; then
+  log_ok "Backend is healthy"
+else
+  log_warn "Backend health check timed out — it may still be starting"
+  log_info "Check: docker compose -f infra/docker-compose.local.yml logs backend"
+fi
+
+# ── Step 7: Final verification ────────────────────────────────
+log_step "7/7" "Final verification"
+
+# Collect stats
+HEALTH_STATUS=$(curl -sf http://localhost:5000/api/v1/health 2>/dev/null | grep -o '"status":"[^"]*"' | cut -d'"' -f4 || echo "unreachable")
+TICK_COUNT=$($COMPOSE exec -T redis redis-cli get "gametick:count" 2>/dev/null | tr -d '[:space:]' || echo "0")
+CRIME_COUNT=$($COMPOSE exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM crimes" 2>/dev/null | tr -d '[:space:]' || echo "0")
+USER_COUNT=$($COMPOSE exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM users" 2>/dev/null | tr -d '[:space:]' || echo "0")
+MIGRATION_COUNT=$($COMPOSE exec -T db psql -U postgres -d undercity -tAc "SELECT COUNT(*) FROM pgmigrations" 2>/dev/null | tr -d '[:space:]' || echo "0")
+
+# Elapsed time
+END_TIME=$(date +%s)
+ELAPSED=$((END_TIME - START_TIME))
+
+# Services status
+SERVICES=(
+  "PostgreSQL:5432"
+  "Redis:6379"
+  "Backend:5000"
+  "Frontend:5173"
+  "pgAdmin:5050"
+  "RedisGUI:8081"
+  "MailHog:8025"
+  "BullBoard:8083"
+  "Prometheus:9090"
+  "Nginx:8080"
+)
 
 echo ""
-echo "╔══════════════════════════════════════════════╗"
-echo "║         UNDERCITY IS READY                   ║"
-echo "╠══════════════════════════════════════════════╣"
-printf "║  Backend:    %-30s ║\n" "http://localhost:5000 ($HEALTH)"
-printf "║  Frontend:   %-30s ║\n" "http://localhost:5173"
-printf "║  pgAdmin:    %-30s ║\n" "http://localhost:8080"
-printf "║  Redis GUI:  %-30s ║\n" "http://localhost:8081"
-printf "║  MailHog:    %-30s ║\n" "http://localhost:8025"
-printf "║  Bull Board: %-30s ║\n" "http://localhost:8083"
-echo "╠══════════════════════════════════════════════╣"
-printf "║  Game tick:  #%-29s ║\n" "$TICK"
-printf "║  Crimes:     %-30s ║\n" "$CRIMES seeded"
-printf "║  Users:      %-30s ║\n" "$USERS in DB"
-echo "╚══════════════════════════════════════════════╝"
+echo -e "${BOLD}${GREEN}"
+echo "  ╔══════════════════════════════════════════════════════════╗"
+echo "  ║            UNDERCITY IS READY — $(date '+%H:%M:%S')               ║"
+echo "  ╠══════════════════════════════════════════════════════════╣"
+echo -e "  ║${NC}  🎮  ${BOLD}GAME INTERFACES${NC}${BOLD}${GREEN}                                        ║"
+echo -e "  ║${NC}    Frontend:     ${CYAN}http://localhost:5173${NC}${BOLD}${GREEN}                       ║"
+echo -e "  ║${NC}    API:          ${CYAN}http://localhost:5000/api/v1${NC}${BOLD}${GREEN}                ║"
+echo -e "  ║${NC}    API Docs:     ${CYAN}http://localhost:5000/api/docs${NC}${BOLD}${GREEN}              ║"
+echo -e "  ╠══════════════════════════════════════════════════════════╣"
+echo -e "  ║${NC}  🛠️   ${BOLD}DEV TOOLS${NC}${BOLD}${GREEN}                                               ║"
+echo -e "  ║${NC}    pgAdmin:      ${CYAN}http://localhost:5050${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ║${NC}    Redis GUI:    ${CYAN}http://localhost:8081${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ║${NC}    MailHog:      ${CYAN}http://localhost:8025${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ║${NC}    BullBoard:    ${CYAN}http://localhost:8083${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ║${NC}    Prometheus:   ${CYAN}http://localhost:9090${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ║${NC}    Nginx Proxy:  ${CYAN}http://localhost:8080${NC}${BOLD}${GREEN}                        ║"
+echo -e "  ╠══════════════════════════════════════════════════════════╣"
+echo -e "  ║${NC}  📊  ${BOLD}STACK STATUS${NC}${BOLD}${GREEN}                                            ║"
+printf   "  ║${NC}    Backend:      %-40s${BOLD}${GREEN}║\n" "$HEALTH_STATUS"
+printf   "  ║${NC}    Migrations:   %-40s${BOLD}${GREEN}║\n" "$MIGRATION_COUNT applied"
+printf   "  ║${NC}    Crimes:       %-40s${BOLD}${GREEN}║\n" "$CRIME_COUNT seeded"
+printf   "  ║${NC}    Users:        %-40s${BOLD}${GREEN}║\n" "$USER_COUNT in DB"
+printf   "  ║${NC}    Game tick:    %-40s${BOLD}${GREEN}║\n" "tick #$TICK_COUNT"
+printf   "  ║${NC}    Boot time:    %-40s${BOLD}${GREEN}║\n" "${ELAPSED}s"
+echo "  ╚══════════════════════════════════════════════════════════╝"
+echo -e "${NC}"
+echo -e "  ${YELLOW}pgAdmin login:${NC}     admin@undercity.local / undercity_admin"
+echo -e "  ${YELLOW}Redis GUI login:${NC}   admin / undercity_admin"
+echo -e "  ${YELLOW}BullBoard login:${NC}   admin / undercity_admin"
+echo ""
+echo -e "  ${CYAN}Stop:  bash scripts/dev-stop.sh${NC}"
+echo -e "  ${CYAN}Reset: bash scripts/dev-stop.sh --reset${NC}"
 echo ""

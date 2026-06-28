@@ -17,7 +17,7 @@ import { Modal } from "../components/ui/Modal";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useAuth } from "../hooks/useAuth";
 import { churchAPI } from "../services/church";
-import type { ChurchStatus, RingType, MarriageRecord } from "../services/church";
+import type { ChurchStatus, MarriageRecord } from "../services/church";
 import { toast } from "../utils/toast";
 import { userEvents } from "../utils/userEvents";
 import "../styles/Church.css";
@@ -30,7 +30,9 @@ function fmt(n: string | number): string {
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric", month: "short", day: "numeric",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
   });
 }
 
@@ -45,21 +47,21 @@ function timeLeft(iso: string): string {
 }
 
 const RING_EMOJIS: Record<string, string> = {
-  plastic:  "⚪",
-  silver:   "🪙",
-  gold:     "🥇",
-  diamond:  "💎",
+  plastic: "⚪",
+  silver: "🪙",
+  gold: "🥇",
+  diamond: "💎",
   platinum: "⬜",
-  ruby:     "❤️",
+  ruby: "❤️",
 };
 
 const RING_COLORS: Record<string, string> = {
-  grey:    "#9ca3af",
-  silver:  "#c0c0c0",
-  gold:    "#fbbf24",
-  blue:    "#60a5fa",
-  white:   "#e5e7eb",
-  red:     "#ef4444",
+  grey: "#9ca3af",
+  silver: "#c0c0c0",
+  gold: "#fbbf24",
+  blue: "#60a5fa",
+  white: "#e5e7eb",
+  red: "#ef4444",
 };
 
 type MainTab = "status" | "services" | "marriage" | "records";
@@ -88,8 +90,9 @@ export default function Church() {
 
   // Jail prayer
   const [praying, setPraying] = useState(false);
-  const [prayResult, setPrayResult] = useState<{
-    succeeded: boolean; message: string; nextChance: number;
+  const [prayResult, setPrayResult] = useState<null | {
+    succeeded: boolean;
+    message: string;
   } | null>(null);
 
   // Charity
@@ -105,7 +108,9 @@ export default function Church() {
 
   // Ceremony
   const [ceremonyOpen, setCeremonyOpen] = useState(false);
-  const [ceremonyProposalId, setCeremonyProposalId] = useState<number | null>(null);
+  const [ceremonyProposalId, setCeremonyProposalId] = useState<number | null>(
+    null,
+  );
   const [ceremonyDonation, setCeremonyDonation] = useState("10000");
   const [ceremonySubmitting, setCeremonySubmitting] = useState(false);
 
@@ -117,7 +122,8 @@ export default function Church() {
   const [revealAttackId, setRevealAttackId] = useState("");
   const [revealing, setRevealing] = useState(false);
   const [revealResult, setRevealResult] = useState<{
-    revealed: boolean; attackerName: string | null;
+    revealed: boolean;
+    attackerName: string | null;
   } | null>(null);
 
   // ─── Loaders ────────────────────────────────────────────────
@@ -125,17 +131,23 @@ export default function Church() {
   const statusRef = useRef<() => void>(() => {});
   const loadStatus = useCallback(() => {
     setStatusLoading(true);
-    churchAPI.getStatus()
+    churchAPI
+      .getStatus()
       .then(setStatus)
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to load church"))
+      .catch((e: unknown) =>
+        toast.error(e instanceof Error ? e.message : "Failed to load church"),
+      )
       .finally(() => setStatusLoading(false));
   }, []);
-  useEffect(() => { statusRef.current = loadStatus; }, [loadStatus]);
+  useEffect(() => {
+    statusRef.current = loadStatus;
+  }, [loadStatus]);
 
   const recordsRef = useRef<(p: number) => void>(() => {});
   const loadRecords = useCallback((page = 1) => {
     setRecordsLoading(true);
-    churchAPI.getRecords(page)
+    churchAPI
+      .getRecords(page)
       .then((r) => {
         setRecords(r.data);
         setRecordsTotal(r.pagination.total);
@@ -144,7 +156,9 @@ export default function Church() {
       .catch(() => {})
       .finally(() => setRecordsLoading(false));
   }, []);
-  useEffect(() => { recordsRef.current = loadRecords; }, [loadRecords]);
+  useEffect(() => {
+    recordsRef.current = loadRecords;
+  }, [loadRecords]);
 
   useEffect(() => {
     if (tab === "status" || tab === "services" || tab === "marriage") {
@@ -156,7 +170,6 @@ export default function Church() {
   }, [tab]);
 
   // ─── Actions ────────────────────────────────────────────────
-
 
   const handleTithe = async () => {
     const amount = parseInt(titheAmount, 10);
@@ -172,7 +185,9 @@ export default function Church() {
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Tithe failed");
-    } finally { setTitheSubmitting(false); }
+    } finally {
+      setTitheSubmitting(false);
+    }
   };
 
   const handleCancelTithe = async () => {
@@ -187,12 +202,15 @@ export default function Church() {
 
   const [prayTarget, setPrayTarget] = useState("");
   const handlePray = async () => {
-    if (!prayTarget.trim()) { toast.error("Enter your gang mate's username"); return; }
+    if (!prayTarget.trim()) {
+      toast.error("Enter your gang mate's username");
+      return;
+    }
     setPraying(true);
     setPrayResult(null);
     try {
       const r = await churchAPI.pray(prayTarget.trim());
-      setPrayResult({ succeeded: r.succeeded, message: r.message, nextChance: r.nextChance });
+      setPrayResult({ succeeded: r.succeeded, message: r.message });
       if (r.succeeded) {
         toast.success("A miracle! You are free.");
         userEvents.emit({ money: parseInt(r.walletMoney, 10) });
@@ -202,7 +220,9 @@ export default function Church() {
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Prayer failed");
-    } finally { setPraying(false); }
+    } finally {
+      setPraying(false);
+    }
   };
 
   const handleCharityDonate = async () => {
@@ -212,16 +232,22 @@ export default function Church() {
     try {
       const r = await churchAPI.donateToCharity(amount);
       if (r.tiersUnlocked && r.tiersUnlocked.length > 0) {
-        toast.success(`🎉 Tier ${r.tiersUnlocked[r.tiersUnlocked.length - 1]} unlocked! Community buff active for 24 hours!`);
+        toast.success(
+          `🎉 Tier ${r.tiersUnlocked[r.tiersUnlocked.length - 1]} unlocked! Community buff active for 24 hours!`,
+        );
       } else {
-        toast.success(`Donated ${fmt(amount)} to the Church charity fund. ${r.percentToNext}% to next tier.`);
+        toast.success(
+          `Donated ${fmt(amount)} to the Church charity fund. ${r.percentToNext}% to next tier.`,
+        );
       }
       setCharityAmount("");
       userEvents.emit({ money: parseInt(r.walletMoney, 10) });
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Donation failed");
-    } finally { setCharitySubmitting(false); }
+    } finally {
+      setCharitySubmitting(false);
+    }
   };
 
   const handlePropose = async () => {
@@ -229,19 +255,27 @@ export default function Church() {
     setProposing(true);
     try {
       const r = await churchAPI.propose(
-        proposeRecipient.trim(), proposeRing,
-        proposeMessage.trim() || undefined
+        proposeRecipient.trim(),
+        proposeRing,
+        proposeMessage.trim() || undefined,
       );
       toast.success(r.message);
       setProposeOpen(false);
-      setProposeRecipient(""); setProposeRing("plastic"); setProposeMessage("");
+      setProposeRecipient("");
+      setProposeRing("plastic");
+      setProposeMessage("");
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Proposal failed");
-    } finally { setProposing(false); }
+    } finally {
+      setProposing(false);
+    }
   };
 
-  const handleRespond = async (proposalId: number, response: "accepted" | "rejected" | "delayed") => {
+  const handleRespond = async (
+    proposalId: number,
+    response: "accepted" | "rejected" | "delayed",
+  ) => {
     try {
       const r = await churchAPI.respond(proposalId, response);
       toast.success(r.message);
@@ -263,7 +297,9 @@ export default function Church() {
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Ceremony failed");
-    } finally { setCeremonySubmitting(false); }
+    } finally {
+      setCeremonySubmitting(false);
+    }
   };
 
   const handleRenewBlessing = async () => {
@@ -285,12 +321,17 @@ export default function Church() {
       statusRef.current();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Divorce failed");
-    } finally { setDivorcing(false); }
+    } finally {
+      setDivorcing(false);
+    }
   };
 
   const handleReveal = async () => {
     const id = parseInt(revealAttackId, 10);
-    if (isNaN(id) || id <= 0) { toast.error("Enter a valid attack ID"); return; }
+    if (isNaN(id) || id <= 0) {
+      toast.error("Enter a valid attack ID");
+      return;
+    }
     setRevealing(true);
     setRevealResult(null);
     try {
@@ -304,15 +345,19 @@ export default function Church() {
       userEvents.emit({ money: parseInt(r.walletMoney, 10) });
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : "Reveal failed");
-    } finally { setRevealing(false); }
+    } finally {
+      setRevealing(false);
+    }
   };
 
   // ─── Computed ────────────────────────────────────────────────
 
-  const isInJail  = !!(user?.jailUntil && new Date(user.jailUntil) > new Date());
+  const _isInJail = !!(
+    user?.jailUntil && new Date(user.jailUntil) > new Date()
+  );
   const isMarried = !!status?.marriage;
   const hasPending = (status?.pendingProposals.length ?? 0) > 0;
-  const hasSent    = (status?.sentProposals.length ?? 0) > 0;
+  const hasSent = (status?.sentProposals.length ?? 0) > 0;
   const charityPct = status?.charityPool?.percentFull ?? 0;
 
   const recordsTotalPages = Math.ceil(recordsTotal / 20);
@@ -322,28 +367,33 @@ export default function Church() {
   return (
     <Shell>
       <div className="church-container">
-
         {/* Header */}
         <div className="church-header">
           <h1 className="church-title">
-            <Icon name="church" size={26} className="icon-accent" /> Church of the Undercity
+            <Icon name="church" size={26} className="icon-accent" /> Church of
+            the Undercity
           </h1>
           <p className="church-desc">
-            Find peace, build bonds, and seek the Church's intervention when needed.
+            Find peace, build bonds, and seek the Church's intervention when
+            needed.
             {status?.isChurchDay && (
-              <span className="church-day-badge">✨ CHURCH DAY — Weddings are free today!</span>
+              <span className="church-day-badge">
+                ✨ CHURCH DAY — Weddings are free today!
+              </span>
             )}
           </p>
         </div>
 
         {/* Main tabs */}
         <div className="church-tabs">
-          {([
-            { key: "status",   label: "The Altar",   icon: "church"     },
-            { key: "services", label: "Services",     icon: "pray"       },
-            { key: "marriage", label: "Marriage",     icon: "ring"       },
-            { key: "records",  label: "Public Records", icon: "history"  },
-          ] as { key: MainTab; label: string; icon: string }[]).map((t) => (
+          {(
+            [
+              { key: "status", label: "The Altar", icon: "church" },
+              { key: "services", label: "Services", icon: "pray" },
+              { key: "marriage", label: "Marriage", icon: "ring" },
+              { key: "records", label: "Public Records", icon: "history" },
+            ] as { key: MainTab; label: string; icon: string }[]
+          ).map((t) => (
             <button
               key={t.key}
               className={`church-tab ${tab === t.key ? "active" : ""}`}
@@ -352,7 +402,9 @@ export default function Church() {
               <Icon name={t.icon} size={14} />
               <span>{t.label}</span>
               {t.key === "marriage" && hasPending && (
-                <span className="church-tab-badge">{status?.pendingProposals.length}</span>
+                <span className="church-tab-badge">
+                  {status?.pendingProposals.length}
+                </span>
               )}
             </button>
           ))}
@@ -371,7 +423,9 @@ export default function Church() {
                 <div className="church-info-card">
                   <div className="church-info-row">
                     <span className="church-info-label">Church Day</span>
-                    <span className={`church-info-value ${status?.isChurchDay ? "church-day-active" : ""}`}>
+                    <span
+                      className={`church-info-value ${status?.isChurchDay ? "church-day-active" : ""}`}
+                    >
                       {status?.isChurchDay
                         ? "✨ Today is Church Day!"
                         : `Next: ${status?.nextChurchDay ? fmtDate(status.nextChurchDay) : "Sunday"}`}
@@ -400,14 +454,16 @@ export default function Church() {
                           </strong>
                         </div>
                         <div className="church-marriage-sub">
-                          {status.marriage.ring_name} ·{" "}
-                          Gift: {fmt(status.marriage.wedding_donation)} ·{" "}
+                          {status.marriage.ring_name} · Gift:{" "}
+                          {fmt(status.marriage.wedding_donation)} ·{" "}
                           {status.marriage.days_together ?? 0} days together
                         </div>
                         <div className="church-marriage-date">
                           Since {fmtDate(status.marriage.wedding_date)}
-                          {status.marriage.is_church_day_wedding && " ✨ Church Day wedding"}
-                          {status.marriage.honeymoon_completed && " 🌺 Honeymooned in Hawaii"}
+                          {status.marriage.is_church_day_wedding &&
+                            " ✨ Church Day wedding"}
+                          {status.marriage.honeymoon_completed &&
+                            " 🌺 Honeymooned in Hawaii"}
                         </div>
                       </div>
                     </div>
@@ -415,15 +471,18 @@ export default function Church() {
                     {/* Blessing status */}
                     <div className="church-blessing-status">
                       {status.marriage.blessing_expires_at &&
-                       new Date(status.marriage.blessing_expires_at) > new Date() ? (
+                      new Date(status.marriage.blessing_expires_at) >
+                        new Date() ? (
                         <div className="church-blessing-active">
-                          ✅ Sacred Union blessing active — expires {fmtDate(status.marriage.blessing_expires_at)}
+                          ✅ Sacred Union blessing active — expires{" "}
+                          {fmtDate(status.marriage.blessing_expires_at)}
                           <br />
                           <small>+10% crime rewards · +5% XP</small>
                         </div>
                       ) : (
                         <div className="church-blessing-expired">
-                          ⚠️ Blessing expired — both must visit church today to renew
+                          ⚠️ Blessing expired — both must visit church today to
+                          renew
                         </div>
                       )}
                       <button
@@ -446,7 +505,10 @@ export default function Church() {
                 ) : (
                   <div className="church-no-marriage">
                     <span className="church-no-marriage-icon">💍</span>
-                    <p>You are not married. Find your partner and propose in the Marriage tab.</p>
+                    <p>
+                      You are not married. Find your partner and propose in the
+                      Marriage tab.
+                    </p>
                   </div>
                 )}
 
@@ -454,17 +516,27 @@ export default function Church() {
                 {status?.charityPool && (
                   <div className="church-charity-preview">
                     <div className="church-charity-header">
-                      <Icon name="community" size={16} className="icon-accent" />
+                      <Icon
+                        name="community"
+                        size={16}
+                        className="icon-accent"
+                      />
                       <span>Community Charity Fund</span>
                       <span className="church-charity-pct">{charityPct}%</span>
                     </div>
                     <div className="church-bar-track">
-                      <div className="church-bar-fill" style={{ width: `${charityPct}%` }} />
+                      <div
+                        className="church-bar-fill"
+                        style={{ width: `${charityPct}%` }}
+                      />
                     </div>
                     <p className="church-charity-note">
-                      {fmt((status.charityPool as unknown as { totalPool: string }).totalPool ?? "0")} of{" "}
-                      {fmt(status.charityPool.threshold)} raised.
-                      At 100%, all players get Divine Providence buff for 48h.
+                      {fmt(
+                        (status.charityPool as unknown as { totalPool: string })
+                          .totalPool ?? "0",
+                      )}{" "}
+                      of {fmt(status.charityPool.threshold)} raised. At 100%,
+                      all players get Divine Providence buff for 48h.
                     </p>
                   </div>
                 )}
@@ -472,8 +544,9 @@ export default function Church() {
                 {/* Quote */}
                 <div className="church-quote-card">
                   <p className="church-quote">
-                    "The church doors are always open. Whether you seek forgiveness or simply
-                    a moment of quiet, you are welcome here."
+                    "The church doors are always open. Whether you seek
+                    forgiveness or simply a moment of quiet, you are welcome
+                    here."
                   </p>
                   <span className="church-quote-author">— Father Matthias</span>
                 </div>
@@ -491,7 +564,6 @@ export default function Church() {
               <Skeleton width={300} height={4} />
             ) : (
               <div className="church-services-grid">
-
                 {/* Tithe */}
                 <div className="church-service-card">
                   <div className="church-service-header">
@@ -499,16 +571,20 @@ export default function Church() {
                     <div>
                       <h3 className="church-service-title">Tithe</h3>
                       <p className="church-service-desc">
-                        Set up weekly auto-donation. Receive 1.5x passive happiness regeneration
-                        while active. Minimum $1,000/week.
+                        Set up weekly auto-donation. Receive 1.5x passive
+                        happiness regeneration while active. Minimum
+                        $1,000/week.
                       </p>
                     </div>
                   </div>
                   {status?.activeTithe ? (
                     <div className="church-tithe-active">
                       <div className="church-tithe-info">
-                        ✅ Active: {fmt(status.activeTithe.weekly_amount)}/week<br />
-                        <small>Next: {fmtDate(status.activeTithe.next_deduction_at)}</small>
+                        ✅ Active: {fmt(status.activeTithe.weekly_amount)}/week
+                        <br />
+                        <small>
+                          Next: {fmtDate(status.activeTithe.next_deduction_at)}
+                        </small>
                       </div>
                       <button
                         className="church-cancel-btn"
@@ -543,11 +619,13 @@ export default function Church() {
                   <div className="church-service-header">
                     <Icon name="pray" size={20} className="icon-accent" />
                     <div>
-                      <h3 className="church-service-title">Divine Intervention</h3>
+                      <h3 className="church-service-title">
+                        Divine Intervention
+                      </h3>
                       <p className="church-service-desc">
                         Pay the church to intercede for a jailed gang member.
-                        Gang members only. 25% chance of success.
-                        Cost = 25% of bail amount. One-shot — no retry if fail.
+                        Gang members only. 25% chance of success. Cost = 25% of
+                        bail amount. One-shot — no retry if fail.
                       </p>
                     </div>
                   </div>
@@ -566,12 +644,17 @@ export default function Church() {
                     >
                       {praying ? "Praying..." : "Pay Church Bail (25% of bail)"}
                     </button>
-                    <p className="church-section-note" style={{ marginTop: "0.5rem" }}>
+                    <p
+                      className="church-section-note"
+                      style={{ marginTop: "0.5rem" }}
+                    >
                       Gang members only. 25% chance. One attempt per sentence.
                       Cost = 25% of bail amount. If fail, money is lost.
                     </p>
                     {prayResult && (
-                      <div className={`church-pray-result ${prayResult.succeeded ? "success" : "fail"}`}>
+                      <div
+                        className={`church-pray-result ${prayResult.succeeded ? "success" : "fail"}`}
+                      >
                         {prayResult.message}
                       </div>
                     )}
@@ -585,18 +668,26 @@ export default function Church() {
                     <div>
                       <h3 className="church-service-title">Charity Fund</h3>
                       <p className="church-service-desc">
-                        Donate to the community pool. When it reaches $100M,
-                        all players receive Divine Providence buff for 48 hours.
+                        Donate to the community pool. When it reaches $100M, all
+                        players receive Divine Providence buff for 48 hours.
                       </p>
                     </div>
                   </div>
                   <div className="church-charity-bar-mini">
                     <div className="church-bar-track">
-                      <div className="church-bar-fill" style={{ width: `${charityPct}%` }} />
+                      <div
+                        className="church-bar-fill"
+                        style={{ width: `${charityPct}%` }}
+                      />
                     </div>
-                    <span className="church-charity-pct-label">{charityPct}% full</span>
+                    <span className="church-charity-pct-label">
+                      {charityPct}% full
+                    </span>
                   </div>
-                  <div className="vault-preview" style={{ marginBottom: "0.5rem" }}>
+                  <div
+                    className="vault-preview"
+                    style={{ marginBottom: "0.5rem" }}
+                  >
                     <span>Tier 1: $10M → +2 Job Points</span>
                     <span>Tier 2: $25M → +5 Job Points</span>
                     <span>Tier 3: $50M → +10% Job Income</span>
@@ -627,7 +718,9 @@ export default function Church() {
                   <div className="church-service-header">
                     <Icon name="attack" size={20} className="icon-error" />
                     <div>
-                      <h3 className="church-service-title">Anonymous Investigation</h3>
+                      <h3 className="church-service-title">
+                        Anonymous Investigation
+                      </h3>
                       <p className="church-service-desc">
                         Pay $25,000 to investigate who attacked you anonymously.
                         65% chance of successful identification.
@@ -652,14 +745,15 @@ export default function Church() {
                     </button>
                   </div>
                   {revealResult && (
-                    <div className={`church-reveal-result ${revealResult.revealed ? "success" : "fail"}`}>
+                    <div
+                      className={`church-reveal-result ${revealResult.revealed ? "success" : "fail"}`}
+                    >
                       {revealResult.revealed && revealResult.attackerName
                         ? `🔍 Identified: ${revealResult.attackerName} attacked you.`
                         : "❓ The Church could not identify your attacker. Try again."}
                     </div>
                   )}
                 </div>
-
               </div>
             )}
           </div>
@@ -694,7 +788,9 @@ export default function Church() {
                           </span>
                         </div>
                         {p.message && (
-                          <p className="church-proposal-message">"{p.message}"</p>
+                          <p className="church-proposal-message">
+                            "{p.message}"
+                          </p>
                         )}
                         <div className="church-proposal-actions">
                           <button
@@ -728,8 +824,9 @@ export default function Church() {
                     <div key={p.id} className="church-ceremony-ready">
                       <Icon name="church" size={20} className="icon-accent" />
                       <div>
-                        <strong>{p.recipient_name}</strong> accepted your proposal!
-                        Visit the church together to complete the ceremony.
+                        <strong>{p.recipient_name}</strong> accepted your
+                        proposal! Visit the church together to complete the
+                        ceremony.
                       </div>
                       <button
                         className="church-service-btn"
@@ -765,9 +862,9 @@ export default function Church() {
                 <div className="church-section">
                   <h3 className="church-section-title">💍 Ring Shop</h3>
                   <p className="church-section-note">
-                    Choose a ring to propose. The ring cost is also the divorce settlement
-                    if you file for divorce. Rings are also found at the Jewelry Store,
-                    City Map, and Black Market.
+                    Choose a ring to propose. The ring cost is also the divorce
+                    settlement if you file for divorce. Rings are also found at
+                    the Jewelry Store, City Map, and Black Market.
                   </p>
                   <div className="church-rings-grid">
                     {status?.rings.map((ring) => (
@@ -776,7 +873,9 @@ export default function Church() {
                         className={`church-ring-card church-ring-${ring.rarity}`}
                         style={{ borderColor: RING_COLORS[ring.icon_color] }}
                       >
-                        <span className="church-ring-emoji">{RING_EMOJIS[ring.slug] ?? "💍"}</span>
+                        <span className="church-ring-emoji">
+                          {RING_EMOJIS[ring.slug] ?? "💍"}
+                        </span>
                         <span className="church-ring-name">{ring.name}</span>
                         <span
                           className="church-ring-rarity"
@@ -784,7 +883,9 @@ export default function Church() {
                         >
                           {ring.rarity}
                         </span>
-                        <span className="church-ring-cost">{fmt(ring.cost)}</span>
+                        <span className="church-ring-cost">
+                          {fmt(ring.cost)}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -852,12 +953,14 @@ export default function Church() {
                         </span>
                       </div>
                       <div className="church-record-status">
-                        <span className={`church-record-badge church-record-${r.status}`}>
+                        <span
+                          className={`church-record-badge church-record-${r.status}`}
+                        >
                           {r.status === "active"
                             ? `💑 ${r.days_together ?? 0}d`
                             : r.status === "divorced"
-                            ? "💔 Divorced"
-                            : "🕊️ Widowed"}
+                              ? "💔 Divorced"
+                              : "🕊️ Widowed"}
                         </span>
                       </div>
                     </div>
@@ -873,7 +976,9 @@ export default function Church() {
                     >
                       Prev
                     </button>
-                    <span>Page {recordsPage} of {recordsTotalPages}</span>
+                    <span>
+                      Page {recordsPage} of {recordsTotalPages}
+                    </span>
                     <button
                       className="church-page-btn"
                       disabled={recordsPage >= recordsTotalPages}
@@ -892,7 +997,9 @@ export default function Church() {
       {/* ── PROPOSE MODAL ── */}
       <Modal
         isOpen={proposeOpen}
-        onClose={() => { if (!proposing) setProposeOpen(false); }}
+        onClose={() => {
+          if (!proposing) setProposeOpen(false);
+        }}
         title="Propose Marriage"
         titleId="propose-modal"
       >
@@ -932,8 +1039,11 @@ export default function Church() {
             />
           </div>
           <p className="church-modal-note">
-            Ring cost ({fmt(status?.rings.find((r) => r.slug === proposeRing)?.cost ?? "0")})
-            will be deducted from your wallet. If rejected, cost is refunded.
+            Ring cost (
+            {fmt(
+              status?.rings.find((r) => r.slug === proposeRing)?.cost ?? "0",
+            )}
+            ) will be deducted from your wallet. If rejected, cost is refunded.
             If you divorce, the settlement goes to your spouse.
           </p>
           <div className="church-modal-actions">
@@ -958,7 +1068,9 @@ export default function Church() {
       {/* ── CEREMONY MODAL ── */}
       <Modal
         isOpen={ceremonyOpen}
-        onClose={() => { if (!ceremonySubmitting) setCeremonyOpen(false); }}
+        onClose={() => {
+          if (!ceremonySubmitting) setCeremonyOpen(false);
+        }}
         title="Wedding Ceremony"
         titleId="ceremony-modal"
       >
@@ -969,7 +1081,9 @@ export default function Church() {
             </div>
           )}
           <div className="church-form-field">
-            <label className="church-label">Wedding Donation ($10,000 — $1,000,000,000)</label>
+            <label className="church-label">
+              Wedding Donation ($10,000 — $1,000,000,000)
+            </label>
             <input
               className="church-input"
               type="number"
@@ -981,9 +1095,9 @@ export default function Church() {
             />
           </div>
           <p className="church-modal-note">
-            This donation is your wedding gift to the church. It is also the divorce settlement —
-            if you file for divorce, this amount goes to your spouse.
-            Flex hard. The city is watching.
+            This donation is your wedding gift to the church. It is also the
+            divorce settlement — if you file for divorce, this amount goes to
+            your spouse. Flex hard. The city is watching.
           </p>
           <div className="church-modal-actions">
             <button
@@ -991,7 +1105,9 @@ export default function Church() {
               disabled={ceremonySubmitting}
               onClick={() => void handleCeremony()}
             >
-              {ceremonySubmitting ? "Completing ceremony..." : "Complete Ceremony 🎊"}
+              {ceremonySubmitting
+                ? "Completing ceremony..."
+                : "Complete Ceremony 🎊"}
             </button>
             <button
               className="church-cancel-btn"
@@ -1007,7 +1123,9 @@ export default function Church() {
       {/* ── DIVORCE MODAL ── */}
       <Modal
         isOpen={divorceOpen}
-        onClose={() => { if (!divorcing) setDivorceOpen(false); }}
+        onClose={() => {
+          if (!divorcing) setDivorceOpen(false);
+        }}
         title="File for Divorce"
         titleId="divorce-modal"
       >
@@ -1020,13 +1138,14 @@ export default function Church() {
                   {status.marriage.player1_id === user?.id
                     ? status.marriage.player2_name
                     : status.marriage.player1_name}
-                </strong>?
+                </strong>
+                ?
               </p>
               <p className="church-modal-note">
                 Your wedding gift of{" "}
-                <strong>{fmt(status.marriage.wedding_donation)}</strong>{" "}
-                will be transferred to your spouse. You will have a 1-week
-                remarriage cooldown. This cannot be undone.
+                <strong>{fmt(status.marriage.wedding_donation)}</strong> will be
+                transferred to your spouse. You will have a 1-week remarriage
+                cooldown. This cannot be undone.
               </p>
             </>
           )}
@@ -1048,7 +1167,6 @@ export default function Church() {
           </div>
         </div>
       </Modal>
-
     </Shell>
   );
 }

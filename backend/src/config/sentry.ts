@@ -1,4 +1,3 @@
-
 import { config } from "./index";
 import { logger } from "../utils/logger";
 
@@ -13,18 +12,19 @@ export function initSentry(): void {
   }
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const SentryNode = require("@sentry/node");
 
     SentryNode.init({
-      dsn:              config.sentry.dsn,
-      release:          config.sentry.release,
-      environment:      config.nodeEnv,
+      dsn: config.sentry.dsn,
+      release: config.sentry.release,
+      environment: config.nodeEnv,
       tracesSampleRate: config.sentry.tracesSampleRate,
     });
 
     _sentry = SentryNode;
     logger.info("[Sentry] Initialized", {
-      release:     config.sentry.release,
+      release: config.sentry.release,
       environment: config.nodeEnv,
     });
   } catch (err) {
@@ -39,6 +39,7 @@ export async function flushSentry(timeoutMs: number): Promise<void> {
   try {
     await _sentry.close(timeoutMs);
   } catch {
+    // Sentry flush failed — non-fatal
   }
 }
 

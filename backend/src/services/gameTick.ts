@@ -1,44 +1,47 @@
-
-import { logger }           from "../utils/logger";
+import { logger } from "../utils/logger";
 import { tickPool as pool } from "../config/database";
-import { redis }            from "../config/redis";
-import { SafeNotify }       from "../config/socket";
-import { config }           from "../config";
+import { redis } from "../config/redis";
+import { SafeNotify } from "../config/socket";
+import { config } from "../config";
 import { TIER_CONFIG, type UserTier } from "../config/tiers";
-import { Alerts }           from "../utils/alerts";
+import { Alerts } from "../utils/alerts";
 import { regenNerveByTier } from "./nerveService";
 import { expireListings } from "./marketService";
 import { processVaultMaturities, processOverseasMaturities } from "./bankService";
 import { processExpiredHeadhunts } from "./headhuntService";
-import { Notifications } from "./notificationService";
-import { processTithes, processAnniversaries, processExpiredDivorceProposals } from "./churchService";
+import { Notifications as _Notifications } from "./notificationService";
+import {
+  processTithes,
+  processAnniversaries,
+  processExpiredDivorceProposals,
+} from "./churchService";
 
-const TICK_INTERVAL_MS       = config.game.tickIntervalMs;
+const TICK_INTERVAL_MS = config.game.tickIntervalMs;
 const SLOW_TICK_THRESHOLD_MS = 30_000;
-const LIFE_REGEN_MS          = 3 * 60 * 1_000;
-const HAPPINESS_DECAY_MS     = 15 * 60 * 1_000;
+const LIFE_REGEN_MS = 3 * 60 * 1_000;
+const HAPPINESS_DECAY_MS = 15 * 60 * 1_000;
 
 const REDIS_KEY = {
-  lifeLastRun:      "gametick:life:lastrun",
+  lifeLastRun: "gametick:life:lastrun",
   happinessLastRun: "gametick:happiness:lastrun",
-  tickCount:        "gametick:count",
-  lastTickAt:       "gametick:lasttick",
+  tickCount: "gametick:count",
+  lastTickAt: "gametick:lasttick",
 } as const;
 
 const CIRCUIT = {
-  failures:                0,
-  maxFailures:             3,
-  pauseUntil:              0,
-  pauseDurationMs:         5 * 60 * 1_000,
+  failures: 0,
+  maxFailures: 3,
+  pauseUntil: 0,
+  pauseDurationMs: 5 * 60 * 1_000,
   consecutivePartialFails: 0,
-  maxPartialFails:         3,
+  maxPartialFails: 3,
 };
 
 let tickInterval: NodeJS.Timeout | null = null;
 let isRunning = false;
 
 function recordSuccess(): void {
-  CIRCUIT.failures                = 0;
+  CIRCUIT.failures = 0;
   CIRCUIT.consecutivePartialFails = 0;
 }
 
@@ -48,7 +51,7 @@ function recordFailure(context: string): void {
 
   if (CIRCUIT.failures >= CIRCUIT.maxFailures) {
     CIRCUIT.pauseUntil = Date.now() + CIRCUIT.pauseDurationMs;
-    CIRCUIT.failures   = 0;
+    CIRCUIT.failures = 0;
     logger.error("Game tick circuit breaker OPEN — pausing 5 minutes", {
       resumeAt: new Date(CIRCUIT.pauseUntil).toISOString(),
     });
@@ -80,13 +83,17 @@ async function getLastRun(key: string): Promise<number> {
   try {
     const val = await redis.get(key);
     return val ? parseInt(val, 10) : 0;
-  } catch { return 0; }
+  } catch {
+    return 0;
+  }
 }
 
 async function setLastRun(key: string): Promise<void> {
   try {
     await redis.set(key, String(Date.now()), "EX", 86_400);
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 }
 
 async function isDue(key: string, intervalMs: number): Promise<boolean> {
@@ -94,20 +101,19 @@ async function isDue(key: string, intervalMs: number): Promise<boolean> {
   return Date.now() - lastRun >= intervalMs;
 }
 
-
 async function regenEnergyByTier(): Promise<{ updated: number }> {
   const BATCH_SIZE = 500;
   let totalUpdated = 0;
 
   const tierGroups: { tiers: UserTier[]; regenSec: number }[] = [
-    { tiers: ["player"],      regenSec: TIER_CONFIG.player.energyRegenSec },
-    { tiers: ["citizen"],     regenSec: TIER_CONFIG.citizen.energyRegenSec },
+    { tiers: ["player"], regenSec: TIER_CONFIG.player.energyRegenSec },
+    { tiers: ["citizen"], regenSec: TIER_CONFIG.citizen.energyRegenSec },
     { tiers: ["contributor"], regenSec: TIER_CONFIG.contributor.energyRegenSec },
   ];
 
   for (const group of tierGroups) {
     const tierParams = group.tiers.map((_, i) => `$${i + 2}`).join(", ");
-     
+
     while (true) {
       const result = await pool.query(
         `UPDATE users
@@ -125,7 +131,7 @@ async function regenEnergyByTier(): Promise<{ updated: number }> {
            LIMIT ${BATCH_SIZE}
          )
          RETURNING id`,
-        [group.regenSec, ...group.tiers]
+        [group.regenSec, ...group.tiers],
       );
       const batchCount = result.rowCount ?? 0;
       totalUpdated += batchCount;
@@ -228,9 +234,9 @@ async function checkTierExpiry(): Promise<{ downgraded: number }> {
   if (count > 0) {
     logger.info(`Tier expiry: ${count} users downgraded to player`, {
       users: result.rows.map((r: { id: number; username: string; old_tier: string }) => ({
-        id:       r.id,
+        id: r.id,
         username: r.username,
-        fromTier: r.old_tier,  // BUG FIX: now shows the actual old tier
+        fromTier: r.old_tier, // BUG FIX: now shows the actual old tier
       })),
     });
   }
@@ -239,16 +245,16 @@ async function checkTierExpiry(): Promise<{ downgraded: number }> {
 }
 
 export interface TickResult {
-  tickNumber:      number;
-  durationMs:      number;
-  energy:          { updated: number };
-  nerve:           { player_citizen: number; contributor: number; total: number };
-  life:            { updated: number };
-  happiness:       { updated: number };
-  tierExpiry:      { downgraded: number };
-  onlineCount:     number;
-  marketExpired:   number;
-  ranAt:           string;
+  tickNumber: number;
+  durationMs: number;
+  energy: { updated: number };
+  nerve: { player_citizen: number; contributor: number; total: number };
+  life: { updated: number };
+  happiness: { updated: number };
+  tierExpiry: { downgraded: number };
+  onlineCount: number;
+  marketExpired: number;
+  ranAt: string;
   partialFailures: string[];
 }
 
@@ -270,45 +276,84 @@ export async function runGameTick(): Promise<TickResult | null> {
   try {
     tickNumber = await redis.incr(REDIS_KEY.tickCount);
     await redis.set(REDIS_KEY.lastTickAt, new Date().toISOString());
-  } catch { /* non-fatal */ }
+  } catch {
+    /* non-fatal */
+  }
 
   try {
     logger.debug(`Game tick #${tickNumber} started`);
 
-    const [energyR, nerveR, lifeR, happinessR, onlineR, tierR, marketR] =
-      await Promise.allSettled([
-        regenEnergyByTier(),
-        regenNerveByTier(),
-        regenLife(),
-        decayHappiness(),
-        getOnlineCount(),
-        checkTierExpiry(),
-        expireListings(),
-        processVaultMaturities(),
-        processOverseasMaturities(),
-        processExpiredHeadhunts(),
-        processTithes(),
-        processAnniversaries(),
-        processExpiredDivorceProposals(),
-        processVaultMaturities(),
-      ]);
+    const [energyR, nerveR, lifeR, happinessR, onlineR, tierR, marketR] = await Promise.allSettled([
+      regenEnergyByTier(),
+      regenNerveByTier(),
+      regenLife(),
+      decayHappiness(),
+      getOnlineCount(),
+      checkTierExpiry(),
+      expireListings(),
+      processVaultMaturities(),
+      processOverseasMaturities(),
+      processExpiredHeadhunts(),
+      processTithes(),
+      processAnniversaries(),
+      processExpiredDivorceProposals(),
+      processVaultMaturities(),
+    ]);
 
-    const energy    = energyR.status    === "fulfilled" ? energyR.value    : { updated: 0 };
-    const nerve     = nerveR.status     === "fulfilled" ? nerveR.value     : { player_citizen: 0, contributor: 0, total: 0 };
-    const life      = lifeR.status      === "fulfilled" ? lifeR.value      : { updated: 0 };
+    const energy = energyR.status === "fulfilled" ? energyR.value : { updated: 0 };
+    const nerve =
+      nerveR.status === "fulfilled"
+        ? nerveR.value
+        : { player_citizen: 0, contributor: 0, total: 0 };
+    const life = lifeR.status === "fulfilled" ? lifeR.value : { updated: 0 };
     const happiness = happinessR.status === "fulfilled" ? happinessR.value : { updated: 0 };
-    const online    = onlineR.status    === "fulfilled" ? onlineR.value    : 0;
-    const tierExp   = tierR.status      === "fulfilled" ? tierR.value      : { downgraded: 0 };
-    const marketExp = marketR.status    === "fulfilled" ? marketR.value    : 0;
+    const online = onlineR.status === "fulfilled" ? onlineR.value : 0;
+    const tierExp = tierR.status === "fulfilled" ? tierR.value : { downgraded: 0 };
+    const marketExp = marketR.status === "fulfilled" ? marketR.value : 0;
 
     const partialFailures: string[] = [];
-    if (energyR.status    === "rejected") { partialFailures.push("energy");    logger.error("Energy regen failed",      { error: (energyR    as PromiseRejectedResult).reason?.message }); }
-    if (nerveR.status     === "rejected") { partialFailures.push("nerve");     logger.error("Nerve regen failed",       { error: (nerveR     as PromiseRejectedResult).reason?.message }); }
-    if (lifeR.status      === "rejected") { partialFailures.push("life");      logger.error("Life regen failed",        { error: (lifeR      as PromiseRejectedResult).reason?.message }); }
-    if (happinessR.status === "rejected") { partialFailures.push("happiness"); logger.error("Happiness decay failed",   { error: (happinessR as PromiseRejectedResult).reason?.message }); }
-    if (onlineR.status    === "rejected") { partialFailures.push("online");    logger.error("Online count failed",      { error: (onlineR    as PromiseRejectedResult).reason?.message }); }
-    if (tierR.status      === "rejected") { partialFailures.push("tier");      logger.error("Tier expiry check failed", { error: (tierR      as PromiseRejectedResult).reason?.message }); }
-    if (marketR.status    === "rejected") { partialFailures.push("market");    logger.error("Market listing expiry failed", { error: (marketR    as PromiseRejectedResult).reason?.message }); }
+    if (energyR.status === "rejected") {
+      partialFailures.push("energy");
+      logger.error("Energy regen failed", {
+        error: (energyR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (nerveR.status === "rejected") {
+      partialFailures.push("nerve");
+      logger.error("Nerve regen failed", {
+        error: (nerveR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (lifeR.status === "rejected") {
+      partialFailures.push("life");
+      logger.error("Life regen failed", {
+        error: (lifeR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (happinessR.status === "rejected") {
+      partialFailures.push("happiness");
+      logger.error("Happiness decay failed", {
+        error: (happinessR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (onlineR.status === "rejected") {
+      partialFailures.push("online");
+      logger.error("Online count failed", {
+        error: (onlineR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (tierR.status === "rejected") {
+      partialFailures.push("tier");
+      logger.error("Tier expiry check failed", {
+        error: (tierR as PromiseRejectedResult).reason?.message,
+      });
+    }
+    if (marketR.status === "rejected") {
+      partialFailures.push("market");
+      logger.error("Market listing expiry failed", {
+        error: (marketR as PromiseRejectedResult).reason?.message,
+      });
+    }
 
     if (partialFailures.length > 0) recordPartialFailure(partialFailures);
 
@@ -323,10 +368,10 @@ export async function runGameTick(): Promise<TickResult | null> {
       nerve,
       life,
       happiness,
-      tierExpiry:      tierExp,
-      onlineCount:     online,
-      marketExpired:   marketExp,
-      ranAt:           new Date().toISOString(),
+      tierExpiry: tierExp,
+      onlineCount: online,
+      marketExpired: marketExp,
+      ranAt: new Date().toISOString(),
       partialFailures,
     };
 
@@ -340,15 +385,13 @@ export async function runGameTick(): Promise<TickResult | null> {
     if (partialFailures.length === 0) recordSuccess();
 
     return result;
-
   } catch (err) {
     const durationMs = Date.now() - startMs;
-    const message    = err instanceof Error ? err.message : String(err);
+    const message = err instanceof Error ? err.message : String(err);
     logger.error(`Game tick #${tickNumber} failed`, { error: message, durationMs });
     recordFailure(`tick #${tickNumber}: ${message}`);
     void Alerts.gameTickFailed(message);
     return null;
-
   } finally {
     isRunning = false;
   }
@@ -366,16 +409,20 @@ export function startGameTick(): void {
   }
 
   const bootDelay = 5_000;
-  setTimeout(() => { void runGameTick(); }, bootDelay);
+  setTimeout(() => {
+    void runGameTick();
+  }, bootDelay);
 
-  tickInterval = setInterval(() => { void runGameTick(); }, TICK_INTERVAL_MS);
+  tickInterval = setInterval(() => {
+    void runGameTick();
+  }, TICK_INTERVAL_MS);
   if (tickInterval.unref) tickInterval.unref();
 
   logger.info("Game tick started", {
-    intervalMs:      TICK_INTERVAL_MS,
+    intervalMs: TICK_INTERVAL_MS,
     slowThresholdMs: SLOW_TICK_THRESHOLD_MS,
-    lifeRegenMs:     LIFE_REGEN_MS,
-    bootDelayMs:     bootDelay,
+    lifeRegenMs: LIFE_REGEN_MS,
+    bootDelayMs: bootDelay,
   });
 }
 
@@ -388,10 +435,10 @@ export function stopGameTick(): void {
 }
 
 export async function getTickInfo(): Promise<{
-  isRunning:    boolean;
-  circuitOpen:  boolean;
-  tickCount:    number;
-  lastTickAt:   string | null;
+  isRunning: boolean;
+  circuitOpen: boolean;
+  tickCount: number;
+  lastTickAt: string | null;
   lastRunTimes: Record<string, string | null>;
 }> {
   try {
@@ -402,27 +449,26 @@ export async function getTickInfo(): Promise<{
       redis.get(REDIS_KEY.happinessLastRun),
     ]);
 
-    const toIso = (ms: string | null) =>
-      ms ? new Date(parseInt(ms, 10)).toISOString() : null;
+    const toIso = (ms: string | null) => (ms ? new Date(parseInt(ms, 10)).toISOString() : null);
 
     return {
-      isRunning:   isRunning,
+      isRunning: isRunning,
       circuitOpen: isCircuitOpen(),
-      tickCount:   count ? parseInt(count, 10) : 0,
-      lastTickAt:  lastAt,
+      tickCount: count ? parseInt(count, 10) : 0,
+      lastTickAt: lastAt,
       lastRunTimes: {
-        energy:    "tier-aware (per-user timestamp)",
-        nerve:     "tier-aware (per-user timestamp)",
-        life:      toIso(lifeLast),
+        energy: "tier-aware (per-user timestamp)",
+        nerve: "tier-aware (per-user timestamp)",
+        life: toIso(lifeLast),
         happiness: toIso(happyLast),
       },
     };
   } catch {
     return {
-      isRunning:    isRunning,
-      circuitOpen:  isCircuitOpen(),
-      tickCount:    0,
-      lastTickAt:   null,
+      isRunning: isRunning,
+      circuitOpen: isCircuitOpen(),
+      tickCount: 0,
+      lastTickAt: null,
       lastRunTimes: { energy: null, nerve: null, life: null, happiness: null },
     };
   }

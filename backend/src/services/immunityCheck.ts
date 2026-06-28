@@ -2,7 +2,6 @@ import { pool } from "../config/database";
 import { redis } from "../config/redis";
 import { logger } from "../utils/logger";
 
-
 const CACHE_TTL_SECONDS = 60;
 const CACHE_PREFIX = "immune:";
 
@@ -23,7 +22,7 @@ export async function isImmuneFromUAC(firebaseUid: string): Promise<boolean> {
   try {
     const result = await pool.query<{ is_admin: boolean; is_developer: boolean }>(
       `SELECT is_admin, is_developer FROM users WHERE firebase_uid = $1 LIMIT 1`,
-      [firebaseUid]
+      [firebaseUid],
     );
 
     const row = result.rows[0];
@@ -32,6 +31,7 @@ export async function isImmuneFromUAC(firebaseUid: string): Promise<boolean> {
     try {
       await redis.set(cacheKey, immune ? "1" : "0", "EX", CACHE_TTL_SECONDS);
     } catch {
+      // Immunity check failed — default to no immunity
     }
 
     return immune;

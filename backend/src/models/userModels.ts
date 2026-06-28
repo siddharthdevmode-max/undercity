@@ -1,44 +1,43 @@
-
 import { PoolClient } from "pg";
 import type { UserTier } from "../config/tiers";
 
 export interface UserRow {
-  id:                  number;
-  firebase_uid:        string;
-  email:               string;
-  username:            string;
-  level:               number | string;
-  money:               number | string;
-  points:              number | string;
-  nerve:               number | string;
-  max_nerve:           number | string;
-  energy:              number | string;
-  max_energy:          number | string;
-  life:                number | string;
-  max_life:            number | string;
-  happiness:           number | string;
-  hospital_until:      string | null;
-  jail_until:          string | null;
-  federal_jail_until:  string | null;
-  last_crime_at:       string | null;
-  last_nerve_update:   string | null;
-  last_energy_update:  string | null;
-  last_seen_at:        string | null;
-  is_shadow_banned:    boolean;
-  is_hard_banned:      boolean;
-  is_admin:            boolean;
-  is_developer:        boolean;
-  is_moderator:        boolean;
-  ban_type:            "soft" | "hard" | "shadow" | null;
-  ban_reason:          string | null;
-  ban_expires_at:      string | null;
-  trust_score:         number | string;
-  total_flags:         number | string;
-  created_at:          string;
-  user_tier:           UserTier;
-  tier_expires_at:     string | null;
-  tier_granted_at:     string | null;
-  tier_granted_by:     string | null;
+  id: number;
+  firebase_uid: string;
+  email: string;
+  username: string;
+  level: number | string;
+  money: number | string;
+  points: number | string;
+  nerve: number | string;
+  max_nerve: number | string;
+  energy: number | string;
+  max_energy: number | string;
+  life: number | string;
+  max_life: number | string;
+  happiness: number | string;
+  hospital_until: string | null;
+  jail_until: string | null;
+  federal_jail_until: string | null;
+  last_crime_at: string | null;
+  last_nerve_update: string | null;
+  last_energy_update: string | null;
+  last_seen_at: string | null;
+  is_shadow_banned: boolean;
+  is_hard_banned: boolean;
+  is_admin: boolean;
+  is_developer: boolean;
+  is_moderator: boolean;
+  ban_type: "soft" | "hard" | "shadow" | null;
+  ban_reason: string | null;
+  ban_expires_at: string | null;
+  trust_score: number | string;
+  total_flags: number | string;
+  created_at: string;
+  user_tier: UserTier;
+  tier_expires_at: string | null;
+  tier_granted_at: string | null;
+  tier_granted_by: string | null;
 }
 
 export function toNumber(value: unknown): number {
@@ -60,8 +59,8 @@ function toDate(value: unknown): Date | null {
 }
 
 export async function getUserByFirebaseUid(
-  client:      PoolClient,
-  firebaseUid: string
+  client: PoolClient,
+  firebaseUid: string,
 ): Promise<UserRow | null> {
   const result = await client.query<UserRow>(
     `SELECT
@@ -87,7 +86,7 @@ export async function getUserByFirebaseUid(
      WHERE  firebase_uid = $1
        AND  deleted_at   IS NULL
      LIMIT  1`,
-    [firebaseUid]
+    [firebaseUid],
   );
   return result.rows[0] ?? null;
 }
@@ -96,14 +95,14 @@ export function calcMaxLife(playerLevel: number): number {
   return 100 + (playerLevel - 1) * 25;
 }
 
-const NERVE_BASE          = 30;
-const NERVE_CAP           = 130;
-const NERVE_RATE          = 3_500_000;
+const NERVE_BASE = 30;
+const NERVE_CAP = 130;
+const NERVE_RATE = 3_500_000;
 const NERVE_CAP_THRESHOLD = 127.5;
 
 export function calcMaxNerve(totalCrimeXp: number): number {
   if (totalCrimeXp <= 0) return NERVE_BASE;
-  const raw     = NERVE_BASE + (NERVE_CAP - NERVE_BASE) * (1 - Math.exp(-totalCrimeXp / NERVE_RATE));
+  const raw = NERVE_BASE + (NERVE_CAP - NERVE_BASE) * (1 - Math.exp(-totalCrimeXp / NERVE_RATE));
   const floored = Math.floor(raw);
   if (raw >= NERVE_CAP_THRESHOLD) return NERVE_CAP;
   const stepped = Math.floor(floored / 5) * 5;
@@ -123,9 +122,7 @@ export function getCooldownRemaining(lastCrimeAt: unknown): number {
   return remaining > 0 ? Math.ceil(remaining) : 0;
 }
 
-export function isImmuneToAntiCheat(
-  user: Pick<UserRow, "is_developer" | "is_admin">
-): boolean {
+export function isImmuneToAntiCheat(user: Pick<UserRow, "is_developer" | "is_admin">): boolean {
   return user.is_developer === true || user.is_admin === true;
 }
 
@@ -143,4 +140,42 @@ export function isFreePlayer(user: Pick<UserRow, "user_tier">): boolean {
 
 export function hasPaidTier(user: Pick<UserRow, "user_tier">): boolean {
   return user.user_tier === "citizen" || user.user_tier === "contributor";
+}
+
+// ─── Missing helpers for perfect localhost ───────────────────
+
+export function calcMaxEnergy(level: number): number {
+  // Base 100 energy, +10 per 10 levels
+  return 100 + Math.floor((level - 1) / 10) * 10;
+}
+
+export type ActiveStatus = "jail" | "federal_jail" | "hospital" | "free";
+
+export function getActiveStatus(
+  user: Pick<UserRow, "jail_until" | "federal_jail_until" | "hospital_until">,
+): ActiveStatus {
+  const now = Date.now();
+
+  if (user.federal_jail_until) {
+    const t = new Date(user.federal_jail_until).getTime();
+    if (t > now) return "federal_jail";
+  }
+
+  if (user.jail_until) {
+    const t = new Date(user.jail_until).getTime();
+    if (t > now) return "jail";
+  }
+
+  if (user.hospital_until) {
+    const t = new Date(user.hospital_until).getTime();
+    if (t > now) return "hospital";
+  }
+
+  return "free";
+}
+
+export function getSecondsRemaining(until: string | null): number {
+  if (!until) return 0;
+  const ms = new Date(until).getTime() - Date.now();
+  return ms > 0 ? Math.ceil(ms / 1000) : 0;
 }

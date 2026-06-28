@@ -1,16 +1,10 @@
-
 import { Server, IncomingMessage, ServerResponse } from "http";
 import { logger } from "./logger";
-
 
 let openRequests = 0;
 const closedResponses = new WeakSet<ServerResponse>();
 
-export function trackRequests(
-  _req: IncomingMessage,
-  res:  ServerResponse,
-  next: () => void
-): void {
+export function trackRequests(_req: IncomingMessage, res: ServerResponse, next: () => void): void {
   openRequests++;
 
   function decrement(): void {
@@ -21,7 +15,7 @@ export function trackRequests(
   }
 
   res.on("finish", decrement);
-  res.on("close",  decrement);
+  res.on("close", decrement);
   next();
 }
 
@@ -29,13 +23,11 @@ export function getOpenRequestCount(): number {
   return openRequests;
 }
 
-
 let isShuttingDown = false;
 
 export function isServerShuttingDown(): boolean {
   return isShuttingDown;
 }
-
 
 type CleanupFn = () => Promise<void>;
 const cleanupFns: CleanupFn[] = [];
@@ -44,12 +36,9 @@ export function registerCleanup(fn: CleanupFn): void {
   cleanupFns.push(fn);
 }
 
-async function safeImport<T>(
-  modulePath: string,
-  label: string
-): Promise<T | null> {
+async function safeImport<T>(modulePath: string, label: string): Promise<T | null> {
   try {
-    return await import(modulePath) as T;
+    return (await import(modulePath)) as T;
   } catch (err) {
     logger.debug(`[Shutdown] ${label} not available — skipping`, {
       error: err instanceof Error ? err.message : String(err),
@@ -57,7 +46,6 @@ async function safeImport<T>(
     return null;
   }
 }
-
 
 async function shutdown(signal: string, server: Server): Promise<void> {
   if (isShuttingDown) {
@@ -81,6 +69,7 @@ async function shutdown(signal: string, server: Server): Promise<void> {
     const { Alerts } = await import("./alerts");
     void Alerts.gracefulShutdown(signal).catch(() => {});
   } catch {
+    // Shutdown step failed — continuing
   }
 
   await new Promise<void>((resolve) => {
@@ -104,9 +93,7 @@ async function shutdown(signal: string, server: Server): Promise<void> {
       setTimeout(() => {
         clearInterval(poll);
         if (openRequests > 0) {
-          logger.warn(
-            `[Shutdown] Force-closing with ${openRequests} requests still open`
-          );
+          logger.warn(`[Shutdown] Force-closing with ${openRequests} requests still open`);
         }
         resolve();
       }, 15_000);
@@ -139,19 +126,12 @@ async function shutdown(signal: string, server: Server): Promise<void> {
   }
 
   const [queuesModule, workersModule] = await Promise.all([
-    safeImport<{ closeQueues: () => Promise<void> }>(
-      "../queues/index", "BullMQ queues"
-    ),
-    safeImport<{ closeWorkers: () => Promise<void> }>(
-      "../queues/workers", "BullMQ workers"
-    ),
+    safeImport<{ closeQueues: () => Promise<void> }>("../queues/index", "BullMQ queues"),
+    safeImport<{ closeWorkers: () => Promise<void> }>("../queues/workers", "BullMQ workers"),
   ]);
 
   if (queuesModule || workersModule) {
-    await Promise.allSettled([
-      queuesModule?.closeQueues(),
-      workersModule?.closeWorkers(),
-    ]);
+    await Promise.allSettled([queuesModule?.closeQueues(), workersModule?.closeWorkers()]);
     logger.info("[Shutdown] BullMQ queues and workers closed");
   }
 
@@ -216,14 +196,13 @@ async function shutdown(signal: string, server: Server): Promise<void> {
   process.exit(0);
 }
 
-
 export function setupGracefulShutdown(server: Server): void {
   process.once("SIGTERM", () => void shutdown("SIGTERM", server));
-  process.once("SIGINT",  () => void shutdown("SIGINT",  server));
+  process.once("SIGINT", () => void shutdown("SIGINT", server));
 
   process.on("unhandledRejection", (reason) => {
     const message = reason instanceof Error ? reason.message : String(reason);
-    const stack   = reason instanceof Error ? reason.stack   : undefined;
+    const stack = reason instanceof Error ? reason.stack : undefined;
 
     logger.error("[Shutdown] Unhandled promise rejection", {
       reason: message,
@@ -232,11 +211,9 @@ export function setupGracefulShutdown(server: Server): void {
 
     void safeImport<{ Sentry: { captureException: (e: unknown) => void } }>(
       "../config/sentry",
-      "Sentry"
+      "Sentry",
     ).then((mod) => {
-      mod?.Sentry.captureException(
-        reason instanceof Error ? reason : new Error(message)
-      );
+      mod?.Sentry.captureException(reason instanceof Error ? reason : new Error(message));
     });
   });
 

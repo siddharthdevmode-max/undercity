@@ -6,36 +6,38 @@ import { apiCall, publicCall } from "./api";
 export type HeadhuntColour = "red" | "green" | "blue" | "black";
 
 export interface Headhunt {
-  id:           number;
-  amount:       string;
-  total_cost:   string;
-  colour:       HeadhuntColour;
+  status: "active" | "claimed" | "expired";
+  id: number;
+  amount: string;
+  total_cost: string;
+  colour: HeadhuntColour;
   is_anonymous: boolean;
-  is_npc:       boolean;
-  npc_name:     string | null;
-  revealed:     boolean;
-  expires_at:   string;
-  created_at:   string;
-  placer_name:  string;
-  target_name:  string;
+  is_npc: boolean;
+  npc_name: string | null;
+  revealed: boolean;
+  expires_at: string;
+  created_at: string;
+  placer_name: string;
+  target_name: string;
   target_level?: number;
   relationship?: string;
 }
 
 export interface HeadhuntStats {
-  placed:   number;
+  placed: number;
   received: number;
-  claimed:  number;
+  claimed: number;
   survived: number;
-  active:   { count: number; totalValue: string };
+  active: { count: number; totalValue: string };
 }
 
 export const headhuntAPI = {
   // Public board — red headhunts only
   getPublicBoard: (page = 1) =>
-    publicCall<{ data: Headhunt[]; pagination: { total: number; totalPages: number; page: number } }>(
-      `/v1/headhunt/board/public?page=${page}`
-    ),
+    publicCall<{
+      data: Headhunt[];
+      pagination: { total: number; totalPages: number; page: number };
+    }>(`/v1/headhunt/board/public?page=${page}`),
 
   // Underworld board — friends/faction/NPC
   getUnderworldBoard: () =>
@@ -43,7 +45,9 @@ export const headhuntAPI = {
 
   // Headhunts targeting me
   getOnMe: () =>
-    apiCall<{ headhunts: Headhunt[]; totalValue: string; count: number }>("/headhunt/on-me"),
+    apiCall<{ headhunts: Headhunt[]; totalValue: string; count: number }>(
+      "/headhunt/on-me",
+    ),
 
   // My placed headhunts
   getMy: () =>
@@ -55,15 +59,23 @@ export const headhuntAPI = {
 
   // Place headhunt
   place: (targetUsername: string, amount: number) =>
-    apiCall<{ headhunt: Headhunt; walletMoney: string; colour: HeadhuntColour; totalCost: string; message: string }>(
-      "/headhunt/place",
-      { method: "POST", body: JSON.stringify({ targetUsername, amount }) }
-    ),
+    apiCall<{
+      headhunt: Headhunt;
+      walletMoney: string;
+      colour: HeadhuntColour;
+      totalCost: string;
+      message: string;
+    }>("/headhunt/place", {
+      method: "POST",
+      body: JSON.stringify({ targetUsername, amount }),
+    }),
 
   // Reveal anonymous placer (church investigation)
   reveal: (headhuntId: number) =>
-    apiCall<{ succeeded: boolean; placerName: string | null; walletMoney: string; amountPaid: string }>(
-      `/headhunt/reveal/${headhuntId}`,
-      { method: "POST", body: "{}" }
-    ),
+    apiCall<{
+      succeeded: boolean;
+      placerName: string | null;
+      walletMoney: string;
+      amountPaid: string;
+    }>(`/headhunt/reveal/${headhuntId}`, { method: "POST", body: "{}" }),
 };

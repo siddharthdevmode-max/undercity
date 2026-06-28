@@ -1,138 +1,350 @@
+# ============================================================
+# UNDERCITY — LOCAL DEVELOPMENT STACK
+# ============================================================
+
+networks:
+  undercity_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  pgdata:
+    driver: local
+  redisdata:
+    driver: local
+  backend_backups:
+    driver: local
+  pgadmin_data:
+    driver: local
+  prometheus_data:
+    driver: local
+
 services:
+  # ── PostgreSQL ─────────────────────────────────────────────
   db:
     image: postgres:15-alpine
     container_name: undercity_postgres
+    networks:
+      - undercity_net
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: securepassword123
-      POSTGRES_DB: undercity
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-undercity_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-undercity}
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d undercity"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-undercity}",
+        ]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
+  # ── Redis ──────────────────────────────────────────────────
+  # NOTE: noeviction policy required by BullMQ
   redis:
     image: redis:7-alpine
     container_name: undercity_redis
+    networks:
+      - undercity_net
     ports:
-      - "16379:6379"
-    command: redis-server --appendonly yes
+      - "6379:6379"
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --maxmemory 256mb
+      --maxmemory-policy noeviction
+      --save 900 1
+      --save 300 10
     volumes:
       - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 300M
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: undercity_pgadmin
-    ports:
-      - "8080:80"
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@local.dev
-      PGADMIN_DEFAULT_PASSWORD: admin123
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-
-  redis-commander:
-    image: rediscommander/redis-commander:latest
-    container_name: undercity_redis_gui
-    ports:
-      - "8081:8081"
-    environment:
-      REDIS_HOSTS: local:redis:6379
-    depends_on:
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-
-  mailhog:
-    image: mailhog/mailhog:latest
-    container_name: undercity_mailhog
-    ports:
-      - "1025:1025"
-      - "8025:8025"
-    restart: unless-stopped
-
-  bullboard:
-    build:
-      context: ./bullboard
-      dockerfile: Dockerfile
-    container_name: undercity_bullboard
-    ports:
-      - "8083:8082"
-    environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD:
-    depends_on:
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-
+  # ── Backend ────────────────────────────────────────────────
   backend:
     build:
       context: ../backend
       dockerfile: Dockerfile
+      target: development
     container_name: undercity_backend
+    networks:
+      - undercity_net
     ports:
       - "5000:5000"
     env_file:
       - ../backend/.env
     environment:
-      DATABASE_URL: postgresql://postgres:securepassword123@db:5432/undercity
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-undercity_dev_pass}@db:5432/${POSTGRES_DB:-undercity}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      ALLOWED_ORIGINS: http://localhost:5173,http://frontend:5173
-      NODE_ENV: development
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173
     volumes:
-      - ../backend/src:/app/src
-      - ../backend/scripts:/app/scripts
-      - ../backend/migrations:/app/migrations
-      - ../backend/package.json:/app/package.json
-      - ../backend/package-lock.json:/app/package-lock.json
+      - ../backend/src:/app/src:delegated
+      - ../backend/scripts:/app/scripts:delegated
+      - ../backend/migrations:/app/migrations:delegated
+      - ../backend/package.json:/app/package.json:ro
+      - ../backend/package-lock.json:/app/package-lock.json:ro
+      - ../backend/tsconfig.json:/app/tsconfig.json:ro
       - backend_backups:/app/backups
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://localhost:5000/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
+  # ── Frontend ───────────────────────────────────────────────
   frontend:
     build:
       context: ../frontend
       dockerfile: Dockerfile
+      target: development
     container_name: undercity_frontend
+    networks:
+      - undercity_net
     ports:
       - "5173:5173"
     env_file:
       - ../frontend/.env.local
     environment:
       VITE_API_URL: http://localhost:5000/api/v1
+      VITE_WS_URL: http://localhost:5000
       VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     volumes:
-      - ../frontend/src:/app/src
-      - ../frontend/public:/app/public
-      - ../frontend/index.html:/app/index.html
-      - ../frontend/package.json:/app/package.json
+      - ../frontend/src:/app/src:delegated
+      - ../frontend/public:/app/public:delegated
+      - ../frontend/index.html:/app/index.html:delegated
+      - ../frontend/package.json:/app/package.json:ro
+      - ../frontend/vite.config.ts:/app/vite.config.ts:ro
+      - ../frontend/tsconfig.json:/app/tsconfig.json:ro
+      - ../frontend/tsconfig.app.json:/app/tsconfig.app.json:ro
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5173 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
-volumes:
-  pgdata:
-  redisdata:
-  backend_backups:
+  # ── pgAdmin ────────────────────────────────────────────────
+  # FIX: Use gmail.com TLD — newer pgAdmin validates .local as invalid
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: undercity_pgadmin
+    networks:
+      - undercity_net
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@undercity.gg
+      PGADMIN_DEFAULT_PASSWORD: undercity_admin
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/misc/ping || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ── Redis Commander ────────────────────────────────────────
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: undercity_redis_gui
+    networks:
+      - undercity_net
+    ports:
+      - "8081:8081"
+    environment:
+      REDIS_HOSTS: local:redis:6379
+      HTTP_USER: admin
+      HTTP_PASSWORD: undercity_admin
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          'fetch("http://127.0.0.1:8081").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # ── MailHog ────────────────────────────────────────────────
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: undercity_mailhog
+    networks:
+      - undercity_net
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8025 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+
+  # ── BullBoard ──────────────────────────────────────────────
+  # FIX: healthcheck hits /health (no auth) not / (401)
+  bullboard:
+    build:
+      context: ./bullboard
+      dockerfile: Dockerfile
+    container_name: undercity_bullboard
+    networks:
+      - undercity_net
+    ports:
+      - "8083:8082"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      BULL_USER: admin
+      BULL_PASSWORD: undercity_admin
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          'fetch("http://127.0.0.1:8082/health").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # ── Prometheus ─────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: undercity_prometheus
+    networks:
+      - undercity_net
+    ports:
+      - "9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9090/-/healthy || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  # ── Nginx ──────────────────────────────────────────────────
+  # FIX: healthcheck hits /api/v1/health which proxies to backend
+  nginx:
+    image: nginx:alpine
+    container_name: undercity_nginx
+    networks:
+      - undercity_net
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64M
