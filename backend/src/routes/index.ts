@@ -49,6 +49,7 @@ import calendarRoutes from "./calendarRoutes";
 import leaderboardRoutes from "./leaderboardRoutes";
 import profileRoutes from "./profileRoutes";
 import referralRoutes from "./referralRoutes";
+import creditRoutes from "./creditRoutes";
 import announcementsRoutes from "./announcementsRoutes";
 import gameConfigRoutes from "./gameConfigRoutes";
 
@@ -103,6 +104,7 @@ export function registerApiRoutes(app: Application): void {
   app.use("/api/v1/leaderboard", leaderboardRoutes);
   app.use("/api/v1/profile", profileRoutes);
   app.use("/api/v1/referral", referralRoutes);
+  app.use("/api/v1/credits", creditRoutes);
   app.use("/api/v1/announcements", announcementsRoutes);
   app.use("/api/v1/game-config", gameConfigRoutes);
 
