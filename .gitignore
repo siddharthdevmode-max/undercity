@@ -65,3 +65,12 @@ Thumbs.db
 .cache/
 .parcel-cache/
 *.audit.txt
+
+# Build artifacts (extra safety)
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+*.audit.txt
+
+# Test environment
+backend/.env.test.integration

@@ -1,7 +1,7 @@
 {
   "name": "undercity-backend",
   "version": "1.0.0",
-  "description": "Undercity \u2014 browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
+  "description": "Undercity — browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
   "private": true,
   "engines": {
     "node": ">=20.0.0",
@@ -45,7 +45,6 @@
     "firebase-admin": "^12.7.0",
     "helmet": "^7.0.0",
     "ioredis": "^5.0.0",
-    "knex": "^3.0.0",
     "morgan": "^1.11.0",
     "node-pg-migrate": "^8.0.4",
     "nodemailer": "^9.0.1",
@@ -73,8 +72,6 @@
     "lint-staged": "^15.0.0",
     "prettier": "^3.0.0",
     "supertest": "^7.0.0",
-    "ts-node": "^10.9.0",
-    "ts-node-dev": "^2.0.0",
     "tsx": "^4.22.4",
     "typescript": "^5.3.0",
     "typescript-eslint": "^8.0.0",

@@ -3,6 +3,7 @@
 ## Local Development
 
 ### Option A — Docker (Recommended)
+
 Spin up postgres + redis with one command:
 
     docker compose up -d
@@ -63,6 +64,7 @@ Then run backend + frontend manually for hot reload:
 6. Add firebase-service-account.json as Render secret file
 
 ### Database Migrations
+
 Run on first deploy and after every migration change:
 
     cd backend && npm run migrate
@@ -72,6 +74,7 @@ Run on first deploy and after every migration change:
 ## CI/CD
 
 GitHub Actions runs automatically on push to main:
+
 - TypeScript check
 - Tests
 - Frontend build
@@ -83,6 +86,7 @@ See .github/workflows/ci.yml
 ## Secret Rotation Checklist
 
 When rotating secrets before launch:
+
 - [ ] Generate new JWT_SECRET
 - [ ] Rotate Firebase API key in Firebase Console
 - [ ] Regenerate Firebase service account JSON
