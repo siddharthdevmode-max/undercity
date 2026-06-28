@@ -16,7 +16,11 @@ import "../styles/Admin.css";
 
 type TabType = "cheaters" | "multi" | "earnings" | "announcements" | "config";
 
-function getTrustBadgeClass(score: number, isShadow: boolean, isHard: boolean): string {
+function getTrustBadgeClass(
+  score: number,
+  isShadow: boolean,
+  isHard: boolean,
+): string {
   if (isHard) return "banned";
   if (isShadow) return "shadow";
   if (score < 20) return "shadow";
@@ -25,7 +29,11 @@ function getTrustBadgeClass(score: number, isShadow: boolean, isHard: boolean): 
   return "clean";
 }
 
-function getTrustLabel(score: number, isShadow: boolean, isHard: boolean): string {
+function getTrustLabel(
+  score: number,
+  isShadow: boolean,
+  isHard: boolean,
+): string {
   if (isHard) return "BANNED";
   if (isShadow) return "SHADOW";
   if (score < 20) return "SHADOW";
@@ -63,7 +71,14 @@ export default function Admin() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [statsData, cheatersData, multiData, earningsData, annData, configData] = await Promise.all([
+      const [
+        statsData,
+        cheatersData,
+        multiData,
+        earningsData,
+        annData,
+        configData,
+      ] = await Promise.all([
         adminAPI.getStats(),
         adminAPI.getCheaters(),
         adminAPI.getMultiAccounts(),
@@ -78,7 +93,9 @@ export default function Admin() {
       setAnnouncementList(annData.announcements);
       setConfigEntries(configData.config);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load admin data");
+      toast.error(
+        err instanceof Error ? err.message : "Failed to load admin data",
+      );
     } finally {
       setLoading(false);
     }
@@ -206,7 +223,9 @@ export default function Admin() {
               <div className="admin-stat-label">Hard Banned</div>
             </div>
             <div className="admin-stat-card">
-              <div className="admin-stat-value warning">{stats.shadow_banned}</div>
+              <div className="admin-stat-value warning">
+                {stats.shadow_banned}
+              </div>
               <div className="admin-stat-label">Shadow Banned</div>
             </div>
             <div className="admin-stat-card">
@@ -218,7 +237,9 @@ export default function Admin() {
               <div className="admin-stat-label">Total Violations</div>
             </div>
             <div className="admin-stat-card">
-              <div className="admin-stat-value danger">{stats.violations_24h}</div>
+              <div className="admin-stat-value danger">
+                {stats.violations_24h}
+              </div>
               <div className="admin-stat-label">Last 24h</div>
             </div>
           </div>
@@ -283,41 +304,64 @@ export default function Admin() {
                       <td>
                         <button
                           className="admin-btn"
-                          style={{ background: "none", padding: 0, color: "var(--accent-primary)" }}
+                          style={{
+                            background: "none",
+                            padding: 0,
+                            color: "var(--accent-primary)",
+                          }}
                           onClick={() => void openUserProfile(u.firebase_uid)}
                         >
                           {u.username}
                         </button>
                       </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.75rem" }}>
+                      <td
+                        style={{ fontFamily: "monospace", fontSize: "0.75rem" }}
+                      >
                         {truncateUid(u.firebase_uid)}
                       </td>
                       <td>
-                        <span className={`trust-badge ${getTrustBadgeClass(u.trust_score, u.is_shadow_banned, u.is_hard_banned)}`}>
-                          {u.trust_score} — {getTrustLabel(u.trust_score, u.is_shadow_banned, u.is_hard_banned)}
+                        <span
+                          className={`trust-badge ${getTrustBadgeClass(u.trust_score, u.is_shadow_banned, u.is_hard_banned)}`}
+                        >
+                          {u.trust_score} —{" "}
+                          {getTrustLabel(
+                            u.trust_score,
+                            u.is_shadow_banned,
+                            u.is_hard_banned,
+                          )}
                         </span>
                       </td>
                       <td>{u.total_flags}</td>
                       <td>{u.last_flag_reason ?? "—"}</td>
-                      <td style={{ fontSize: "0.75rem" }}>{formatDate(u.last_flag_at)}</td>
+                      <td style={{ fontSize: "0.75rem" }}>
+                        {formatDate(u.last_flag_at)}
+                      </td>
                       <td>
                         <div style={{ display: "flex", gap: "0.5rem" }}>
-                          {(u.is_shadow_banned || u.is_hard_banned || u.trust_score < 100) && (
+                          {(u.is_shadow_banned ||
+                            u.is_hard_banned ||
+                            u.trust_score < 100) && (
                             <button
                               className="admin-btn admin-btn-success"
                               onClick={() => void handleUnban(u.firebase_uid)}
                               disabled={actionLoading === u.firebase_uid}
                             >
-                              {actionLoading === u.firebase_uid ? "..." : "✓ Unban"}
+                              {actionLoading === u.firebase_uid
+                                ? "..."
+                                : "✓ Unban"}
                             </button>
                           )}
                           {!u.is_shadow_banned && !u.is_hard_banned && (
                             <button
                               className="admin-btn admin-btn-warning"
-                              onClick={() => void handleShadowBan(u.firebase_uid)}
+                              onClick={() =>
+                                void handleShadowBan(u.firebase_uid)
+                              }
                               disabled={actionLoading === u.firebase_uid}
                             >
-                              {actionLoading === u.firebase_uid ? "..." : "👻 Shadow"}
+                              {actionLoading === u.firebase_uid
+                                ? "..."
+                                : "👻 Shadow"}
                             </button>
                           )}
                         </div>
@@ -350,11 +394,15 @@ export default function Admin() {
                 <tbody>
                   {multiGroups.map((g) => (
                     <tr key={g.fingerprint_hash}>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.75rem" }}>
+                      <td
+                        style={{ fontFamily: "monospace", fontSize: "0.75rem" }}
+                      >
                         {g.fingerprint_hash.substring(0, 16)}...
                       </td>
                       <td>
-                        <span className="trust-badge suspicious">{g.account_count}</span>
+                        <span className="trust-badge suspicious">
+                          {g.account_count}
+                        </span>
                       </td>
                       <td>
                         <div className="linked-accounts-list">
@@ -369,11 +417,15 @@ export default function Admin() {
                             </button>
                           ))}
                           {g.uids.length > 5 && (
-                            <span className="linked-account-tag">+{g.uids.length - 5} more</span>
+                            <span className="linked-account-tag">
+                              +{g.uids.length - 5} more
+                            </span>
                           )}
                         </div>
                       </td>
-                      <td style={{ fontSize: "0.75rem" }}>{formatDate(g.last_active)}</td>
+                      <td style={{ fontSize: "0.75rem" }}>
+                        {formatDate(g.last_active)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -406,24 +458,35 @@ export default function Admin() {
                       <td>
                         <button
                           className="admin-btn"
-                          style={{ background: "none", padding: 0, color: "var(--accent-primary)" }}
+                          style={{
+                            background: "none",
+                            padding: 0,
+                            color: "var(--accent-primary)",
+                          }}
                           onClick={() => void openUserProfile(e.firebase_uid)}
                         >
                           {e.username ?? "Unknown"}
                         </button>
                       </td>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.75rem" }}>
+                      <td
+                        style={{ fontFamily: "monospace", fontSize: "0.75rem" }}
+                      >
                         {truncateUid(e.firebase_uid)}
                       </td>
                       <td>
-                        <span className="trust-badge suspicious">{e.severity}</span>
+                        <span className="trust-badge suspicious">
+                          {e.severity}
+                        </span>
                       </td>
                       <td style={{ fontSize: "0.75rem" }}>
-                        {typeof e.details.multiplier === "number" && `${e.details.multiplier}x avg`}
+                        {typeof e.details.multiplier === "number" &&
+                          `${e.details.multiplier}x avg`}
                         {typeof e.details.current_hour_earnings === "number" &&
                           ` ($${e.details.current_hour_earnings.toLocaleString()}/hr)`}
                       </td>
-                      <td style={{ fontSize: "0.75rem" }}>{formatDate(e.created_at)}</td>
+                      <td style={{ fontSize: "0.75rem" }}>
+                        {formatDate(e.created_at)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -434,21 +497,39 @@ export default function Admin() {
 
         {activeTab === "announcements" && (
           <div className="admin-table-wrapper">
-            <div style={{ marginBottom: "1rem", display: "flex", gap: "0.5rem" }}>
-              <button className="admin-btn admin-btn-primary" onClick={async () => {
-                const title = prompt("Announcement title:");
-                if (!title) return;
-                const body = prompt("Announcement body:");
-                if (!body) return;
-                const priority = prompt("Priority (low/normal/high/critical):", "normal");
-                if (priority && !["low","normal","high","critical"].includes(priority)) return;
-                try {
-                  await announcementsAPI.create({ title, body, priority: priority || "normal" });
-                  toast.success("Announcement created");
-                  const data = await announcementsAPI.getAll();
-                  setAnnouncementList(data.announcements);
-                } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); }
-              }}>
+            <div
+              style={{ marginBottom: "1rem", display: "flex", gap: "0.5rem" }}
+            >
+              <button
+                className="admin-btn admin-btn-primary"
+                onClick={async () => {
+                  const title = prompt("Announcement title:");
+                  if (!title) return;
+                  const body = prompt("Announcement body:");
+                  if (!body) return;
+                  const priority = prompt(
+                    "Priority (low/normal/high/critical):",
+                    "normal",
+                  );
+                  if (
+                    priority &&
+                    !["low", "normal", "high", "critical"].includes(priority)
+                  )
+                    return;
+                  try {
+                    await announcementsAPI.create({
+                      title,
+                      body,
+                      priority: priority || "normal",
+                    });
+                    toast.success("Announcement created");
+                    const data = await announcementsAPI.getAll();
+                    setAnnouncementList(data.announcements);
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Failed");
+                  }
+                }}
+              >
                 + New Announcement
               </button>
             </div>
@@ -472,30 +553,56 @@ export default function Admin() {
                   {announcementList.map((a) => (
                     <tr key={a.id}>
                       <td style={{ fontWeight: 600 }}>{a.title}</td>
-                      <td><span className={`trust-badge ${a.priority === "critical" ? "banned" : a.priority === "high" ? "suspicious" : ""}`}>{a.priority}</span></td>
+                      <td>
+                        <span
+                          className={`trust-badge ${a.priority === "critical" ? "banned" : a.priority === "high" ? "suspicious" : ""}`}
+                        >
+                          {a.priority}
+                        </span>
+                      </td>
                       <td>{a.active ? "✅ Active" : "⛔ Hidden"}</td>
-                      <td style={{ fontSize: "0.75rem" }}>{formatDate(a.created_at)}</td>
+                      <td style={{ fontSize: "0.75rem" }}>
+                        {formatDate(a.created_at)}
+                      </td>
                       <td>
                         <div style={{ display: "flex", gap: "0.5rem" }}>
-                          <button className="admin-btn admin-btn-primary" onClick={async () => {
-                            try {
-                              await announcementsAPI.update(a.id, { active: !a.active });
-                              toast.success(a.active ? "Hidden" : "Activated");
-                              const data = await announcementsAPI.getAll();
-                              setAnnouncementList(data.announcements);
-                            } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); }
-                          }}>
+                          <button
+                            className="admin-btn admin-btn-primary"
+                            onClick={async () => {
+                              try {
+                                await announcementsAPI.update(a.id, {
+                                  active: !a.active,
+                                });
+                                toast.success(
+                                  a.active ? "Hidden" : "Activated",
+                                );
+                                const data = await announcementsAPI.getAll();
+                                setAnnouncementList(data.announcements);
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error ? err.message : "Failed",
+                                );
+                              }
+                            }}
+                          >
                             {a.active ? "Hide" : "Show"}
                           </button>
-                          <button className="admin-btn admin-btn-danger" onClick={async () => {
-                            if (!confirm(`Delete "${a.title}"?`)) return;
-                            try {
-                              await announcementsAPI.delete(a.id);
-                              toast.success("Deleted");
-                              const data = await announcementsAPI.getAll();
-                              setAnnouncementList(data.announcements);
-                            } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); }
-                          }}>
+                          <button
+                            className="admin-btn admin-btn-danger"
+                            onClick={async () => {
+                              if (!confirm(`Delete "${a.title}"?`)) return;
+                              try {
+                                await announcementsAPI.delete(a.id);
+                                toast.success("Deleted");
+                                const data = await announcementsAPI.getAll();
+                                setAnnouncementList(data.announcements);
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error ? err.message : "Failed",
+                                );
+                              }
+                            }}
+                          >
                             Delete
                           </button>
                         </div>
@@ -529,24 +636,59 @@ export default function Admin() {
                 <tbody>
                   {configEntries.map((entry) => (
                     <tr key={entry.key}>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.8rem" }}>{entry.key}</td>
-                      <td style={{ fontFamily: "monospace", fontSize: "0.8rem", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis" }}>{entry.value}</td>
-                      <td><span className="trust-badge clean">{entry.type}</span></td>
-                      <td style={{ fontSize: "0.8rem", color: "var(--color-muted)" }}>{entry.description}</td>
+                      <td
+                        style={{ fontFamily: "monospace", fontSize: "0.8rem" }}
+                      >
+                        {entry.key}
+                      </td>
+                      <td
+                        style={{
+                          fontFamily: "monospace",
+                          fontSize: "0.8rem",
+                          maxWidth: 200,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {entry.value}
+                      </td>
                       <td>
-                        <button className="admin-btn admin-btn-primary" onClick={async () => {
-                          const raw = prompt(`New value for "${entry.key}":`, entry.value);
-                          if (raw === null) return;
-                          let parsed: unknown = raw;
-                          if (entry.type === "number") parsed = parseFloat(raw);
-                          else if (entry.type === "boolean") parsed = raw === "true";
-                          try {
-                            await gameConfigAPI.update(entry.key, parsed);
-                            toast.success("Config updated");
-                            const data = await gameConfigAPI.getAll();
-                            setConfigEntries(data.config);
-                          } catch (err) { toast.error(err instanceof Error ? err.message : "Failed"); }
-                        }}>
+                        <span className="trust-badge clean">{entry.type}</span>
+                      </td>
+                      <td
+                        style={{
+                          fontSize: "0.8rem",
+                          color: "var(--color-muted)",
+                        }}
+                      >
+                        {entry.description}
+                      </td>
+                      <td>
+                        <button
+                          className="admin-btn admin-btn-primary"
+                          onClick={async () => {
+                            const raw = prompt(
+                              `New value for "${entry.key}":`,
+                              entry.value,
+                            );
+                            if (raw === null) return;
+                            let parsed: unknown = raw;
+                            if (entry.type === "number")
+                              parsed = parseFloat(raw);
+                            else if (entry.type === "boolean")
+                              parsed = raw === "true";
+                            try {
+                              await gameConfigAPI.update(entry.key, parsed);
+                              toast.success("Config updated");
+                              const data = await gameConfigAPI.getAll();
+                              setConfigEntries(data.config);
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error ? err.message : "Failed",
+                              );
+                            }
+                          }}
+                        >
                           Edit
                         </button>
                       </td>
@@ -584,12 +726,14 @@ export default function Admin() {
                   <span>${userProfile.user.money.toLocaleString()}</span>
                 </div>
                 <div className="user-detail-item">
-                  <label>Points</label>
-                  <span>{userProfile.user.points}</span>
+                  <label>Credits</label>
+                  <span>{userProfile.user.credits}</span>
                 </div>
                 <div className="user-detail-item">
                   <label>Trust Score</label>
-                  <span className={`trust-badge ${getTrustBadgeClass(userProfile.user.trust_score, userProfile.user.is_shadow_banned, userProfile.user.is_hard_banned)}`}>
+                  <span
+                    className={`trust-badge ${getTrustBadgeClass(userProfile.user.trust_score, userProfile.user.is_shadow_banned, userProfile.user.is_hard_banned)}`}
+                  >
                     {userProfile.user.trust_score}
                   </span>
                 </div>
@@ -599,14 +743,18 @@ export default function Admin() {
                 </div>
                 <div className="user-detail-item">
                   <label>Joined</label>
-                  <span style={{ fontSize: "0.75rem" }}>{formatDate(userProfile.user.created_at)}</span>
+                  <span style={{ fontSize: "0.75rem" }}>
+                    {formatDate(userProfile.user.created_at)}
+                  </span>
                 </div>
               </div>
             </div>
 
             {userProfile.linkedAccounts.length > 0 && (
               <div className="user-detail-section">
-                <h3>🔗 Linked Accounts ({userProfile.linkedAccounts.length})</h3>
+                <h3>
+                  🔗 Linked Accounts ({userProfile.linkedAccounts.length})
+                </h3>
                 <div className="linked-accounts-list">
                   {userProfile.linkedAccounts.map((uid) => (
                     <button
@@ -625,7 +773,14 @@ export default function Admin() {
             <div className="user-detail-section">
               <h3>🚨 Recent Violations ({userProfile.violations.length})</h3>
               {userProfile.violations.length === 0 ? (
-                <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>No violations</p>
+                <p
+                  style={{
+                    color: "var(--text-secondary)",
+                    fontSize: "0.875rem",
+                  }}
+                >
+                  No violations
+                </p>
               ) : (
                 <div className="admin-table-wrapper violations-mini">
                   <table className="admin-table">
@@ -640,8 +795,14 @@ export default function Admin() {
                       {userProfile.violations.slice(0, 10).map((v, i) => (
                         <tr key={i}>
                           <td>{v.violation_type}</td>
-                          <td><span className="trust-badge suspicious">{v.severity}</span></td>
-                          <td style={{ fontSize: "0.75rem" }}>{formatDate(v.created_at)}</td>
+                          <td>
+                            <span className="trust-badge suspicious">
+                              {v.severity}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: "0.75rem" }}>
+                            {formatDate(v.created_at)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -652,13 +813,17 @@ export default function Admin() {
 
             <div className="user-detail-section">
               <h3>⚡ Actions</h3>
-              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+              <div
+                style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}
+              >
                 {(userProfile.user.is_shadow_banned ||
                   userProfile.user.is_hard_banned ||
                   userProfile.user.trust_score < 100) && (
                   <button
                     className="admin-btn admin-btn-success"
-                    onClick={() => void handleUnban(userProfile.user.firebase_uid)}
+                    onClick={() =>
+                      void handleUnban(userProfile.user.firebase_uid)
+                    }
                     disabled={!!actionLoading}
                   >
                     {actionLoading === userProfile.user.firebase_uid
@@ -666,15 +831,20 @@ export default function Admin() {
                       : "✓ Unban & Restore Trust"}
                   </button>
                 )}
-                {!userProfile.user.is_shadow_banned && !userProfile.user.is_hard_banned && (
-                  <button
-                    className="admin-btn admin-btn-warning"
-                    onClick={() => void handleShadowBan(userProfile.user.firebase_uid)}
-                    disabled={!!actionLoading}
-                  >
-                    {actionLoading === userProfile.user.firebase_uid ? "..." : "👻 Shadow Ban"}
-                  </button>
-                )}
+                {!userProfile.user.is_shadow_banned &&
+                  !userProfile.user.is_hard_banned && (
+                    <button
+                      className="admin-btn admin-btn-warning"
+                      onClick={() =>
+                        void handleShadowBan(userProfile.user.firebase_uid)
+                      }
+                      disabled={!!actionLoading}
+                    >
+                      {actionLoading === userProfile.user.firebase_uid
+                        ? "..."
+                        : "👻 Shadow Ban"}
+                    </button>
+                  )}
               </div>
             </div>
           </div>

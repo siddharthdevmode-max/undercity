@@ -99,7 +99,7 @@ export default function Shell({ children }: Props) {
     nerve: authUser?.nerve ?? 0,
     maxNerve: authUser?.maxNerve ?? 30,
     level: authUser?.level ?? 1,
-    points: authUser?.points ?? 0,
+    credits: authUser?.credits ?? 0,
     energy: authUser?.energy ?? 0,
     maxEnergy: authUser?.maxEnergy ?? 100,
   });
@@ -134,7 +134,7 @@ export default function Shell({ children }: Props) {
       nerve: serverStats["nerve"] ?? prev.nerve,
       maxNerve: serverStats["maxNerve"] ?? prev.maxNerve,
       level: serverStats["level"] ?? prev.level,
-      points: serverStats["points"] ?? prev.points,
+      credits: serverStats["credits"] ?? prev.credits,
       energy: serverStats["energy"] ?? prev.energy,
       maxEnergy: serverStats["maxEnergy"] ?? prev.maxEnergy,
     }));
@@ -157,7 +157,7 @@ export default function Shell({ children }: Props) {
         nerve: authUser.nerve,
         maxNerve: authUser.maxNerve,
         level: authUser.level,
-        points: authUser.points,
+        credits: authUser.credits,
         energy: authUser.energy,
         maxEnergy: authUser.maxEnergy,
       });
@@ -173,7 +173,7 @@ export default function Shell({ children }: Props) {
         nerve: update.nerve ?? prev.nerve,
         maxNerve: update.maxNerve ?? prev.maxNerve,
         level: update.level ?? prev.level,
-        points: update.points ?? prev.points,
+        credits: update.credits ?? prev.credits,
         energy: update.energy ?? prev.energy,
         maxEnergy: update.maxEnergy ?? prev.maxEnergy,
       }));
@@ -334,10 +334,11 @@ export default function Shell({ children }: Props) {
             </div>
             <div className="sb-stat-row">
               <span className="sb-stat-label">
-                <Icon name="points" size={12} className="icon-accent" /> Points
+                <Icon name="credits" size={12} className="icon-accent" />{" "}
+                Credits
               </span>
               <span className="sb-stat-value">
-                {stats.points.toLocaleString()}
+                {stats.credits.toLocaleString()}
               </span>
             </div>
             <div className="sb-stat-row">

@@ -105,14 +105,14 @@ export interface RateInfo {
 async function getUser(
   client: PoolClient,
   userId: number,
-): Promise<{ id: number; username: string; money: bigint; points: number }> {
+): Promise<{ id: number; username: string; money: bigint; credits: number }> {
   const r = await client.query<{
     id: number;
     username: string;
     money: string;
-    points: number;
+    credits: number;
   }>(
-    `SELECT id, username, money::text, points
+    `SELECT id, username, money::text, credits
      FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
     [userId],
   );
@@ -252,9 +252,11 @@ async function getOrCreateCityVault(
 // WALLET
 // ─────────────────────────────────────────────────────────────
 
-export async function getWalletBalance(userId: number): Promise<{ money: string; points: number }> {
-  const r = await pool.query<{ money: string; points: number }>(
-    `SELECT money::text AS money, points
+export async function getWalletBalance(
+  userId: number,
+): Promise<{ money: string; credits: number }> {
+  const r = await pool.query<{ money: string; credits: number }>(
+    `SELECT money::text AS money, credits
      FROM users WHERE id = $1 AND deleted_at IS NULL LIMIT 1`,
     [userId],
   );
@@ -289,7 +291,7 @@ export async function transferCash(
   recipientUsername: string,
   amount: number,
 ): Promise<{
-  sender: { money: string; points: number };
+  sender: { money: string; credits: number };
   recipient: { username: string; money: string };
   taxPaid: number;
 }> {
@@ -307,9 +309,9 @@ export async function transferCash(
       id: number;
       username: string;
       money: string;
-      points: number;
+      credits: number;
     }>(
-      `SELECT id, username, money::text, points FROM users
+      `SELECT id, username, money::text, credits FROM users
        WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
       [recipientUsername],
     );
@@ -321,9 +323,9 @@ export async function transferCash(
     const netAmount = amountBig - tax;
     const recipBig = BigInt(recip.money);
 
-    const senderAfterR = await client.query<{ money: string; points: number }>(
+    const senderAfterR = await client.query<{ money: string; credits: number }>(
       `UPDATE users SET money = money - $2, updated_at = NOW()
-       WHERE id = $1 RETURNING money::text AS money, points`,
+       WHERE id = $1 RETURNING money::text AS money, credits`,
       [senderId, amountBig.toString()],
     );
     const senderAfter = BigInt(senderAfterR.rows[0]!.money);
@@ -368,7 +370,7 @@ export async function transferCash(
     }
 
     return {
-      sender: { money: senderAfter.toString(), points: senderAfterR.rows[0]!.points },
+      sender: { money: senderAfter.toString(), credits: senderAfterR.rows[0]!.credits },
       recipient: { username: recip.username, money: (recipBig + netAmount).toString() },
       taxPaid: Number(tax),
     };
@@ -381,14 +383,14 @@ export async function applyMoneyChange(
   delta: number,
   type: BankTxType,
   opts?: { referenceType?: string; referenceId?: string; description?: string },
-): Promise<{ money: string; points: number }> {
+): Promise<{ money: string; credits: number }> {
   return withTransaction(async (client) => {
     const user = await getUser(client, userId);
     const before = user.money;
-    const r = await client.query<{ money: string; points: number }>(
+    const r = await client.query<{ money: string; credits: number }>(
       `UPDATE users SET money = GREATEST(money + $2, 0), updated_at = NOW()
        WHERE id = $1 AND deleted_at IS NULL
-       RETURNING money::text AS money, points`,
+       RETURNING money::text AS money, credits`,
       [userId, BigInt(delta).toString()],
     );
     const after = BigInt(r.rows[0]!.money);

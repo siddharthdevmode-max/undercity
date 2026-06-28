@@ -10,21 +10,19 @@ import type { CrimeOutcomeForPunish } from "../services/shadowPunish";
 
 // ── Fixture ───────────────────────────────────────────────
 
-function makeOutcome(
-  overrides: Partial<CrimeOutcomeForPunish> = {}
-): CrimeOutcomeForPunish {
+function makeOutcome(overrides: Partial<CrimeOutcomeForPunish> = {}): CrimeOutcomeForPunish {
   return {
-    outcome:       "success",
-    reward_money:  10_000,
-    reward_points: 100,
-    xp_gained:     500,
-    xp_lost:       0,
-    jail_seconds:  0,
-    money_loss:    0,
-    life_loss:     0,
-    message:       "You pulled it off.",
-    special:       null,
-    cpl_change:    2,
+    outcome: "success",
+    reward_money: 10_000,
+    reward_credits: 100,
+    xp_gained: 500,
+    xp_lost: 0,
+    jail_seconds: 0,
+    money_loss: 0,
+    life_loss: 0,
+    message: "You pulled it off.",
+    special: null,
+    cpl_change: 2,
     ...overrides,
   };
 }
@@ -34,15 +32,15 @@ function makeOutcome(
 describe("CLEAN tier (score >= 70)", () => {
   it("returns outcome unchanged", () => {
     const outcome = makeOutcome();
-    const result  = applyShadowPunishment(outcome, 100);
+    const result = applyShadowPunishment(outcome, 100);
     expect(result.reward_money).toBe(10_000);
-    expect(result.reward_points).toBe(100);
+    expect(result.reward_credits).toBe(100);
     expect(result.xp_gained).toBe(500);
   });
 
   it("immune user always returns outcome unchanged", () => {
     const outcome = makeOutcome();
-    const result  = applyShadowPunishment(outcome, 0, true);
+    const result = applyShadowPunishment(outcome, 0, true);
     expect(result.reward_money).toBe(10_000);
   });
 });
@@ -57,7 +55,7 @@ describe("WATCHED tier (score 40-69)", () => {
 
   it("reduces points to 50%", () => {
     const result = applyShadowPunishment(makeOutcome(), 50);
-    expect(result.reward_points).toBe(50);
+    expect(result.reward_credits).toBe(50);
   });
 
   it("reduces xp to 75%", () => {
@@ -86,7 +84,7 @@ describe("SUSPICIOUS tier (score 20-39)", () => {
 
   it("zeroes out points", () => {
     const result = applyShadowPunishment(makeOutcome(), 30);
-    expect(result.reward_points).toBe(0);
+    expect(result.reward_credits).toBe(0);
   });
 
   it("reduces xp to 20%", () => {
@@ -97,9 +95,13 @@ describe("SUSPICIOUS tier (score 20-39)", () => {
   it("nulls special", () => {
     const outcome = makeOutcome({
       special: {
-        id: 1, crime_id: 1, title: "Special",
-        description: "desc", reward_money: 5000,
-        reward_points: 50, unlock_crime_level: 0,
+        id: 1,
+        crime_id: 1,
+        title: "Special",
+        description: "desc",
+        reward_money: 5000,
+        reward_credits: 50,
+        unlock_crime_level: 0,
       },
     });
     const result = applyShadowPunishment(outcome, 25);
@@ -112,7 +114,7 @@ describe("SUSPICIOUS tier (score 20-39)", () => {
 describe("SHADOW_BANNED tier (score 1-19)", () => {
   it("forces fail outcome 95% of the time (statistical)", () => {
     let failCount = 0;
-    const RUNS    = 1000;
+    const RUNS = 1000;
 
     for (let i = 0; i < RUNS; i++) {
       const result = applyShadowPunishment(makeOutcome({ outcome: "success" }), 10);
@@ -131,7 +133,7 @@ describe("SHADOW_BANNED tier (score 1-19)", () => {
       const result = applyShadowPunishment(makeOutcome({ outcome: "success" }), 5);
       if (result.outcome === "fail") {
         expect(result.reward_money).toBe(0);
-        expect(result.reward_points).toBe(0);
+        expect(result.reward_credits).toBe(0);
         expect(result.xp_gained).toBe(0);
         expect(result.special).toBeNull();
         return;
@@ -142,7 +144,7 @@ describe("SHADOW_BANNED tier (score 1-19)", () => {
   it("crit_fail doubles jail time", () => {
     const outcome = makeOutcome({ outcome: "crit_fail", jail_seconds: 300 });
     // For crit_fail the punishment is always applied (doubles jail)
-    const result  = applyShadowPunishment(outcome, 10);
+    const result = applyShadowPunishment(outcome, 10);
     if (result.outcome === "crit_fail") {
       expect(result.jail_seconds).toBe(600);
     }
@@ -156,7 +158,7 @@ describe("HARD_BANNED fallback (score 0)", () => {
     const result = applyShadowPunishment(makeOutcome(), 0);
     expect(result.outcome).toBe("fail");
     expect(result.reward_money).toBe(0);
-    expect(result.reward_points).toBe(0);
+    expect(result.reward_credits).toBe(0);
     expect(result.xp_gained).toBe(0);
     expect(result.special).toBeNull();
   });

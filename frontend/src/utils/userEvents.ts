@@ -1,4 +1,3 @@
-
 type UserStatsUpdate = {
   money?: number;
   nerve?: number;
@@ -6,7 +5,7 @@ type UserStatsUpdate = {
   life?: number;
   maxLife?: number;
   level?: number;
-  points?: number;
+  credits?: number;
   energy?: number;
   maxEnergy?: number;
 };

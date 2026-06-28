@@ -1,12 +1,11 @@
-
-import { Router }                from "express";
-import { pool }                  from "../config/database";
-import { redis }                 from "../config/redis";
-import { verifyFirebaseToken }   from "../middleware/firebaseAuth";
-import { revokeUserSession }     from "../middleware/firebaseAuth";
-import { getPoolStats }          from "../config/database";
-import { asyncHandler }          from "../utils/asyncHandler";
-import { validate }              from "../middleware/validate";
+import { Router } from "express";
+import { pool } from "../config/database";
+import { redis } from "../config/redis";
+import { verifyFirebaseToken } from "../middleware/firebaseAuth";
+import { revokeUserSession } from "../middleware/firebaseAuth";
+import { getPoolStats } from "../config/database";
+import { asyncHandler } from "../utils/asyncHandler";
+import { validate } from "../middleware/validate";
 import {
   adminUidParamSchema,
   adminBanSchema,
@@ -14,49 +13,42 @@ import {
   adminSearchSchema,
   adminIpBlacklistSchema,
   adminIpBlacklistDeleteSchema,
-}                                from "../utils/schemas";
-import { adminLimiter }          from "../middleware/rateLimiter";
-import {
-  requireAdmin,
-  requireModerator,
-  invalidateRoleCache,
-}                                from "../middleware/requireAdmin";
-import { invalidateBanCache }    from "../middleware/banCheck";
-import { logger }                from "../utils/logger";
-import { runTrustRecovery }      from "../services/trustRecovery";
+} from "../utils/schemas";
+import { adminLimiter } from "../middleware/rateLimiter";
+import { requireAdmin, requireModerator, invalidateRoleCache } from "../middleware/requireAdmin";
+import { invalidateBanCache } from "../middleware/banCheck";
+import { logger } from "../utils/logger";
+import { runTrustRecovery } from "../services/trustRecovery";
 import { invalidateImmunityCache } from "../services/immunityCheck";
-import { getQueueStats }         from "../queues/index";
-import { getWorkerStatuses }     from "../queues/workers";
-import { getTickInfo }           from "../services/gameTick";
+import { getQueueStats } from "../queues/index";
+import { getWorkerStatuses } from "../queues/workers";
+import { getTickInfo } from "../services/gameTick";
 import { getPagination, buildPaginatedResponse } from "../utils/pagination";
-import {
-  ValidationError,
-  NotFoundError,
-}                                from "../utils/errors";
-import { Alerts }                from "../utils/alerts";
+import { ValidationError, NotFoundError } from "../utils/errors";
+import { Alerts } from "../utils/alerts";
 
 const router = Router();
 
 router.use(verifyFirebaseToken);
 router.use(adminLimiter);
 
-
 async function auditLog(
   adminUid: string,
-  action:   string,
-  details:  Record<string, unknown>,
-  ip:       string
+  action: string,
+  details: Record<string, unknown>,
+  ip: string,
 ): Promise<void> {
-  await pool.query(
-    `INSERT INTO admin_audit_log
+  await pool
+    .query(
+      `INSERT INTO admin_audit_log
        (admin_firebase_uid, action_type, details, ip_address)
      VALUES ($1, $2, $3, $4)`,
-    [adminUid, action, JSON.stringify(details), ip]
-  ).catch((err: Error) => {
-    logger.error("Failed to write audit log", { action, error: err.message });
-  });
+      [adminUid, action, JSON.stringify(details), ip],
+    )
+    .catch((err: Error) => {
+      logger.error("Failed to write audit log", { action, error: err.message });
+    });
 }
-
 
 router.get(
   "/cheaters",
@@ -69,7 +61,7 @@ router.get(
         `SELECT COUNT(*)::int AS total
          FROM users
          WHERE (trust_score < 100 OR total_flags > 0)
-           AND deleted_at IS NULL`
+           AND deleted_at IS NULL`,
       ),
       pool.query(
         `SELECT id, username, firebase_uid, trust_score, total_flags,
@@ -80,22 +72,21 @@ router.get(
            AND deleted_at IS NULL
          ORDER BY trust_score ASC, total_flags DESC
          LIMIT $1 OFFSET $2`,
-        [limit, offset]
+        [limit, offset],
       ),
     ]);
 
     const total = (countResult.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsResult.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.get(
   "/search",
   requireModerator,
   validate(adminSearchSchema),
   asyncHandler(async (req, res) => {
-    const q               = String(req.query["q"] ?? "").trim();
+    const q = String(req.query["q"] ?? "").trim();
     const { limit, offset, page } = getPagination(req);
 
     if (q.length < 2) {
@@ -110,7 +101,7 @@ router.get(
          FROM users
          WHERE (LOWER(username) LIKE $1 OR LOWER(email) LIKE $1)
            AND deleted_at IS NULL`,
-        [pattern]
+        [pattern],
       ),
       pool.query(
         `SELECT id, username, email, firebase_uid,
@@ -122,29 +113,27 @@ router.get(
            AND deleted_at IS NULL
          ORDER BY username ASC
          LIMIT $2 OFFSET $3`,
-        [pattern, limit, offset]
+        [pattern, limit, offset],
       ),
     ]);
 
     const total = (countResult.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsResult.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.get(
   "/violations/:uid",
   requireModerator,
   validate(adminUidParamSchema),
   asyncHandler(async (req, res) => {
-    const uid             = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const { limit, offset, page } = getPagination(req);
 
     const [countResult, rowsResult] = await Promise.all([
-      pool.query(
-        `SELECT COUNT(*)::int AS total FROM uac_violations WHERE firebase_uid = $1`,
-        [uid]
-      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM uac_violations WHERE firebase_uid = $1`, [
+        uid,
+      ]),
       pool.query(
         `SELECT violation_type, severity, details,
                 ip_address, user_agent, created_at
@@ -152,22 +141,21 @@ router.get(
          WHERE firebase_uid = $1
          ORDER BY created_at DESC
          LIMIT $2 OFFSET $3`,
-        [uid, limit, offset]
+        [uid, limit, offset],
       ),
     ]);
 
     const total = (countResult.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsResult.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.post(
   "/unban/:uid",
   requireAdmin,
   validate(adminUidParamSchema),
   asyncHandler(async (req, res) => {
-    const uid      = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const adminUid = req.firebaseUser!.uid;
 
     const result = await pool.query(
@@ -186,7 +174,7 @@ router.post(
          AND  deleted_at   IS NULL
        RETURNING id, username, firebase_uid,
                  trust_score, is_shadow_banned, is_hard_banned`,
-      [uid]
+      [uid],
     );
 
     if (result.rows.length === 0) throw new NotFoundError("User");
@@ -201,20 +189,19 @@ router.post(
     ]);
 
     res.json({ message: "User unbanned and trust restored", user: result.rows[0] });
-  })
+  }),
 );
-
 
 router.post(
   "/shadow-ban/:uid",
   requireAdmin,
   validate(adminBanSchema),
   asyncHandler(async (req, res) => {
-    const uid      = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const adminUid = req.firebaseUser!.uid;
-    const body     = req.body as {
-      banType:       string;
-      reason:        string;
+    const body = req.body as {
+      banType: string;
+      reason: string;
       durationDays?: number;
     };
 
@@ -242,7 +229,7 @@ router.post(
        RETURNING id, username, firebase_uid,
                  trust_score, is_shadow_banned, is_hard_banned,
                  ban_reason, ban_expires_at`,
-      [uid, body.reason, body.durationDays ?? null]
+      [uid, body.reason, body.durationDays ?? null],
     );
 
     if (result.rows.length === 0) throw new NotFoundError("User");
@@ -251,29 +238,33 @@ router.post(
 
     await Promise.allSettled([
       invalidateBanCache(uid),
-      auditLog(adminUid, "SHADOW_BAN", {
-        uid,
-        username: user.username,
-        reason:   body.reason,
-        days:     body.durationDays,
-      }, req.ip ?? ""),
+      auditLog(
+        adminUid,
+        "SHADOW_BAN",
+        {
+          uid,
+          username: user.username,
+          reason: body.reason,
+          days: body.durationDays,
+        },
+        req.ip ?? "",
+      ),
     ]);
 
     res.json({ message: "User shadow-banned", user: result.rows[0] });
-  })
+  }),
 );
-
 
 router.post(
   "/hard-ban/:uid",
   requireAdmin,
   validate(adminBanSchema),
   asyncHandler(async (req, res) => {
-    const uid      = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const adminUid = req.firebaseUser!.uid;
-    const body     = req.body as {
+    const body = req.body as {
       banType: string;
-      reason:  string;
+      reason: string;
     };
 
     if (uid === adminUid) {
@@ -295,7 +286,7 @@ router.post(
          AND  deleted_at   IS NULL
        RETURNING id, username, firebase_uid,
                  trust_score, is_shadow_banned, is_hard_banned, ban_reason`,
-      [uid, body.reason]
+      [uid, body.reason],
     );
 
     if (result.rows.length === 0) throw new NotFoundError("User");
@@ -310,7 +301,7 @@ router.post(
        WHERE firebase_uid = $1
          AND ip_address   IS NOT NULL
          AND last_seen    > NOW() - INTERVAL '30 days'`,
-      [uid]
+      [uid],
     );
 
     const ips = fpResult.rows
@@ -320,12 +311,7 @@ router.post(
     if (ips.length > 0) {
       const pipeline = redis.pipeline();
       for (const ip of ips) {
-        pipeline.set(
-          `blacklist:ip:${ip}`,
-          body.reason,
-          "EX",
-          60 * 60 * 24 * 30
-        );
+        pipeline.set(`blacklist:ip:${ip}`, body.reason, "EX", 60 * 60 * 24 * 30);
       }
       await pipeline.exec();
     }
@@ -333,27 +319,31 @@ router.post(
     await Promise.allSettled([
       invalidateBanCache(uid),
       invalidateImmunityCache(uid),
-      auditLog(adminUid, "HARD_BAN", {
-        uid,
-        username:       user.username,
-        reason:         body.reason,
-        ipsBlacklisted: ips.length,
-      }, req.ip ?? ""),
+      auditLog(
+        adminUid,
+        "HARD_BAN",
+        {
+          uid,
+          username: user.username,
+          reason: body.reason,
+          ipsBlacklisted: ips.length,
+        },
+        req.ip ?? "",
+      ),
       Alerts.systemError(
         "Hard Ban Issued",
         `User ${user.username} (${uid.substring(0, 8)}) hard-banned by admin. Reason: ${body.reason}`,
-        "medium"
+        "medium",
       ),
     ]);
 
     res.json({
-      message:         "User hard-banned, session revoked, IPs blacklisted",
-      user:            result.rows[0],
+      message: "User hard-banned, session revoked, IPs blacklisted",
+      user: result.rows[0],
       ips_blacklisted: ips.length,
     });
-  })
+  }),
 );
-
 
 router.post(
   "/ip-blacklist",
@@ -362,20 +352,27 @@ router.post(
   asyncHandler(async (req, res) => {
     const adminUid = req.firebaseUser!.uid;
     const { ip, reason, days } = req.body as {
-      ip:      string;
-      reason:  string;
-      days:    number;
+      ip: string;
+      reason: string;
+      days: number;
     };
 
     const ttl = days * 60 * 60 * 24;
 
     await redis.set(`blacklist:ip:${ip}`, reason, "EX", ttl);
-    await auditLog(adminUid, "IP_BLACKLIST_ADD", {
-      ip, reason, days,
-    }, req.ip ?? "");
+    await auditLog(
+      adminUid,
+      "IP_BLACKLIST_ADD",
+      {
+        ip,
+        reason,
+        days,
+      },
+      req.ip ?? "",
+    );
 
     res.json({ message: `IP ${ip} blacklisted for ${days} days` });
-  })
+  }),
 );
 
 router.delete(
@@ -384,24 +381,23 @@ router.delete(
   validate(adminIpBlacklistDeleteSchema),
   asyncHandler(async (req, res) => {
     const adminUid = req.firebaseUser!.uid;
-    const { ip }   = req.body as { ip: string };
+    const { ip } = req.body as { ip: string };
 
     await redis.del(`blacklist:ip:${ip}`);
     await auditLog(adminUid, "IP_BLACKLIST_REMOVE", { ip }, req.ip ?? "");
 
     res.json({ message: `IP ${ip} removed from blacklist` });
-  })
+  }),
 );
-
 
 router.post(
   "/adjust-money/:uid",
   requireAdmin,
   validate(adminAdjustMoneySchema),
   asyncHandler(async (req, res) => {
-    const uid      = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const adminUid = req.firebaseUser!.uid;
-    const body     = req.body as { amount: number; reason: string };
+    const body = req.body as { amount: number; reason: string };
 
     const result = await pool.query(
       `UPDATE users
@@ -410,25 +406,29 @@ router.post(
        WHERE  firebase_uid = $1
          AND  deleted_at   IS NULL
        RETURNING id, username, money`,
-      [uid, body.amount]
+      [uid, body.amount],
     );
 
     if (result.rows.length === 0) throw new NotFoundError("User");
 
     const user = result.rows[0] as { id: number; username: string; money: bigint };
 
-    await auditLog(adminUid, "ADJUST_MONEY", {
-      uid,
-      username:   user.username,
-      amount:     body.amount,
-      reason:     body.reason,
-      newBalance: user.money.toString(),
-    }, req.ip ?? "");
+    await auditLog(
+      adminUid,
+      "ADJUST_MONEY",
+      {
+        uid,
+        username: user.username,
+        amount: body.amount,
+        reason: body.reason,
+        newBalance: user.money.toString(),
+      },
+      req.ip ?? "",
+    );
 
     res.json({ message: `Money adjusted by ${body.amount}`, user: result.rows[0] });
-  })
+  }),
 );
-
 
 router.get(
   "/user/:uid/full",
@@ -438,7 +438,7 @@ router.get(
     const uid = String(req.params["uid"]);
 
     const userResult = await pool.query(
-      `SELECT id, username, email, firebase_uid, level, money, points,
+      `SELECT id, username, email, firebase_uid, level, money, credits,
               nerve, max_nerve, life, max_life, energy, max_energy,
               trust_score, total_flags,
               is_shadow_banned, is_hard_banned,
@@ -449,32 +449,29 @@ router.get(
        WHERE firebase_uid = $1
          AND deleted_at   IS NULL
        LIMIT 1`,
-      [uid]
+      [uid],
     );
 
     if (userResult.rows.length === 0) throw new NotFoundError("User");
 
-    const [
-      violationsR, trustLogR, fingerprintsR,
-      linkedR, crimeR, authLogR,
-    ] = await Promise.all([
+    const [violationsR, trustLogR, fingerprintsR, linkedR, crimeR, authLogR] = await Promise.all([
       pool.query(
         `SELECT violation_type, severity, details, ip_address, user_agent, created_at
          FROM uac_violations WHERE firebase_uid = $1
          ORDER BY created_at DESC LIMIT 100`,
-        [uid]
+        [uid],
       ),
       pool.query(
         `SELECT old_score, new_score, reason, created_at
          FROM trust_recovery_log WHERE firebase_uid = $1
          ORDER BY created_at DESC LIMIT 50`,
-        [uid]
+        [uid],
       ),
       pool.query(
         `SELECT fingerprint_hash, ip_address, user_agent, hit_count, last_seen
          FROM device_fingerprints WHERE firebase_uid = $1
          ORDER BY last_seen DESC LIMIT 50`,
-        [uid]
+        [uid],
       ),
       pool.query(
         `SELECT DISTINCT df2.firebase_uid
@@ -483,7 +480,7 @@ router.get(
            ON  df1.fingerprint_hash = df2.fingerprint_hash
            AND df2.firebase_uid    != $1
          WHERE df1.firebase_uid = $1 LIMIT 20`,
-        [uid]
+        [uid],
       ),
       pool.query(
         `SELECT c.crime_key, c.name, c.tier,
@@ -495,61 +492,71 @@ router.get(
          JOIN crimes c ON c.id  = ucp.crime_id
          WHERE u.firebase_uid = $1
          ORDER BY ucp.updated_at DESC LIMIT 50`,
-        [uid]
+        [uid],
       ),
-      pool.query(
-        `SELECT ip_address, user_agent, is_new_ip, accessed_at
+      pool
+        .query(
+          `SELECT ip_address, user_agent, is_new_ip, accessed_at
          FROM auth_access_log WHERE firebase_uid = $1
          ORDER BY accessed_at DESC LIMIT 50`,
-        [uid]
-      ).catch(() => ({ rows: [] })),
+          [uid],
+        )
+        .catch(() => ({ rows: [] })),
     ]);
 
     res.json({
-      user:             userResult.rows[0],
-      violations:       violationsR.rows,
+      user: userResult.rows[0],
+      violations: violationsR.rows,
       trustRecoveryLog: trustLogR.rows,
-      fingerprints:     fingerprintsR.rows,
-      linkedAccounts:   linkedR.rows.map((r: { firebase_uid: string }) => r.firebase_uid),
-      crimeProgress:    crimeR.rows,
-      authLog:          authLogR.rows,
+      fingerprints: fingerprintsR.rows,
+      linkedAccounts: linkedR.rows.map((r: { firebase_uid: string }) => r.firebase_uid),
+      crimeProgress: crimeR.rows,
+      authLog: authLogR.rows,
     });
-  })
+  }),
 );
-
 
 router.get(
   "/stats",
   requireAdmin,
   asyncHandler(async (_req, res) => {
-    const [
-      usersR, bannedR, shadowR, suspiciousR,
-      violationsR, violations24hR, newIpsR,
-    ] = await Promise.all([
-      pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE deleted_at IS NULL`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE is_hard_banned = TRUE AND deleted_at IS NULL`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE is_shadow_banned = TRUE AND deleted_at IS NULL`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE trust_score < 70 AND deleted_at IS NULL`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM uac_violations`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM uac_violations WHERE created_at > NOW() - INTERVAL '24 hours'`),
-      pool.query(`SELECT COUNT(*)::int AS n FROM auth_access_log WHERE is_new_ip = TRUE AND accessed_at > NOW() - INTERVAL '24 hours'`).catch(() => ({ rows: [{ n: 0 }] })),
-    ]);
+    const [usersR, bannedR, shadowR, suspiciousR, violationsR, violations24hR, newIpsR] =
+      await Promise.all([
+        pool.query(`SELECT COUNT(*)::int AS n FROM users WHERE deleted_at IS NULL`),
+        pool.query(
+          `SELECT COUNT(*)::int AS n FROM users WHERE is_hard_banned = TRUE AND deleted_at IS NULL`,
+        ),
+        pool.query(
+          `SELECT COUNT(*)::int AS n FROM users WHERE is_shadow_banned = TRUE AND deleted_at IS NULL`,
+        ),
+        pool.query(
+          `SELECT COUNT(*)::int AS n FROM users WHERE trust_score < 70 AND deleted_at IS NULL`,
+        ),
+        pool.query(`SELECT COUNT(*)::int AS n FROM uac_violations`),
+        pool.query(
+          `SELECT COUNT(*)::int AS n FROM uac_violations WHERE created_at > NOW() - INTERVAL '24 hours'`,
+        ),
+        pool
+          .query(
+            `SELECT COUNT(*)::int AS n FROM auth_access_log WHERE is_new_ip = TRUE AND accessed_at > NOW() - INTERVAL '24 hours'`,
+          )
+          .catch(() => ({ rows: [{ n: 0 }] })),
+      ]);
 
     const n = (r: { rows: Array<{ n: number }> }) => r.rows[0]?.n ?? 0;
 
     res.json({
-      totalUsers:      n(usersR),
-      hardBanned:      n(bannedR),
-      shadowBanned:    n(shadowR),
-      suspicious:      n(suspiciousR),
+      totalUsers: n(usersR),
+      hardBanned: n(bannedR),
+      shadowBanned: n(shadowR),
+      suspicious: n(suspiciousR),
       totalViolations: n(violationsR),
-      violations24h:   n(violations24hR),
-      newIps24h:       n(newIpsR),
-      generatedAt:     new Date().toISOString(),
+      violations24h: n(violations24hR),
+      newIps24h: n(newIpsR),
+      generatedAt: new Date().toISOString(),
     });
-  })
+  }),
 );
-
 
 router.get(
   "/multi-accounts",
@@ -563,7 +570,7 @@ router.get(
            SELECT fingerprint_hash FROM device_fingerprints
            GROUP BY fingerprint_hash
            HAVING COUNT(DISTINCT firebase_uid) > 1
-         ) sub`
+         ) sub`,
       ),
       pool.query(
         `SELECT fingerprint_hash,
@@ -575,15 +582,14 @@ router.get(
          HAVING COUNT(DISTINCT firebase_uid) > 1
          ORDER BY account_count DESC
          LIMIT $1 OFFSET $2`,
-        [limit, offset]
+        [limit, offset],
       ),
     ]);
 
     const total = (countR.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsR.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.get(
   "/earnings-anomalies",
@@ -593,7 +599,7 @@ router.get(
 
     const [countR, rowsR] = await Promise.all([
       pool.query(
-        `SELECT COUNT(*)::int AS total FROM uac_violations WHERE violation_type = 'EARNINGS_VELOCITY'`
+        `SELECT COUNT(*)::int AS total FROM uac_violations WHERE violation_type = 'EARNINGS_VELOCITY'`,
       ),
       pool.query(
         `SELECT uv.firebase_uid, u.username, uv.severity,
@@ -603,15 +609,14 @@ router.get(
          WHERE uv.violation_type = 'EARNINGS_VELOCITY'
          ORDER BY uv.created_at DESC
          LIMIT $1 OFFSET $2`,
-        [limit, offset]
+        [limit, offset],
       ),
     ]);
 
     const total = (countR.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsR.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.get(
   "/db-health",
@@ -619,9 +624,7 @@ router.get(
   asyncHandler(async (_req, res) => {
     const [poolStats, dbSizeR, tableStatsR, slowQueriesR] = await Promise.all([
       Promise.resolve(getPoolStats()),
-      pool.query(
-        `SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size`
-      ),
+      pool.query(`SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size`),
       pool.query(
         `SELECT schemaname,
                 relname AS table_name,
@@ -630,24 +633,25 @@ router.get(
                   pg_total_relation_size(schemaname || '.' || relname)
                 ) AS total_size
          FROM pg_stat_user_tables
-         ORDER BY n_live_tup DESC`
+         ORDER BY n_live_tup DESC`,
       ),
-      pool.query(
-        `SELECT query_text, duration_ms, rows_returned, created_at
-         FROM slow_queries ORDER BY created_at DESC LIMIT 20`
-      ).catch(() => ({ rows: [] })),
+      pool
+        .query(
+          `SELECT query_text, duration_ms, rows_returned, created_at
+         FROM slow_queries ORDER BY created_at DESC LIMIT 20`,
+        )
+        .catch(() => ({ rows: [] })),
     ]);
 
     res.json({
-      pool:              poolStats,
-      databaseSize:      dbSizeR.rows[0]?.db_size,
-      tables:            tableStatsR.rows,
+      pool: poolStats,
+      databaseSize: dbSizeR.rows[0]?.db_size,
+      tables: tableStatsR.rows,
       recentSlowQueries: slowQueriesR.rows,
-      checkedAt:         new Date().toISOString(),
+      checkedAt: new Date().toISOString(),
     });
-  })
+  }),
 );
-
 
 router.get(
   "/queue-stats",
@@ -659,74 +663,75 @@ router.get(
       getTickInfo(),
     ]);
     res.json({ queues, workers, gameTick: tick, checkedAt: new Date().toISOString() });
-  })
+  }),
 );
-
 
 router.post(
   "/trust-recovery/run",
   requireAdmin,
   asyncHandler(async (req, res) => {
     const adminUid = req.firebaseUser!.uid;
-    const result   = await runTrustRecovery();
-    await auditLog(adminUid, "TRUST_RECOVERY_MANUAL", result as unknown as Record<string, unknown>, req.ip ?? "");
+    const result = await runTrustRecovery();
+    await auditLog(
+      adminUid,
+      "TRUST_RECOVERY_MANUAL",
+      result as unknown as Record<string, unknown>,
+      req.ip ?? "",
+    );
     res.json({ message: "Trust recovery complete", ...result });
-  })
+  }),
 );
-
 
 router.get(
   "/trust-recovery/log/:uid",
   requireModerator,
   validate(adminUidParamSchema),
   asyncHandler(async (req, res) => {
-    const uid             = String(req.params["uid"]);
+    const uid = String(req.params["uid"]);
     const { limit, offset, page } = getPagination(req);
 
     const [countR, rowsR] = await Promise.all([
-      pool.query(
-        `SELECT COUNT(*)::int AS total FROM trust_recovery_log WHERE firebase_uid = $1`,
-        [uid]
-      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM trust_recovery_log WHERE firebase_uid = $1`, [
+        uid,
+      ]),
       pool.query(
         `SELECT old_score, new_score, reason, created_at
          FROM trust_recovery_log WHERE firebase_uid = $1
          ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
-        [uid, limit, offset]
+        [uid, limit, offset],
       ),
     ]);
 
     const total = (countR.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsR.rows, total, { page, limit, offset }));
-  })
+  }),
 );
-
 
 router.get(
   "/audit-log",
   requireAdmin,
   asyncHandler(async (req, res) => {
     const { limit, offset, page } = getPagination(req);
-    const actionFilter            = req.query["action"] ? String(req.query["action"]) : null;
+    const actionFilter = req.query["action"] ? String(req.query["action"]) : null;
 
     const [countR, rowsR] = await Promise.all([
       pool.query(
         `SELECT COUNT(*)::int AS total FROM admin_audit_log
          WHERE ($1::text IS NULL OR action_type = $1)`,
-        [actionFilter]
+        [actionFilter],
       ),
       pool.query(
         `SELECT id, admin_firebase_uid, action_type, details, ip_address, created_at
          FROM admin_audit_log
          WHERE ($1::text IS NULL OR action_type = $1)
          ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
-        [actionFilter, limit, offset]
+        [actionFilter, limit, offset],
       ),
     ]);
 
     const total = (countR.rows[0] as { total: number }).total;
     res.json(buildPaginatedResponse(rowsR.rows, total, { page, limit, offset }));
-  })
+  }),
 );
 
 export default router;

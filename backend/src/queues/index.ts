@@ -1,20 +1,18 @@
 import { Queue, QueueEvents } from "bullmq";
-import { config }             from "../config";
-import { logger }             from "../utils/logger";
-import { Alerts }             from "../utils/alerts";
-
+import { config } from "../config";
+import { logger } from "../utils/logger";
+import { Alerts } from "../utils/alerts";
 
 const connection = {
-  host:                 config.redis.host,
-  port:                 config.redis.port,
-  password:             config.redis.password || undefined,
-  tls:                  config.redis.tls ? {} : undefined,
-  connectTimeout:       10_000,
+  host: config.redis.host,
+  port: config.redis.port,
+  password: config.redis.password || undefined,
+  tls: config.redis.tls ? {} : undefined,
+  connectTimeout: 10_000,
   maxRetriesPerRequest: null,
 } as const;
 
 export { connection as bullmqConnection };
-
 
 export let trustRecoveryQueue!: Queue;
 export let backupQueue!: Queue;
@@ -28,15 +26,15 @@ let queueEvents: QueueEvents | null = null;
 
 function makeQueue(
   name: string,
-  overrides: Partial<ConstructorParameters<typeof Queue>[1]> = {}
+  overrides: Partial<ConstructorParameters<typeof Queue>[1]> = {},
 ): Queue {
   return new Queue(name, {
     connection,
     defaultJobOptions: {
-      attempts:         3,
-      backoff:          { type: "exponential", delay: 5_000 },
+      attempts: 3,
+      backoff: { type: "exponential", delay: 5_000 },
       removeOnComplete: { count: 100, age: 60 * 60 * 24 },
-      removeOnFail:     { count: 500, age: 60 * 60 * 24 * 7 },
+      removeOnFail: { count: 500, age: 60 * 60 * 24 * 7 },
     },
     ...overrides,
   });
@@ -56,54 +54,54 @@ export function initQueues(): void {
 
   trustRecoveryQueue = makeQueue("trust-recovery", {
     defaultJobOptions: {
-      attempts:         3,
-      backoff:          { type: "exponential", delay: 5_000 },
+      attempts: 3,
+      backoff: { type: "exponential", delay: 5_000 },
       removeOnComplete: { count: 100, age: 86_400 },
-      removeOnFail:     { count: 500, age: 604_800 },
+      removeOnFail: { count: 500, age: 604_800 },
     },
   });
 
   backupQueue = makeQueue("database-backup", {
     defaultJobOptions: {
-      attempts:         2,
-      backoff:          { type: "fixed", delay: 60_000 },
+      attempts: 2,
+      backoff: { type: "fixed", delay: 60_000 },
       removeOnComplete: { count: 10, age: 86_400 * 7 },
-      removeOnFail:     { count: 50, age: 86_400 * 30 },
+      removeOnFail: { count: 50, age: 86_400 * 30 },
     },
   });
 
   idempotencyCleanupQueue = makeQueue("idempotency-cleanup", {
     defaultJobOptions: {
-      attempts:         3,
-      backoff:          { type: "exponential", delay: 2_000 },
+      attempts: 3,
+      backoff: { type: "exponential", delay: 2_000 },
       removeOnComplete: { count: 50 },
-      removeOnFail:     { count: 100 },
+      removeOnFail: { count: 100 },
     },
   });
 
   emailQueue = makeQueue("email", {
     defaultJobOptions: {
-      attempts:         5,
-      backoff:          { type: "exponential", delay: 10_000 },
+      attempts: 5,
+      backoff: { type: "exponential", delay: 10_000 },
       removeOnComplete: { count: 200, age: 86_400 },
-      removeOnFail:     { count: 500, age: 86_400 * 7 },
+      removeOnFail: { count: 500, age: 86_400 * 7 },
     },
   });
 
   gameTickQueue = makeQueue("game-tick", {
     defaultJobOptions: {
-      attempts:         1,
+      attempts: 1,
       removeOnComplete: { count: 10 },
-      removeOnFail:     { count: 100 },
+      removeOnFail: { count: 100 },
     },
   });
 
   paymentWebhookQueue = makeQueue("payment-webhook", {
     defaultJobOptions: {
-      attempts:         5,
-      backoff:          { type: "exponential", delay: 30_000 },
+      attempts: 5,
+      backoff: { type: "exponential", delay: 30_000 },
       removeOnComplete: { count: 500, age: 86_400 * 30 },
-      removeOnFail:     { count: 500, age: 86_400 * 30 },
+      removeOnFail: { count: 500, age: 86_400 * 30 },
     },
   });
 
@@ -113,9 +111,7 @@ export function initQueues(): void {
 
 function ensureQueuesInitialized(): void {
   if (!queuesInitialized) {
-    throw new Error(
-      "[Queues] Queues not initialized. Call initQueues() during server boot first."
-    );
+    throw new Error("[Queues] Queues not initialized. Call initQueues() during server boot first.");
   }
 }
 
@@ -133,7 +129,6 @@ function getAllQueues(): Queue[] {
     paymentWebhookQueue,
   ];
 }
-
 
 export function initQueueEvents(): void {
   if (config.isTest) return;
@@ -156,7 +151,7 @@ export function initQueueEvents(): void {
     void Alerts.systemError(
       "Email Queue Failure",
       `Job ${jobId} failed: ${failedReason}`,
-      "medium"
+      "medium",
     );
   });
 
@@ -167,15 +162,14 @@ export function initQueueEvents(): void {
   logger.info("[Queues] Queue events initialized");
 }
 
-
 export interface QueueStats {
-  name:      string;
-  waiting:   number;
-  active:    number;
+  name: string;
+  waiting: number;
+  active: number;
   completed: number;
-  failed:    number;
-  delayed:   number;
-  paused:    number;
+  failed: number;
+  delayed: number;
+  paused: number;
 }
 
 export async function getQueueStats(): Promise<QueueStats[]> {
@@ -191,19 +185,19 @@ export async function getQueueStats(): Promise<QueueStats[]> {
         "completed",
         "failed",
         "delayed",
-        "paused"
+        "paused",
       );
 
       return {
-        name:      q.name,
-        waiting:   counts.waiting   ?? 0,
-        active:    counts.active    ?? 0,
+        name: q.name,
+        waiting: counts.waiting ?? 0,
+        active: counts.active ?? 0,
         completed: counts.completed ?? 0,
-        failed:    counts.failed    ?? 0,
-        delayed:   counts.delayed   ?? 0,
-        paused:    counts.paused    ?? 0,
+        failed: counts.failed ?? 0,
+        delayed: counts.delayed ?? 0,
+        paused: counts.paused ?? 0,
       } satisfies QueueStats;
-    })
+    }),
   );
 
   return results
@@ -222,7 +216,6 @@ export async function isQueueHealthy(): Promise<boolean> {
     return false;
   }
 }
-
 
 export async function closeQueues(): Promise<void> {
   if (!queuesInitialized) {
@@ -249,7 +242,6 @@ export async function closeQueues(): Promise<void> {
   logger.info("[Queues] BullMQ queues closed");
 }
 
-
 export type EmailJobType =
   | "welcome"
   | "security_alert"
@@ -259,13 +251,52 @@ export type EmailJobType =
   | "ban_notice"
   | "support_reply";
 
-export interface EmailJobWelcome       { type: "welcome";          to: string; username: string }
-export interface EmailJobSecurityAlert { type: "security_alert";   to: string; username: string; event: string; ip?: string }
-export interface EmailJobPurchase      { type: "purchase_confirm"; to: string; username: string; points: number; packName: string; amountCents: number }
-export interface EmailJobVerify        { type: "email_verify";     to: string; username: string; link: string }
-export interface EmailJobPasswordReset { type: "password_reset";   to: string; username: string; link: string }
-export interface EmailJobBanNotice     { type: "ban_notice";       to: string; username: string; reason: string; expiresAt?: string }
-export interface EmailJobSupportReply  { type: "support_reply";    to: string; username: string; ticketId: string; message: string }
+export interface EmailJobWelcome {
+  type: "welcome";
+  to: string;
+  username: string;
+}
+export interface EmailJobSecurityAlert {
+  type: "security_alert";
+  to: string;
+  username: string;
+  event: string;
+  ip?: string;
+}
+export interface EmailJobPurchase {
+  type: "purchase_confirm";
+  to: string;
+  username: string;
+  credits: number;
+  packName: string;
+  amountCents: number;
+}
+export interface EmailJobVerify {
+  type: "email_verify";
+  to: string;
+  username: string;
+  link: string;
+}
+export interface EmailJobPasswordReset {
+  type: "password_reset";
+  to: string;
+  username: string;
+  link: string;
+}
+export interface EmailJobBanNotice {
+  type: "ban_notice";
+  to: string;
+  username: string;
+  reason: string;
+  expiresAt?: string;
+}
+export interface EmailJobSupportReply {
+  type: "support_reply";
+  to: string;
+  username: string;
+  ticketId: string;
+  message: string;
+}
 
 export type EmailJob =
   | EmailJobWelcome
@@ -277,13 +308,13 @@ export type EmailJob =
   | EmailJobSupportReply;
 
 const EMAIL_PRIORITY: Record<EmailJobType, number> = {
-  security_alert:   1,
-  ban_notice:       2,
-  email_verify:     3,
-  password_reset:   3,
-  support_reply:    5,
+  security_alert: 1,
+  ban_notice: 2,
+  email_verify: 3,
+  password_reset: 3,
+  support_reply: 5,
   purchase_confirm: 5,
-  welcome:          10,
+  welcome: 10,
 };
 
 export async function queueEmail(job: EmailJob): Promise<void> {
@@ -291,7 +322,7 @@ export async function queueEmail(job: EmailJob): Promise<void> {
 
   await emailQueue.add(job.type, job, {
     priority: EMAIL_PRIORITY[job.type] ?? 10,
-    jobId:    job.type === "welcome" ? `welcome:${job.to}` : undefined,
+    jobId: job.type === "welcome" ? `welcome:${job.to}` : undefined,
   });
 }
 
@@ -307,13 +338,12 @@ export async function queueEmailBulk(jobs: EmailJob[]): Promise<void> {
   await emailQueue.addBulk(bulkJobs);
 }
 
-
 export interface PaymentWebhookJob {
-  provider?:         "lemonsqueezy" | "razorpay";
-  paymentEventId:    string;
-  paymentEventType:  string;
-  payload:           string;
-  receivedAt:        string;
+  provider?: "lemonsqueezy" | "razorpay";
+  paymentEventId: string;
+  paymentEventType: string;
+  payload: string;
+  receivedAt: string;
 }
 
 export async function queuePaymentWebhook(job: PaymentWebhookJob): Promise<void> {
@@ -323,7 +353,6 @@ export async function queuePaymentWebhook(job: PaymentWebhookJob): Promise<void>
     jobId: `payment:${job.paymentEventId}`,
   });
 }
-
 
 export function getEmailQueue(): Queue {
   ensureQueuesInitialized();

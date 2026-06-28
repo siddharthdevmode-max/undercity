@@ -1,69 +1,59 @@
-
-import { withTransaction }   from "../config/database";
-import { pool }              from "../config/database";
-import { logger }            from "../utils/logger";
-import { Alerts }            from "../utils/alerts";
+import { withTransaction } from "../config/database";
+import { pool } from "../config/database";
+import { logger } from "../utils/logger";
+import { Alerts } from "../utils/alerts";
 import { getEmailQueue } from "../queues/index";
-import {
-  getTierForVariant,
-  HANDLED_WEBHOOK_EVENTS,
-}                            from "../config/payments";
-import {
-  calcTierExpiry,
-  type UserTier,
-}                            from "../config/tiers";
-
+import { getTierForVariant, HANDLED_WEBHOOK_EVENTS } from "../config/payments";
+import { calcTierExpiry, type UserTier } from "../config/tiers";
 
 export interface LemonSqueezyWebhookPayload {
   meta: {
-    event_name:     string;
-    custom_data?:   { firebase_uid?: string; user_id?: string };
-    webhook_id?:    string;
+    event_name: string;
+    custom_data?: { firebase_uid?: string; user_id?: string };
+    webhook_id?: string;
   };
   data: {
-    id:         string;
-    type:       string;
+    id: string;
+    type: string;
     attributes: {
-      status?:          string;
-      variant_id?:      number;
-      order_id?:        number;
-      customer_id?:     number;
-      user_email?:      string;
-      user_name?:       string;
-      identifier?:      string;
-      order_item_id?:   number;
-      total?:           number;          // in cents
-      subtotal?:        number;
+      status?: string;
+      variant_id?: number;
+      order_id?: number;
+      customer_id?: number;
+      user_email?: string;
+      user_name?: string;
+      identifier?: string;
+      order_item_id?: number;
+      total?: number; // in cents
+      subtotal?: number;
       first_order_item?: {
-        variant_id?:    number;
-        price?:         number;
-        product_name?:  string;
+        variant_id?: number;
+        price?: number;
+        product_name?: string;
       };
     };
   };
 }
 
 export interface TierActivationResult {
-  success:     boolean;
-  tier:        UserTier | null;
+  success: boolean;
+  tier: UserTier | null;
   firebaseUid: string | null;
-  eventName:   string;
-  message:     string;
+  eventName: string;
+  message: string;
 }
 
-
 export async function processWebhookEvent(
-  payload:   LemonSqueezyWebhookPayload,
-  _rawBody:   string,
-  eventName: string
+  payload: LemonSqueezyWebhookPayload,
+  _rawBody: string,
+  eventName: string,
 ): Promise<TierActivationResult> {
-
   const EMPTY: TierActivationResult = {
-    success:     false,
-    tier:        null,
+    success: false,
+    tier: null,
     firebaseUid: null,
     eventName,
-    message:     "skipped",
+    message: "skipped",
   };
 
   if (!HANDLED_WEBHOOK_EVENTS.has(eventName)) {
@@ -81,15 +71,15 @@ export async function processWebhookEvent(
     void Alerts.systemError(
       "Payment webhook missing firebase_uid",
       `Event: ${eventName} | Data ID: ${payload.data?.id}`,
-      "high"
+      "high",
     );
     return { ...EMPTY, message: "missing_firebase_uid" };
   }
 
   const variantId = String(
     payload.data?.attributes?.variant_id ??
-    payload.data?.attributes?.first_order_item?.variant_id ??
-    ""
+      payload.data?.attributes?.first_order_item?.variant_id ??
+      "",
   );
 
   const tier = getTierForVariant(variantId);
@@ -114,46 +104,47 @@ export async function processWebhookEvent(
   }
 }
 
-
 async function activateOneTimePurchase(
-  payload:     LemonSqueezyWebhookPayload,
+  payload: LemonSqueezyWebhookPayload,
   firebaseUid: string,
-  tier:        UserTier | null,
-  eventName:   string
+  tier: UserTier | null,
+  eventName: string,
 ): Promise<TierActivationResult> {
   if (!tier || tier !== "citizen") {
     logger.warn("Payment: order_created for unknown variant", {
       firebaseUid: firebaseUid.substring(0, 8),
     });
     return {
-      success:     false,
-      tier:        null,
+      success: false,
+      tier: null,
       firebaseUid,
       eventName,
-      message:     "unknown_variant",
+      message: "unknown_variant",
     };
   }
 
-  const sessionId  = payload.data?.attributes?.identifier ?? payload.data?.id;
+  const sessionId = payload.data?.attributes?.identifier ?? payload.data?.id;
   const amountCents = payload.data?.attributes?.total ?? 499;
 
   try {
     await withTransaction(async (client) => {
       const userR = await client.query<{
-        id: number; username: string; email: string;
+        id: number;
+        username: string;
+        email: string;
         tier_expires_at: string | null;
       }>(
         `SELECT id, username, email, tier_expires_at
          FROM users WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
-        [firebaseUid]
+        [firebaseUid],
       );
 
       if (userR.rows.length === 0) {
         throw new Error(`User not found: ${firebaseUid.substring(0, 8)}`);
       }
 
-      const user     = userR.rows[0]!;
-      const expiry   = calcTierExpiry("citizen", user.tier_expires_at);
+      const user = userR.rows[0]!;
+      const expiry = calcTierExpiry("citizen", user.tier_expires_at);
 
       await client.query(
         `UPDATE users
@@ -163,53 +154,51 @@ async function activateOneTimePurchase(
                 tier_granted_by = 'lemonsqueezy_order',
                 updated_at      = NOW()
          WHERE  firebase_uid = $2`,
-        [expiry, firebaseUid]
+        [expiry, firebaseUid],
       );
 
       await client.query(
         `INSERT INTO payment_logs
-           (user_id, payment_session_id, points_added, amount_cents, pack_id)
+           (user_id, payment_session_id, credits_added, amount_cents, pack_id)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (payment_session_id) DO NOTHING`,
-        [user.id, sessionId, 0, amountCents, "black_card"]
+        [user.id, sessionId, 0, amountCents, "black_card"],
       );
     });
 
     logger.info("✅ Black Card activated", {
-      uid:      firebaseUid.substring(0, 8),
+      uid: firebaseUid.substring(0, 8),
       sessionId,
     });
 
     void _sendTierEmail(firebaseUid, "citizen", "Black Card");
 
     return {
-      success:     true,
-      tier:        "citizen",
+      success: true,
+      tier: "citizen",
       firebaseUid,
       eventName,
-      message:     "black_card_activated",
+      message: "black_card_activated",
     };
-
   } catch (err) {
     logger.error("Payment: Black Card activation failed", {
-      error:  err instanceof Error ? err.message : String(err),
-      uid:    firebaseUid.substring(0, 8),
+      error: err instanceof Error ? err.message : String(err),
+      uid: firebaseUid.substring(0, 8),
     });
     void Alerts.systemError(
       "Black Card activation failed",
       `UID: ${firebaseUid.substring(0, 8)} | ${err instanceof Error ? err.message : String(err)}`,
-      "high"
+      "high",
     );
     return { success: false, tier: null, firebaseUid, eventName, message: "activation_failed" };
   }
 }
 
-
 async function activateSubscription(
-  payload:     LemonSqueezyWebhookPayload,
+  payload: LemonSqueezyWebhookPayload,
   firebaseUid: string,
-  tier:        UserTier | null,
-  eventName:   string
+  tier: UserTier | null,
+  eventName: string,
 ): Promise<TierActivationResult> {
   if (!tier || tier !== "contributor") {
     logger.warn("Payment: subscription event for unknown variant", {
@@ -217,33 +206,35 @@ async function activateSubscription(
       eventName,
     });
     return {
-      success:     false,
-      tier:        null,
+      success: false,
+      tier: null,
       firebaseUid,
       eventName,
-      message:     "unknown_variant",
+      message: "unknown_variant",
     };
   }
 
-  const sessionId   = payload.data?.id;
+  const sessionId = payload.data?.id;
   const amountCents = payload.data?.attributes?.total ?? 799;
 
   try {
     await withTransaction(async (client) => {
       const userR = await client.query<{
-        id: number; username: string; email: string;
+        id: number;
+        username: string;
+        email: string;
         tier_expires_at: string | null;
       }>(
         `SELECT id, username, email, tier_expires_at
          FROM users WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
-        [firebaseUid]
+        [firebaseUid],
       );
 
       if (userR.rows.length === 0) {
         throw new Error(`User not found: ${firebaseUid.substring(0, 8)}`);
       }
 
-      const user   = userR.rows[0]!;
+      const user = userR.rows[0]!;
       const expiry = calcTierExpiry("contributor", user.tier_expires_at);
 
       await client.query(
@@ -254,52 +245,50 @@ async function activateSubscription(
                 tier_granted_by = 'lemonsqueezy_subscription',
                 updated_at      = NOW()
          WHERE  firebase_uid = $2`,
-        [expiry, firebaseUid]
+        [expiry, firebaseUid],
       );
 
       await client.query(
         `INSERT INTO payment_logs
-           (user_id, payment_session_id, points_added, amount_cents, pack_id)
+           (user_id, payment_session_id, credits_added, amount_cents, pack_id)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (payment_session_id) DO NOTHING`,
-        [user.id, sessionId, 0, amountCents, "contributor_monthly"]
+        [user.id, sessionId, 0, amountCents, "contributor_monthly"],
       );
     });
 
     logger.info("✅ Contributor subscription activated/renewed", {
-      uid:       firebaseUid.substring(0, 8),
+      uid: firebaseUid.substring(0, 8),
       eventName,
     });
 
     void _sendTierEmail(firebaseUid, "contributor", "Contributor");
 
     return {
-      success:     true,
-      tier:        "contributor",
+      success: true,
+      tier: "contributor",
       firebaseUid,
       eventName,
-      message:     "contributor_activated",
+      message: "contributor_activated",
     };
-
   } catch (err) {
     logger.error("Payment: Contributor activation failed", {
-      error:  err instanceof Error ? err.message : String(err),
-      uid:    firebaseUid.substring(0, 8),
+      error: err instanceof Error ? err.message : String(err),
+      uid: firebaseUid.substring(0, 8),
     });
     void Alerts.systemError(
       "Contributor activation failed",
       `UID: ${firebaseUid.substring(0, 8)} | ${err instanceof Error ? err.message : String(err)}`,
-      "high"
+      "high",
     );
     return { success: false, tier: null, firebaseUid, eventName, message: "activation_failed" };
   }
 }
 
-
 async function handleCancellation(
-  payload:     LemonSqueezyWebhookPayload,
+  payload: LemonSqueezyWebhookPayload,
   firebaseUid: string,
-  eventName:   string
+  eventName: string,
 ): Promise<TierActivationResult> {
   try {
     await pool.query(
@@ -309,11 +298,11 @@ async function handleCancellation(
       [
         firebaseUid,
         JSON.stringify({
-          dataId:    payload.data?.id,
+          dataId: payload.data?.id,
           eventName,
-          note:      "Tier retained until expiry — gameTick will downgrade",
+          note: "Tier retained until expiry — gameTick will downgrade",
         }),
-      ]
+      ],
     );
 
     logger.info("📋 Subscription cancellation logged", {
@@ -321,13 +310,12 @@ async function handleCancellation(
     });
 
     return {
-      success:     true,
-      tier:        null,
+      success: true,
+      tier: null,
       firebaseUid,
       eventName,
-      message:     "cancellation_logged",
+      message: "cancellation_logged",
     };
-
   } catch (err) {
     logger.error("Payment: cancellation logging failed", {
       error: err instanceof Error ? err.message : String(err),
@@ -336,11 +324,10 @@ async function handleCancellation(
   }
 }
 
-
 async function handleExpiry(
-  payload:     LemonSqueezyWebhookPayload,
+  payload: LemonSqueezyWebhookPayload,
   firebaseUid: string,
-  eventName:   string
+  eventName: string,
 ): Promise<TierActivationResult> {
   try {
     await pool.query(
@@ -352,17 +339,14 @@ async function handleExpiry(
               updated_at      = NOW()
        WHERE  firebase_uid = $1
          AND  deleted_at   IS NULL`,
-      [firebaseUid]
+      [firebaseUid],
     );
 
     await pool.query(
       `INSERT INTO admin_audit_log
          (admin_firebase_uid, action_type, details, ip_address)
        VALUES ($1, 'SUBSCRIPTION_EXPIRED', $2, 'lemonsqueezy')`,
-      [
-        firebaseUid,
-        JSON.stringify({ dataId: payload.data?.id, eventName }),
-      ]
+      [firebaseUid, JSON.stringify({ dataId: payload.data?.id, eventName })],
     );
 
     logger.info("📋 Subscription expired — downgraded to player", {
@@ -370,13 +354,12 @@ async function handleExpiry(
     });
 
     return {
-      success:     true,
-      tier:        "player",
+      success: true,
+      tier: "player",
       firebaseUid,
       eventName,
-      message:     "downgraded_to_player",
+      message: "downgraded_to_player",
     };
-
   } catch (err) {
     logger.error("Payment: expiry downgrade failed", {
       error: err instanceof Error ? err.message : String(err),
@@ -385,34 +368,33 @@ async function handleExpiry(
   }
 }
 
-
 async function _sendTierEmail(
   firebaseUid: string,
-  _tier:       UserTier,
-  tierLabel:   string
+  _tier: UserTier,
+  tierLabel: string,
 ): Promise<void> {
   try {
     const userR = await pool.query<{ email: string; username: string }>(
       `SELECT email, username FROM users
        WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
-      [firebaseUid]
+      [firebaseUid],
     );
 
     const user = userR.rows[0];
     if (!user?.email) return;
 
     await getEmailQueue().add("email", {
-      type:        "purchase_confirm",
-      to:          user.email,
-      username:    user.username,
-      points:      0,
-      packName:    tierLabel,
+      type: "purchase_confirm",
+      to: user.email,
+      username: user.username,
+      credits: 0,
+      packName: tierLabel,
       amountCents: 0,
     });
   } catch (err) {
     logger.warn("Payment: tier email queue failed (non-fatal)", {
       error: err instanceof Error ? err.message : String(err),
-      uid:   firebaseUid.substring(0, 8),
+      uid: firebaseUid.substring(0, 8),
     });
   }
 }

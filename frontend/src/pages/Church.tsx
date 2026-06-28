@@ -688,8 +688,8 @@ export default function Church() {
                     className="vault-preview"
                     style={{ marginBottom: "0.5rem" }}
                   >
-                    <span>Tier 1: $10M → +2 Job Points</span>
-                    <span>Tier 2: $25M → +5 Job Points</span>
+                    <span>Tier 1: $10M → +2 Job Credits</span>
+                    <span>Tier 2: $25M → +5 Job Credits</span>
                     <span>Tier 3: $50M → +10% Job Income</span>
                     <span>Tier 4: $100M → +30% Job Income</span>
                     <span>Tier 5: $200M → +7 JP & +50% Income</span>

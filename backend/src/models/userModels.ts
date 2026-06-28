@@ -8,7 +8,7 @@ export interface UserRow {
   username: string;
   level: number | string;
   money: number | string;
-  points: number | string;
+  credits: number | string;
   nerve: number | string;
   max_nerve: number | string;
   energy: number | string;
@@ -65,7 +65,7 @@ export async function getUserByFirebaseUid(
   const result = await client.query<UserRow>(
     `SELECT
        id, firebase_uid, email, username,
-       level, money, points,
+       level, money, credits,
        nerve, max_nerve,
        energy, max_energy,
        life, max_life,

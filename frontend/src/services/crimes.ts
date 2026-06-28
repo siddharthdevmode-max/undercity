@@ -34,7 +34,7 @@ export interface UserStats {
   username: string;
   level: number;
   money: number;
-  points: number;
+  credits: number;
   nerve: number;
   maxNerve: number;
   life: number;
@@ -55,7 +55,7 @@ export interface SpecialResult {
   title: string;
   description: string;
   rewardMoney: number;
-  rewardPoints: number;
+  rewardCredits: number;
   wasNewlyDiscovered: boolean;
 }
 
@@ -72,7 +72,7 @@ export interface CrimeAttemptResponse {
   };
   rewards: {
     money: number;
-    points: number;
+    credits: number;
     xpGained: number;
   };
   penalties: {
@@ -94,7 +94,7 @@ export interface CrimeAttemptResponse {
   };
   user: {
     money: number;
-    points: number;
+    credits: number;
     nerve: number;
     maxNerve: number;
     life: number;

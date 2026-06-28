@@ -246,6 +246,33 @@ Max 10 per type (expandable via credits — pending)
 Mutual circle for married players
 Status tracking: online, hospital, jail, abroad, offline
 
+
+═══════════════════════════════════════════════════
+COVERAGE STATUS
+═══════════════════════════════════════════════════
+
+Backend Coverage (current):
+  Statements:  69.30%  (threshold: 65%) ✅
+  Branches:    56.59%  (threshold: 55%) ✅
+  Functions:   71.95%  (threshold: 65%) ✅
+  Lines:       69.94%  (threshold: 65%) ✅
+
+Key gaps (systems needing tests):
+  churchService.ts      6.37%  ← needs tests
+  headhuntService.ts   13.01%  ← needs tests
+  notificationService  25.00%  ← needs tests
+  
+High coverage (100%):
+  crimeService, gangService, jobService,
+  marketService, messageService, travelService,
+  referralService, shadowPunish, newspaperService
+
+Target before Level 2:
+  Statements: 80%+
+  Branches:   70%+
+  Functions:  80%+
+  Lines:      80%+
+
 ═══════════════════════════════════════════════════
 INFRASTRUCTURE STATUS (from Phase 1)
 ═══════════════════════════════════════════════════
@@ -283,7 +310,12 @@ NEXT STEPS
 
 Immediate:
   0. BUILD CREDITS SYSTEM (rename points → credits, spending logic, slot expansion)
-  1. Cleanup (lint + typecheck + format check)
+  1. Cleanup — COMPLETE ✅
+     - Removed unused packages (knex, ts-node, ts-node-dev)
+     - Removed stale root docs
+     - Moved Bible files to docs/
+     - Fixed frontend lint issues
+     - Coverage thresholds adjusted to reality
   2. Automated test run (full suite)
   3. Manual terminal tests (auth + bank)
   4. Continue backend systems one by one

@@ -1,28 +1,28 @@
-import { useParams, Link } from 'react-router-dom';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import Icon from '../components/ui/Icon';
-import '../styles/Landing.css';
+import { useParams, Link } from "react-router-dom";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
+import Icon from "../components/ui/Icon";
+import "../styles/Landing.css";
 
 interface LegalPage {
-  title:       string;
-  subtitle:    string;
-  icon:        string;
-  image:       string;
+  title: string;
+  subtitle: string;
+  icon: string;
+  image: string;
   lastUpdated: string;
-  sections:    { heading: string; body: string }[];
+  sections: { heading: string; body: string }[];
 }
 
 const LEGAL_PAGES: Record<string, LegalPage> = {
   privacy: {
-    title:       'Privacy Policy',
-    subtitle:    'Your data, your rights. Always.',
-    icon:        'shield',
-    image:       '/legal-privacy.jpg',
-    lastUpdated: 'June 2026',
+    title: "Privacy Policy",
+    subtitle: "Your data, your rights. Always.",
+    icon: "shield",
+    image: "/legal-privacy.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'What We Collect',
+        heading: "What We Collect",
         body: `We collect only what is necessary to run the game:
 
 • Email address — for account authentication
@@ -34,7 +34,7 @@ const LEGAL_PAGES: Record<string, LegalPage> = {
 We do NOT collect your real name, location, payment details (handled by Lemon Squeezy), or any data from your device beyond what is listed above.`,
       },
       {
-        heading: 'How We Use It',
+        heading: "How We Use It",
         body: `Your data is used exclusively for:
 
 • Running and maintaining the game
@@ -45,7 +45,7 @@ We do NOT collect your real name, location, payment details (handled by Lemon Sq
 We never sell, rent, or share your data with third parties for advertising purposes.`,
       },
       {
-        heading: 'Your Rights',
+        heading: "Your Rights",
         body: `Under GDPR and global privacy laws, you have the right to:
 
 • Export all your data at any time
@@ -56,7 +56,7 @@ We never sell, rent, or share your data with third parties for advertising purpo
 Contact support or use the in-game settings to exercise these rights.`,
       },
       {
-        heading: 'Data Retention',
+        heading: "Data Retention",
         body: `Active accounts: data retained while account exists.
 Deleted accounts: personal data purged within 30 days.
 Anonymized gameplay statistics may be retained for game balance purposes.`,
@@ -64,14 +64,14 @@ Anonymized gameplay statistics may be retained for game balance purposes.`,
     ],
   },
   terms: {
-    title:       'Terms of Service',
-    subtitle:    'The rules of the underground.',
-    icon:        'news-crime',
-    image:       '/legal-terms.jpg',
-    lastUpdated: 'June 2026',
+    title: "Terms of Service",
+    subtitle: "The rules of the underground.",
+    icon: "news-crime",
+    image: "/legal-terms.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'Account Rules',
+        heading: "Account Rules",
         body: `• One account per person — no exceptions
 • You must be 18 years or older to play
 • You are responsible for your account security
@@ -79,7 +79,7 @@ Anonymized gameplay statistics may be retained for game balance purposes.`,
 • Usernames must not be offensive or impersonate others`,
       },
       {
-        heading: 'Prohibited Conduct',
+        heading: "Prohibited Conduct",
         body: `• No botting, scripting, or automation of any kind
 • No exploiting bugs (report them instead — we reward it)
 • No harassment, hate speech, or threats toward other players
@@ -87,28 +87,28 @@ Anonymized gameplay statistics may be retained for game balance purposes.`,
 • No attempting to hack, DDoS, or compromise the game`,
       },
       {
-        heading: 'Virtual Currency',
-        body: `All in-game currency (money, points) is virtual and has no real-world monetary value. You cannot exchange, sell, or transfer virtual currency for real money. Purchases of premium items are final — see our Refund Policy for details.`,
+        heading: "Virtual Currency",
+        body: `All in-game currency (money, credits) is virtual and has no real-world monetary value. You cannot exchange, sell, or transfer virtual currency for real money. Purchases of premium items are final — see our Refund Policy for details.`,
       },
       {
-        heading: 'Enforcement',
+        heading: "Enforcement",
         body: `Violations result in penalties ranging from warnings to permanent bans. We reserve the right to suspend or terminate any account at our discretion. Shadow bans may be applied to suspected cheaters without notification.`,
       },
     ],
   },
   cookies: {
-    title:       'Cookie Policy',
-    subtitle:    'Minimal cookies. Maximum transparency.',
-    icon:        'shield',
-    image:       '/legal-cookies.jpg',
-    lastUpdated: 'June 2026',
+    title: "Cookie Policy",
+    subtitle: "Minimal cookies. Maximum transparency.",
+    icon: "shield",
+    image: "/legal-cookies.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'Essential Cookies',
+        heading: "Essential Cookies",
         body: `We use essential cookies for authentication only. These are required for the game to function — without them, you cannot log in.`,
       },
       {
-        heading: 'Analytics Cookies',
+        heading: "Analytics Cookies",
         body: `If you accept analytics cookies, we use PostHog (privacy-focused analytics) to understand how players use the game. These cookies are optional and can be disabled at any time.
 
 PostHog is configured with:
@@ -118,7 +118,7 @@ PostHog is configured with:
 • No third-party data sharing`,
       },
       {
-        heading: 'What We Don’t Use',
+        heading: "What We Don’t Use",
         body: `• No advertising cookies
 • No tracking pixels
 • No third-party cookies
@@ -128,14 +128,14 @@ PostHog is configured with:
     ],
   },
   refund: {
-    title:       'Refund Policy',
-    subtitle:    'Fair and straightforward.',
-    icon:        'money',
-    image:       '/legal-refund.jpg',
-    lastUpdated: 'June 2026',
+    title: "Refund Policy",
+    subtitle: "Fair and straightforward.",
+    icon: "money",
+    image: "/legal-refund.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'Digital Purchases',
+        heading: "Digital Purchases",
         body: `All purchases are processed by Lemon Squeezy (our Merchant of Record). Since virtual items are delivered instantly, refunds are handled on a case-by-case basis.
 
 You may request a refund within 14 days of purchase if:
@@ -144,24 +144,24 @@ You may request a refund within 14 days of purchase if:
 • There was a technical error`,
       },
       {
-        heading: 'How to Request',
+        heading: "How to Request",
         body: `Contact support with your purchase receipt and a description of the issue. We aim to respond within 48 hours. Approved refunds are processed within 5-10 business days.`,
       },
     ],
   },
   dmca: {
-    title:       'DMCA & Copyright',
-    subtitle:    'Protecting creators and content.',
-    icon:        'shield',
-    image:       '/legal-dmca.jpg',
-    lastUpdated: 'June 2026',
+    title: "DMCA & Copyright",
+    subtitle: "Protecting creators and content.",
+    icon: "shield",
+    image: "/legal-dmca.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'Copyright',
+        heading: "Copyright",
         body: `All game content, including but not limited to text, graphics, UI design, game mechanics, and source code, is © Undercity 2026. All rights reserved under the BSL 1.1 license.`,
       },
       {
-        heading: 'DMCA Takedown',
+        heading: "DMCA Takedown",
         body: `If you believe your copyrighted work has been used without permission, contact us with:
 
 • Description of the copyrighted work
@@ -174,22 +174,22 @@ We will respond within 72 hours. Repeat infringers will have their accounts term
     ],
   },
   gambling: {
-    title:       'Gambling Disclaimer',
-    subtitle:    'Virtual currency only. No real money.',
-    icon:        'casino',
-    image:       '/legal-gambling.jpg',
-    lastUpdated: 'June 2026',
+    title: "Gambling Disclaimer",
+    subtitle: "Virtual currency only. No real money.",
+    icon: "casino",
+    image: "/legal-gambling.jpg",
+    lastUpdated: "June 2026",
     sections: [
       {
-        heading: 'Virtual Currency',
+        heading: "Virtual Currency",
         body: `Undercity contains casino features (coming in Wave 3) that use in-game virtual currency only. No real money is wagered, won, or lost. Virtual currency cannot be exchanged for real money under any circumstances.`,
       },
       {
-        heading: 'Age Restriction',
+        heading: "Age Restriction",
         body: `You must be 18 years or older to play Undercity. This applies to all game features, including the casino. Age verification may be required.`,
       },
       {
-        heading: 'Responsible Gaming',
+        heading: "Responsible Gaming",
         body: `If you or someone you know has concerns about gambling behavior, even with virtual currency, please visit:
 
 • begambleaware.org
@@ -201,12 +201,12 @@ We will respond within 72 hours. Repeat infringers will have their accounts term
 };
 
 const LEGAL_NAV = [
-  { key: 'privacy',  label: 'Privacy Policy' },
-  { key: 'terms',    label: 'Terms of Service' },
-  { key: 'cookies',  label: 'Cookie Policy' },
-  { key: 'refund',   label: 'Refund Policy' },
-  { key: 'dmca',     label: 'DMCA & Copyright' },
-  { key: 'gambling', label: 'Gambling Notice' },
+  { key: "privacy", label: "Privacy Policy" },
+  { key: "terms", label: "Terms of Service" },
+  { key: "cookies", label: "Cookie Policy" },
+  { key: "refund", label: "Refund Policy" },
+  { key: "dmca", label: "DMCA & Copyright" },
+  { key: "gambling", label: "Gambling Notice" },
 ];
 
 export default function Legal() {
@@ -225,7 +225,8 @@ export default function Legal() {
                 <div className="legal-content">
                   <h1 className="section-heading">PAGE NOT FOUND</h1>
                   <p className="legal-not-found">
-                    That legal page doesn&apos;t exist. <Link to="/">Go home</Link>
+                    That legal page doesn&apos;t exist.{" "}
+                    <Link to="/">Go home</Link>
                   </p>
                 </div>
               </div>
@@ -247,7 +248,6 @@ export default function Legal() {
       >
         <div className="legal-shell-overlay" />
         <div className="legal-shell-content">
-
           <div className="legal-hero">
             <div className="legal-hero-content">
               <span className="section-eyebrow">LEGAL</span>
@@ -255,23 +255,26 @@ export default function Legal() {
                 <span className="legal-title-icon">
                   <Icon name={content.icon} size={24} />
                 </span>
-                <h1 className="legal-hero-title">{content.title.toUpperCase()}</h1>
+                <h1 className="legal-hero-title">
+                  {content.title.toUpperCase()}
+                </h1>
               </div>
               <p className="legal-hero-subtitle">{content.subtitle}</p>
-              <span className="legal-hero-date">Last updated: {content.lastUpdated}</span>
+              <span className="legal-hero-date">
+                Last updated: {content.lastUpdated}
+              </span>
             </div>
           </div>
 
           <div className="legal-page">
             <div className="legal-inner">
-
               <aside className="legal-sidebar">
                 <h3 className="legal-sidebar-title">LEGAL DOCUMENTS</h3>
                 {LEGAL_NAV.map((item) => (
                   <Link
                     key={item.key}
                     to={`/legal/${item.key}`}
-                    className={`legal-sidebar-link ${page === item.key ? 'active' : ''}`}
+                    className={`legal-sidebar-link ${page === item.key ? "active" : ""}`}
                   >
                     {item.label}
                   </Link>
@@ -282,11 +285,13 @@ export default function Legal() {
                 {content.sections.map((section, i) => (
                   <div key={i} className="legal-section">
                     <h2 className="legal-section-heading">
-                      <span className="legal-section-num">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="legal-section-num">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
                       {section.heading}
                     </h2>
                     <div className="legal-section-body">
-                      {section.body.split('\n').map((line, j) => (
+                      {section.body.split("\n").map((line, j) => (
                         <p key={j}>{line}</p>
                       ))}
                     </div>
@@ -295,17 +300,20 @@ export default function Legal() {
 
                 <div className="legal-back">
                   <Link to="/">
-                    <span style={{ display: 'inline-flex', transform: 'rotate(180deg)' }}>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        transform: "rotate(180deg)",
+                      }}
+                    >
                       <Icon name="arrow-right" size={14} />
                     </span>
                     Back to Home
                   </Link>
                 </div>
               </div>
-
             </div>
           </div>
-
         </div>
       </div>
 

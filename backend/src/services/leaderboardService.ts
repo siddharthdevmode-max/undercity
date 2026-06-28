@@ -1,33 +1,33 @@
 import { pool } from "../config/database";
 
 export interface LeaderboardEntry {
-  rank:     number;
-  id:       number;
+  rank: number;
+  id: number;
   username: string;
-  level:    number;
-  value:    number;
+  level: number;
+  value: number;
 }
 
-type LeaderboardType = "level" | "money" | "crimes" | "points";
+type LeaderboardType = "level" | "money" | "crimes" | "credits";
 
 const ORDER_MAP: Record<LeaderboardType, string> = {
-  level:  "u.level DESC, u.points DESC",
-  money:  "u.money DESC",
-  points: "u.points DESC",
+  level: "u.level DESC, u.credits DESC",
+  money: "u.money DESC",
+  credits: "u.credits DESC",
   crimes: "cp.total_crimes DESC",
 };
 
 const VALUE_COL_MAP: Record<LeaderboardType, string> = {
-  level:  "u.level",
-  money:  "u.money",
-  points: "u.points",
+  level: "u.level",
+  money: "u.money",
+  credits: "u.credits",
   crimes: "cp.total_crimes",
 };
 
 export async function getLeaderboard(
-  type:   LeaderboardType,
-  limit  = 20,
-  offset = 0
+  type: LeaderboardType,
+  limit = 20,
+  offset = 0,
 ): Promise<{ entries: LeaderboardEntry[]; total: number }> {
   if (!ORDER_MAP[type]) {
     type = "level";
@@ -36,20 +36,21 @@ export async function getLeaderboard(
   const orderCol = ORDER_MAP[type]!;
   const valueCol = VALUE_COL_MAP[type]!;
 
-  const joinClause = type === "crimes"
-    ? `JOIN (
+  const joinClause =
+    type === "crimes"
+      ? `JOIN (
          SELECT user_id, SUM(attempts) AS total_crimes
          FROM user_crime_progress
          GROUP BY user_id
        ) cp ON cp.user_id = u.id`
-    : "";
+      : "";
 
   const [countR, rowsR] = await Promise.all([
     pool.query<{ total: number }>(
       `SELECT COUNT(*)::int AS total
        FROM users u
        ${type === "crimes" ? joinClause : ""}
-       WHERE u.deleted_at IS NULL`
+       WHERE u.deleted_at IS NULL`,
     ),
     pool.query(
       `SELECT u.id, u.username, u.level, ${valueCol} AS value
@@ -57,19 +58,17 @@ export async function getLeaderboard(
        WHERE u.deleted_at IS NULL
        ORDER BY ${orderCol}
        LIMIT $1 OFFSET $2`,
-      [limit, offset]
+      [limit, offset],
     ),
   ]);
 
-  const entries: LeaderboardEntry[] = rowsR.rows.map(
-    (row: Record<string, unknown>, i: number) => ({
-      rank:     offset + i + 1,
-      id:       row["id"]       as number,
-      username: row["username"] as string,
-      level:    row["level"]    as number,
-      value:    Number(row["value"] ?? 0),
-    })
-  );
+  const entries: LeaderboardEntry[] = rowsR.rows.map((row: Record<string, unknown>, i: number) => ({
+    rank: offset + i + 1,
+    id: row["id"] as number,
+    username: row["username"] as string,
+    level: row["level"] as number,
+    value: Number(row["value"] ?? 0),
+  }));
 
   return { entries, total: countR.rows[0]?.total ?? 0 };
 }

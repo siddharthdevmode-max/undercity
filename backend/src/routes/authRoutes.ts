@@ -33,7 +33,7 @@ router.use(noCache);
 // ── Field sets ────────────────────────────────────────────────
 const USER_FIELDS = `
   id, firebase_uid, email, username,
-  level, money, points,
+  level, money, credits,
   nerve, max_nerve,
   life, max_life,
   energy, max_energy,
@@ -50,7 +50,7 @@ const USER_FIELDS = `
 const NEW_USER_DEFAULTS = {
   money: 750,
   level: 1,
-  points: 0,
+  credits: 0,
   nerve: 30,
   max_nerve: 30,
   life: 100,
@@ -145,7 +145,7 @@ router.post(
       pool.query(
         `INSERT INTO users (
            firebase_uid, email, username,
-           money, level, points,
+           money, level, credits,
            nerve, max_nerve,
            life, max_life,
            energy, max_energy,
@@ -172,7 +172,7 @@ router.post(
           usernameToUse,
           NEW_USER_DEFAULTS.money,
           NEW_USER_DEFAULTS.level,
-          NEW_USER_DEFAULTS.points,
+          NEW_USER_DEFAULTS.credits,
           NEW_USER_DEFAULTS.nerve,
           NEW_USER_DEFAULTS.max_nerve,
           NEW_USER_DEFAULTS.life,

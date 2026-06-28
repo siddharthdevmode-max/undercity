@@ -17,6 +17,10 @@ export interface LeaderboardResponse {
 }
 
 export const leaderboardAPI = {
-  get: (type: "level" | "money" | "crimes" | "points", page = 1, limit = 20): Promise<LeaderboardResponse> =>
+  get: (
+    type: "level" | "money" | "crimes" | "credits",
+    page = 1,
+    limit = 20,
+  ): Promise<LeaderboardResponse> =>
     publicCall(`/leaderboard/${type}?page=${page}&limit=${limit}`),
 };

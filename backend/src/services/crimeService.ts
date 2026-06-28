@@ -179,7 +179,7 @@ export async function updateUserStats(
   userId: number,
   data: {
     money: number;
-    points: number;
+    credits: number;
     nerve: number;
     maxNerve: number;
     life: number;
@@ -191,7 +191,7 @@ export async function updateUserStats(
   await client.query(
     `UPDATE users
      SET money              = $1,
-         points             = $2,
+         credits            = $2,
          nerve              = $3,
          max_nerve          = $4,
          life               = $5,
@@ -206,7 +206,7 @@ export async function updateUserStats(
      WHERE id = $9`,
     [
       data.money,
-      data.points,
+      data.credits,
       data.nerve,
       data.maxNerve,
       data.life,
@@ -229,7 +229,7 @@ export async function getTotalCrimeXp(client: PoolClient, userId: number): Promi
 
 /**
  * Applies Sacred Union marriage blessing bonus to crime outcome.
- * +10% crime money reward and +5% points if player has active marriage blessing.
+ * +10% crime money reward and +5% credits if player has active marriage blessing.
  * Non-fatal — if DB fails, returns original outcome unchanged.
  */
 /*
@@ -251,12 +251,12 @@ async function _applyMarriageBlessing(
     if (r.rows.length === 0) return outcome;
 
     const moneyBonus  = Math.floor(outcome.reward_money * 0.10);
-    const pointsBonus = Math.floor(outcome.reward_points * 0.05);
+    const creditsBonus = Math.floor(outcome.reward_credits * 0.05);
 
     return {
       ...outcome,
       reward_money:  outcome.reward_money  + moneyBonus,
-      reward_points: outcome.reward_points + pointsBonus,
+      reward_credits: outcome.reward_credits + creditsBonus,
     };
   } catch {
     return outcome;
@@ -292,7 +292,7 @@ export async function calculateOutcome(
     {
       outcome: outcome.outcome,
       reward_money: outcome.reward_money,
-      reward_points: outcome.reward_points,
+      reward_credits: outcome.reward_credits,
       xp_gained: outcome.xp_gained,
       jail_seconds: outcome.jail_seconds,
       money_loss: outcome.money_loss,
@@ -332,7 +332,7 @@ export function buildUpdatedStats(
   const rawMoney = toNumber(user.money) - outcome.money_loss + outcome.reward_money;
   const updatedMoney = crime.tier <= 2 ? Math.max(0, rawMoney) : rawMoney;
 
-  const updatedPoints = Math.max(0, toNumber(user.points) + outcome.reward_points);
+  const updatedCredits = Math.max(0, toNumber(user.credits) + outcome.reward_credits);
 
   const updatedLife = Math.max(1, toNumber(user.life) - outcome.life_loss);
 
@@ -359,7 +359,7 @@ export function buildUpdatedStats(
 
   return {
     money: updatedMoney,
-    points: updatedPoints,
+    credits: updatedCredits,
     nerve: finalNerve,
     maxNerve: updatedMaxNerve,
     life: updatedLife,

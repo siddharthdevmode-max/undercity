@@ -16,18 +16,20 @@ function fmt(n: string | number): string {
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric", month: "short", day: "numeric",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
   });
 }
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
-  const d    = Math.floor(diff / 86400000);
-  const h    = Math.floor(diff / 3600000);
-  const m    = Math.floor(diff / 60000);
-  if (d > 0)  return `${d}d ago`;
-  if (h > 0)  return `${h}h ago`;
-  if (m > 0)  return `${m}m ago`;
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor(diff / 60000);
+  if (d > 0) return `${d}d ago`;
+  if (h > 0) return `${h}h ago`;
+  if (m > 0) return `${m}m ago`;
   return "just now";
 }
 
@@ -37,28 +39,29 @@ function successRate(attempts: number, successes: number): string {
 }
 
 const RING_EMOJIS: Record<string, string> = {
-  plastic:  "⚪",
-  silver:   "🪙",
-  gold:     "🥇",
-  diamond:  "💎",
+  plastic: "⚪",
+  silver: "🪙",
+  gold: "🥇",
+  diamond: "💎",
   platinum: "⬜",
-  ruby:     "❤️",
+  ruby: "❤️",
 };
 
 // ─────────────────────────────────────────────────────────────
 
 export default function Profile() {
-  const { username }  = useParams<{ username: string }>();
-  const [data, setData]     = useState<ProfileResponse | null>(null);
+  const { username } = useParams<{ username: string }>();
+  const [data, setData] = useState<ProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadRef = useRef<() => void>(() => {});
-  const load    = useCallback(() => {
+  const load = useCallback(() => {
     if (!username) return;
     setError(null);
     setLoading(true);
-    profileAPI.get(username)
+    profileAPI
+      .get(username)
       .then(setData)
       .catch((e: unknown) => {
         const msg = e instanceof Error ? e.message : "Failed to load profile";
@@ -68,8 +71,12 @@ export default function Profile() {
       .finally(() => setLoading(false));
   }, [username]);
 
-  useEffect(() => { loadRef.current = load; }, [load]);
-  useEffect(() => { loadRef.current(); }, [username]);
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+  useEffect(() => {
+    loadRef.current();
+  }, [username]);
 
   // ─── Loading ──────────────────────────────────────────────
 
@@ -93,7 +100,9 @@ export default function Profile() {
       <Shell>
         <div className="profile-error" role="alert">
           <p>{error ?? "Player not found"}</p>
-          <button className="profile-retry-btn" onClick={load}>Retry</button>
+          <button className="profile-retry-btn" onClick={load}>
+            Retry
+          </button>
         </div>
       </Shell>
     );
@@ -101,7 +110,8 @@ export default function Profile() {
 
   const { user, crimeStats, topCrime, marriage, pvpStats } = data;
 
-  const blessingActive = marriage?.blessing_expires_at &&
+  const blessingActive =
+    marriage?.blessing_expires_at &&
     new Date(marriage.blessing_expires_at) > new Date();
 
   // ─── Render ───────────────────────────────────────────────
@@ -109,7 +119,6 @@ export default function Profile() {
   return (
     <Shell>
       <div className="profile-container">
-
         {/* ── RIP Memorial Banner ── */}
         {(user as unknown as { is_memorial: boolean }).is_memorial && (
           <div className="profile-memorial-banner">
@@ -118,9 +127,13 @@ export default function Profile() {
               <div className="profile-memorial-title">
                 In Loving Memory of {user.username}
               </div>
-              {(user as unknown as { memorial_message: string | null }).memorial_message && (
+              {(user as unknown as { memorial_message: string | null })
+                .memorial_message && (
                 <div className="profile-memorial-msg">
-                  {(user as unknown as { memorial_message: string }).memorial_message}
+                  {
+                    (user as unknown as { memorial_message: string })
+                      .memorial_message
+                  }
                 </div>
               )}
             </div>
@@ -136,19 +149,22 @@ export default function Profile() {
             <h1 className="profile-username">{user.username}</h1>
             <span className="profile-level">Level {user.level}</span>
             <div className="profile-meta">
-              <span className="profile-joined">Joined {fmtDate(user.created_at)}</span>
+              <span className="profile-joined">
+                Joined {fmtDate(user.created_at)}
+              </span>
               {user.last_seen_at && (
                 <span className="profile-seen">
                   Last seen {timeAgo(user.last_seen_at)}
                 </span>
               )}
               {(user as unknown as { current_city: string }).current_city &&
-               (user as unknown as { current_city: string }).current_city !== "undercity" && (
-                <span className="profile-location">
-                  ✈️ Currently in{" "}
-                  {(user as unknown as { current_city: string }).current_city}
-                </span>
-              )}
+                (user as unknown as { current_city: string }).current_city !==
+                  "undercity" && (
+                  <span className="profile-location">
+                    ✈️ Currently in{" "}
+                    {(user as unknown as { current_city: string }).current_city}
+                  </span>
+                )}
             </div>
           </div>
         </div>
@@ -162,22 +178,23 @@ export default function Profile() {
               </span>
               <div className="profile-marriage-info">
                 <div className="profile-marriage-title">
-                  {marriage.marriage_status === "widowed"
-                    ? "💔 Widowed"
-                    : <>
-                        Married to{" "}
-                        <Link
-                          to={`/profile/${marriage.spouse_name}`}
-                          className="profile-spouse-link"
-                        >
-                          {marriage.spouse_name}
-                        </Link>
-                      </>
-                  }
+                  {marriage.marriage_status === "widowed" ? (
+                    "💔 Widowed"
+                  ) : (
+                    <>
+                      Married to{" "}
+                      <Link
+                        to={`/profile/${marriage.spouse_name}`}
+                        className="profile-spouse-link"
+                      >
+                        {marriage.spouse_name}
+                      </Link>
+                    </>
+                  )}
                 </div>
                 <div className="profile-marriage-sub">
-                  {marriage.ring_name} ·{" "}
-                  Wedding gift: {fmt(marriage.wedding_donation)} ·{" "}
+                  {marriage.ring_name} · Wedding gift:{" "}
+                  {fmt(marriage.wedding_donation)} ·{" "}
                   {marriage.days_together ?? 0} days together
                 </div>
                 <div className="profile-marriage-date">
@@ -187,9 +204,7 @@ export default function Profile() {
                 </div>
               </div>
               {blessingActive && (
-                <div className="profile-blessing-badge">
-                  Sacred Union ✨
-                </div>
+                <div className="profile-blessing-badge">Sacred Union ✨</div>
               )}
             </div>
           </div>
@@ -203,10 +218,10 @@ export default function Profile() {
             <span className="profile-stat-value">{fmt(user.money)}</span>
           </div>
           <div className="profile-stat-card">
-            <Icon name="points" size={20} className="icon-accent" />
+            <Icon name="credits" size={20} className="icon-accent" />
             <span className="profile-stat-label">Honor</span>
             <span className="profile-stat-value">
-              {(user.points as number).toLocaleString()}
+              {(user.credits as number).toLocaleString()}
             </span>
           </div>
           <div className="profile-stat-card">
@@ -227,11 +242,11 @@ export default function Profile() {
 
         {/* ── Two Column Layout ── */}
         <div className="profile-columns">
-
           {/* Crime Stats */}
           <div className="profile-section">
             <h2 className="profile-section-title">
-              <Icon name="crime" size={16} className="icon-accent" /> Crime Record
+              <Icon name="crime" size={16} className="icon-accent" /> Crime
+              Record
             </h2>
             <div className="profile-stat-rows">
               <div className="profile-stat-row">
@@ -253,7 +268,10 @@ export default function Profile() {
               <div className="profile-stat-row">
                 <span>Success Rate</span>
                 <span>
-                  {successRate(crimeStats.total_attempts, crimeStats.total_successes)}
+                  {successRate(
+                    crimeStats.total_attempts,
+                    crimeStats.total_successes,
+                  )}
                 </span>
               </div>
               {topCrime && (
@@ -277,7 +295,8 @@ export default function Profile() {
           {pvpStats && (
             <div className="profile-section">
               <h2 className="profile-section-title">
-                <Icon name="attack" size={16} className="icon-error" /> Combat Record
+                <Icon name="attack" size={16} className="icon-error" /> Combat
+                Record
               </h2>
               <div className="profile-stat-rows">
                 <div className="profile-stat-row">
@@ -305,9 +324,7 @@ export default function Profile() {
               </div>
             </div>
           )}
-
         </div>
-
       </div>
     </Shell>
   );

@@ -12,13 +12,13 @@
  *   EMAIL_PROVIDER=console → logs only, no delivery
  */
 
-import { logger }  from "../utils/logger";
-import { config }  from "../config";
+import { logger } from "../utils/logger";
+import { config } from "../config";
 import type { EmailJob } from "../queues/index";
 
 const FROM_EMAIL = config.email.from;
-const GAME_NAME  = "Undercity";
-const APP_URL    = process.env.APP_URL?.trim() || "http://localhost:5173";
+const GAME_NAME = "Undercity";
+const APP_URL = process.env.APP_URL?.trim() || "http://localhost:5173";
 
 // ─── Provider setup ───────────────────────────────────────────
 
@@ -50,9 +50,9 @@ if (provider === "smtp") {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const nodemailer = require("nodemailer") as typeof import("nodemailer");
     transporter = nodemailer.createTransport({
-      host:      process.env.SMTP_HOST || "mailhog",
-      port:      parseInt(process.env.SMTP_PORT || "1025", 10),
-      secure:    false,
+      host: process.env.SMTP_HOST || "mailhog",
+      port: parseInt(process.env.SMTP_PORT || "1025", 10),
+      secure: false,
       ignoreTLS: true,
     });
     logger.info("📧 Email provider: SMTP (MailHog)", {
@@ -72,36 +72,36 @@ if (provider === "console") {
 
 export async function sendEmail(job: EmailJob): Promise<boolean> {
   let subject = "";
-  let html    = "";
+  let html = "";
 
   switch (job.type) {
     case "welcome":
       subject = `Welcome to ${GAME_NAME}, ${job.username}!`;
-      html    = welcomeHtml(job.username);
+      html = welcomeHtml(job.username);
       break;
     case "security_alert":
       subject = `Security Alert — ${GAME_NAME}`;
-      html    = securityAlertHtml(job.username, job.event, job.ip);
+      html = securityAlertHtml(job.username, job.event, job.ip);
       break;
     case "purchase_confirm":
-      subject = `Purchase Confirmed — ${job.points} Points Added`;
-      html    = purchaseHtml(job.username, job.points, job.packName, job.amountCents);
+      subject = `Purchase Confirmed — ${job.credits} Credits Added`;
+      html = purchaseHtml(job.username, job.credits, job.packName, job.amountCents);
       break;
     case "ban_notice":
       subject = `Account Notice — ${GAME_NAME}`;
-      html    = banNoticeHtml(job.username, job.reason, job.expiresAt);
+      html = banNoticeHtml(job.username, job.reason, job.expiresAt);
       break;
     case "email_verify":
       subject = `Verify your email — ${GAME_NAME}`;
-      html    = verifyHtml(job.username, job.link);
+      html = verifyHtml(job.username, job.link);
       break;
     case "password_reset":
       subject = `Reset your password — ${GAME_NAME}`;
-      html    = resetHtml(job.username, job.link);
+      html = resetHtml(job.username, job.link);
       break;
     case "support_reply":
       subject = `Support Reply — Ticket #${job.ticketId}`;
-      html    = supportReplyHtml(job.username, job.ticketId, job.message);
+      html = supportReplyHtml(job.username, job.ticketId, job.message);
       break;
     default:
       logger.warn("📧 Unknown email job type", { job });
@@ -111,8 +111,8 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
   // Console provider — just log it
   if (provider === "console") {
     logger.info("📧 [console] Email would be sent", {
-      to:      job.to,
-      type:    job.type,
+      to: job.to,
+      type: job.type,
       subject,
     });
     return true;
@@ -126,8 +126,8 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
     }
     try {
       await transporter.sendMail({
-        from:    FROM_EMAIL,
-        to:      job.to,
+        from: FROM_EMAIL,
+        to: job.to,
         subject,
         html,
       });
@@ -149,8 +149,8 @@ export async function sendEmail(job: EmailJob): Promise<boolean> {
 
   try {
     const { error } = await resend.emails.send({
-      from:    FROM_EMAIL,
-      to:      job.to,
+      from: FROM_EMAIL,
+      to: job.to,
       subject,
       html,
     });
@@ -215,13 +215,18 @@ function securityAlertHtml(username: string, event: string, ip?: string): string
   `);
 }
 
-function purchaseHtml(username: string, points: number, packName: string, amountCents: number): string {
+function purchaseHtml(
+  username: string,
+  credits: number,
+  packName: string,
+  amountCents: number,
+): string {
   return baseHtml(`
     <h2>✅ Purchase Confirmed</h2>
     <p>Hello <strong>${username}</strong>,</p>
     <div style="background:#1a1a1a;border:1px solid #333;border-radius:4px;padding:20px;margin:20px 0;">
       <p style="margin:0;"><strong>${packName}</strong></p>
-      <p style="margin:4px 0;color:#e63946;font-size:24px;font-weight:bold;">+${points} Points</p>
+      <p style="margin:4px 0;color:#e63946;font-size:24px;font-weight:bold;">+${credits} Credits</p>
       <p style="margin:0;color:#666;">$${(amountCents / 100).toFixed(2)} USD</p>
     </div>
     <a href="${APP_URL}/home"
@@ -238,9 +243,11 @@ function banNoticeHtml(username: string, reason: string, expiresAt?: string): st
     <p style="color:#ccc;">Your account has been restricted.</p>
     <div style="background:#1a1a1a;border:1px solid #e63946;border-radius:4px;padding:20px;margin:20px 0;">
       <strong>Reason:</strong> ${reason}<br/>
-      ${expiresAt
-        ? `<strong>Expires:</strong> ${new Date(expiresAt).toUTCString()}`
-        : "<strong>Duration:</strong> Permanent"}
+      ${
+        expiresAt
+          ? `<strong>Expires:</strong> ${new Date(expiresAt).toUTCString()}`
+          : "<strong>Duration:</strong> Permanent"
+      }
     </div>
     <p style="color:#ccc;">To appeal, contact support.</p>
   `);
@@ -283,18 +290,24 @@ function supportReplyHtml(username: string, ticketId: string, message: string): 
   `);
 }
 
-export async function processPaymentWebhook(job: import("../queues/index").PaymentWebhookJob): Promise<void> {
+export async function processPaymentWebhook(
+  job: import("../queues/index").PaymentWebhookJob,
+): Promise<void> {
   logger.info("💳 Payment webhook received", {
-    eventId:   job.paymentEventId,
+    eventId: job.paymentEventId,
     eventType: job.paymentEventType,
   });
 }
 
 export const EmailService = {
-  sendWelcome:         (opts: { to: string; username: string }) =>
-    sendEmail({ type: "welcome", ...opts }),
-  sendSecurityAlert:   (opts: { to: string; username: string; event: string; ip?: string }) =>
+  sendWelcome: (opts: { to: string; username: string }) => sendEmail({ type: "welcome", ...opts }),
+  sendSecurityAlert: (opts: { to: string; username: string; event: string; ip?: string }) =>
     sendEmail({ type: "security_alert", ...opts }),
-  sendPurchaseConfirm: (opts: { to: string; username: string; points: number; packName: string; amountCents: number }) =>
-    sendEmail({ type: "purchase_confirm", ...opts }),
+  sendPurchaseConfirm: (opts: {
+    to: string;
+    username: string;
+    credits: number;
+    packName: string;
+    amountCents: number;
+  }) => sendEmail({ type: "purchase_confirm", ...opts }),
 };

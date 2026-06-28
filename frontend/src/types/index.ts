@@ -1,4 +1,4 @@
-export type UserTier = 'player' | 'citizen' | 'contributor';
+export type UserTier = "player" | "citizen" | "contributor";
 
 export interface User {
   id: number;
@@ -8,7 +8,7 @@ export interface User {
 
   level: number;
   money: number;
-  points: number;
+  credits: number;
 
   nerve: number;
   maxNerve: number;

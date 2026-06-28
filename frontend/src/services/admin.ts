@@ -1,6 +1,5 @@
 import { apiCall } from "./api";
 
-
 export interface AdminStats {
   total_users: number;
   hard_banned: number;
@@ -86,7 +85,7 @@ export interface FullUserProfile {
     firebase_uid: string;
     level: number;
     money: number;
-    points: number;
+    credits: number;
     nerve: number;
     max_nerve: number;
     life: number;
@@ -133,8 +132,7 @@ export interface QueueStats {
 }
 
 export const adminAPI = {
-  getStats: (): Promise<AdminStats> =>
-    apiCall("/admin/stats"),
+  getStats: (): Promise<AdminStats> => apiCall("/admin/stats"),
 
   getCheaters: (): Promise<{ users: CheaterUser[] }> =>
     apiCall("/admin/cheaters"),
@@ -151,31 +149,44 @@ export const adminAPI = {
   getFullUserProfile: (uid: string): Promise<FullUserProfile> =>
     apiCall(`/admin/user/${encodeURIComponent(uid)}/full`),
 
-  getTrustRecoveryLog: (uid: string): Promise<{ log: TrustRecoveryLogEntry[] }> =>
+  getTrustRecoveryLog: (
+    uid: string,
+  ): Promise<{ log: TrustRecoveryLogEntry[] }> =>
     apiCall(`/admin/trust-recovery/log/${encodeURIComponent(uid)}`),
 
-  runTrustRecovery: (): Promise<{ message: string; processed: number; recovered: number; skipped: number }> =>
-    apiCall("/admin/trust-recovery/run", { method: "POST" }),
+  runTrustRecovery: (): Promise<{
+    message: string;
+    processed: number;
+    recovered: number;
+    skipped: number;
+  }> => apiCall("/admin/trust-recovery/run", { method: "POST" }),
 
   unbanUser: (uid: string): Promise<{ message: string; user: CheaterUser }> =>
     apiCall(`/admin/unban/${encodeURIComponent(uid)}`, { method: "POST" }),
 
-  shadowBanUser: (uid: string): Promise<{ message: string; user: CheaterUser }> =>
+  shadowBanUser: (
+    uid: string,
+  ): Promise<{ message: string; user: CheaterUser }> =>
     apiCall(`/admin/shadow-ban/${encodeURIComponent(uid)}`, { method: "POST" }),
 
   searchUsers: (q: string): Promise<{ users: CheaterUser[] }> =>
     apiCall(`/admin/search?q=${encodeURIComponent(q)}`),
 
   getAuditLog: (action?: string): Promise<{ log: AuditLogEntry[] }> =>
-    apiCall(`/admin/audit-log${action ? `?action=${encodeURIComponent(action)}` : ""}`),
+    apiCall(
+      `/admin/audit-log${action ? `?action=${encodeURIComponent(action)}` : ""}`,
+    ),
 
-  getDbHealth: (): Promise<DbHealth> =>
-    apiCall("/admin/db-health"),
+  getDbHealth: (): Promise<DbHealth> => apiCall("/admin/db-health"),
 
   getQueueStats: (): Promise<{ queues: Record<string, QueueStats> }> =>
     apiCall("/admin/queue-stats"),
 
-  adjustMoney: (uid: string, amount: number, reason: string): Promise<{ message: string; user: CheaterUser }> =>
+  adjustMoney: (
+    uid: string,
+    amount: number,
+    reason: string,
+  ): Promise<{ message: string; user: CheaterUser }> =>
     apiCall(`/admin/adjust-money/${encodeURIComponent(uid)}`, {
       method: "POST",
       body: JSON.stringify({ amount, reason }),
