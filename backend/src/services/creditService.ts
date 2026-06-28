@@ -230,7 +230,7 @@ export async function spendCredits(
     switch (action) {
       case "energy_refill": {
         if (user.energy >= user.max_energy) {
-          throw new ValidationError("Energy is already full.");
+          throw new ValidationError("Energy is already at maximum.");
         }
         await client.query(
           `UPDATE users SET energy = max_energy, updated_at = NOW() WHERE id = $1`,
@@ -243,7 +243,7 @@ export async function spendCredits(
 
       case "nerve_refill": {
         if (user.nerve >= user.max_nerve) {
-          throw new ValidationError("Nerve is already full.");
+          throw new ValidationError("Nerve is already at maximum.");
         }
         await client.query(`UPDATE users SET nerve = max_nerve, updated_at = NOW() WHERE id = $1`, [
           userId,
