@@ -1,0 +1,4 @@
+playwright.config.ts
+src/e2e/
+dist/
+node_modules/
