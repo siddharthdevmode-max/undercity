@@ -20,6 +20,14 @@ COMPOSE_FILE="$ROOT_DIR/infra/docker-compose.local.yml"
 COMPOSE="docker compose -f $COMPOSE_FILE"
 START_TIME=$(date +%s)
 
+# ── Flags ────────────────────────────────────────────────────
+NO_BUILD=false
+for arg in "$@"; do
+  case $arg in
+    --no-build) NO_BUILD=true ;;
+  esac
+done
+
 # ── Helpers ──────────────────────────────────────────────────
 log_step()    { echo -e "\n${BOLD}${BLUE}[$1]${NC} ${BOLD}$2${NC}"; }
 log_ok()      { echo -e "  ${GREEN}✅ $1${NC}"; }
@@ -125,9 +133,15 @@ fi
 # ── Step 2: Boot all services ────────────────────────────────
 log_step "2/7" "Starting Docker services"
 
-$COMPOSE up -d --build --remove-orphans 2>&1 | while IFS= read -r line; do
+if [ "$NO_BUILD" = true ]; then
+  $COMPOSE up -d --no-build --remove-orphans 2>&1 | while IFS= read -r line; do
+    echo -e "  ${CYAN}${line}${NC}"
+  done
+else
+  $COMPOSE up -d --build --remove-orphans 2>&1 | while IFS= read -r line; do
   echo -e "  ${CYAN}${line}${NC}"
 done
+fi
 
 log_ok "Docker services started"
 
@@ -317,7 +331,7 @@ printf   "  ║${NC}    Game tick:    %-40s${BOLD}${GREEN}║\n" "tick #$TICK_CO
 printf   "  ║${NC}    Boot time:    %-40s${BOLD}${GREEN}║\n" "${ELAPSED}s"
 echo "  ╚══════════════════════════════════════════════════════════╝"
 echo -e "${NC}"
-echo -e "  ${YELLOW}pgAdmin login:${NC}     admin@undercity.local / undercity_admin"
+echo -e "  ${YELLOW}pgAdmin login:${NC}     admin@undercity.gg / undercity_admin"
 echo -e "  ${YELLOW}Redis GUI login:${NC}   admin / undercity_admin"
 echo -e "  ${YELLOW}BullBoard login:${NC}   admin / undercity_admin"
 echo ""
