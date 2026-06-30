@@ -9,7 +9,6 @@ import { regenNerveByTier } from "./nerveService";
 import { expireListings } from "./marketService";
 import { processVaultMaturities, processOverseasMaturities } from "./bankService";
 import { processExpiredHeadhunts } from "./headhuntService";
-import { Notifications as _Notifications } from "./notificationService";
 import {
   processTithes,
   processAnniversaries,
@@ -254,6 +253,7 @@ export interface TickResult {
   tierExpiry: { downgraded: number };
   onlineCount: number;
   marketExpired: number;
+  casinoTokensReset: number;
   ranAt: string;
   partialFailures: string[];
 }
@@ -283,22 +283,23 @@ export async function runGameTick(): Promise<TickResult | null> {
   try {
     logger.debug(`Game tick #${tickNumber} started`);
 
-    const [energyR, nerveR, lifeR, happinessR, onlineR, tierR, marketR] = await Promise.allSettled([
-      regenEnergyByTier(),
-      regenNerveByTier(),
-      regenLife(),
-      decayHappiness(),
-      getOnlineCount(),
-      checkTierExpiry(),
-      expireListings(),
-      processVaultMaturities(),
-      processOverseasMaturities(),
-      processExpiredHeadhunts(),
-      processTithes(),
-      processAnniversaries(),
-      processExpiredDivorceProposals(),
-      processVaultMaturities(),
-    ]);
+    const [energyR, nerveR, lifeR, happinessR, onlineR, tierR, marketR, casinoR] =
+      await Promise.allSettled([
+        regenEnergyByTier(),
+        regenNerveByTier(),
+        regenLife(),
+        decayHappiness(),
+        getOnlineCount(),
+        checkTierExpiry(),
+        expireListings(),
+        processVaultMaturities(),
+        processOverseasMaturities(),
+        processExpiredHeadhunts(),
+        processTithes(),
+        processAnniversaries(),
+        processExpiredDivorceProposals(),
+        resetDailyCasinoTokens(),
+      ]);
 
     const energy = energyR.status === "fulfilled" ? energyR.value : { updated: 0 };
     const nerve =
@@ -310,6 +311,8 @@ export async function runGameTick(): Promise<TickResult | null> {
     const online = onlineR.status === "fulfilled" ? onlineR.value : 0;
     const tierExp = tierR.status === "fulfilled" ? tierR.value : { downgraded: 0 };
     const marketExp = marketR.status === "fulfilled" ? marketR.value : 0;
+    const casinoReset =
+      casinoR.status === "fulfilled" ? (casinoR.value as unknown as { reset: number }).reset : 0;
 
     const partialFailures: string[] = [];
     if (energyR.status === "rejected") {
@@ -370,7 +373,8 @@ export async function runGameTick(): Promise<TickResult | null> {
       happiness,
       tierExpiry: tierExp,
       onlineCount: online,
-      marketExpired: marketExp,
+      marketExpired: typeof marketExp === "number" ? marketExp : 0,
+      casinoTokensReset: casinoReset,
       ranAt: new Date().toISOString(),
       partialFailures,
     };
@@ -395,6 +399,23 @@ export async function runGameTick(): Promise<TickResult | null> {
   } finally {
     isRunning = false;
   }
+}
+
+async function resetDailyCasinoTokens(): Promise<{ reset: number }> {
+  const result = await pool.query(`
+    UPDATE users
+    SET    casino_tokens            = 100,
+           casino_tokens_last_reset = CURRENT_DATE,
+           updated_at              = NOW()
+    WHERE  (casino_tokens_last_reset IS NULL OR casino_tokens_last_reset < CURRENT_DATE)
+      AND  deleted_at IS NULL
+    RETURNING id
+  `);
+  const reset = result.rowCount ?? 0;
+  if (reset > 0) {
+    logger.info(`Casino tokens reset: ${reset} users`);
+  }
+  return { reset };
 }
 
 export function startGameTick(): void {
