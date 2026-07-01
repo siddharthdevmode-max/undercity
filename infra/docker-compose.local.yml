@@ -1,13 +1,6 @@
-# ============================================================
-# UNDERCITY — LOCAL DEVELOPMENT STACK
-# ============================================================
-
 networks:
   undercity_net:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/16
 
 volumes:
   pgdata:
@@ -22,9 +15,8 @@ volumes:
     driver: local
 
 services:
-  # ── PostgreSQL ─────────────────────────────────────────────
   db:
-    image: postgres:15-alpine
+    image: postgres:15.18-alpine
     container_name: undercity_postgres
     networks:
       - undercity_net
@@ -48,15 +40,18 @@ services:
       retries: 10
       start_period: 20s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     deploy:
       resources:
         limits:
           memory: 512M
 
-  # ── Redis ──────────────────────────────────────────────────
-  # NOTE: noeviction policy required by BullMQ
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     container_name: undercity_redis
     networks:
       - undercity_net
@@ -79,12 +74,16 @@ services:
       retries: 10
       start_period: 10s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     deploy:
       resources:
         limits:
           memory: 300M
 
-  # ── Backend ────────────────────────────────────────────────
   backend:
     build:
       context: ../backend
@@ -125,12 +124,16 @@ services:
       retries: 5
       start_period: 40s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"
     deploy:
       resources:
         limits:
           memory: 1G
 
-  # ── Frontend ───────────────────────────────────────────────
   frontend:
     build:
       context: ../frontend
@@ -165,15 +168,18 @@ services:
       retries: 5
       start_period: 30s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
     deploy:
       resources:
         limits:
           memory: 512M
 
-  # ── pgAdmin ────────────────────────────────────────────────
-  # FIX: Use gmail.com TLD — newer pgAdmin validates .local as invalid
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:8
     container_name: undercity_pgadmin
     networks:
       - undercity_net
@@ -194,12 +200,16 @@ services:
       retries: 5
       start_period: 40s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
     deploy:
       resources:
         limits:
           memory: 256M
 
-  # ── Redis Commander ────────────────────────────────────────
   redis-commander:
     image: rediscommander/redis-commander:latest
     container_name: undercity_redis_gui
@@ -220,19 +230,23 @@ services:
           "CMD",
           "node",
           "-e",
-          'fetch("http://127.0.0.1:8081").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+          "fetch('http://127.0.0.1:8081').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 20s
       timeout: 10s
       retries: 5
       start_period: 15s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
     deploy:
       resources:
         limits:
           memory: 128M
 
-  # ── MailHog ────────────────────────────────────────────────
   mailhog:
     image: mailhog/mailhog:latest
     container_name: undercity_mailhog
@@ -248,13 +262,16 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
     deploy:
       resources:
         limits:
           memory: 64M
 
-  # ── BullBoard ──────────────────────────────────────────────
-  # FIX: healthcheck hits /health (no auth) not / (401)
   bullboard:
     build:
       context: ./bullboard
@@ -279,21 +296,25 @@ services:
           "CMD",
           "node",
           "-e",
-          'fetch("http://127.0.0.1:8082/health").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+          "fetch('http://127.0.0.1:8082/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
         ]
       interval: 20s
       timeout: 10s
       retries: 5
       start_period: 15s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
     deploy:
       resources:
         limits:
           memory: 128M
 
-  # ── Prometheus ─────────────────────────────────────────────
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.5.4
     container_name: undercity_prometheus
     networks:
       - undercity_net
@@ -319,15 +340,18 @@ services:
       retries: 5
       start_period: 15s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
     deploy:
       resources:
         limits:
           memory: 256M
 
-  # ── Nginx ──────────────────────────────────────────────────
-  # FIX: healthcheck hits /api/v1/health which proxies to backend
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: undercity_nginx
     networks:
       - undercity_net
@@ -345,6 +369,11 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     deploy:
       resources:
         limits:
