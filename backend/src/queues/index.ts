@@ -147,6 +147,8 @@ function getAllQueues(): Queue[] {
     emailQueue,
     gameTickQueue,
     paymentWebhookQueue,
+    headhuntExpiryQueue,
+    notificationDeliveryQueue,
   ];
 }
 
