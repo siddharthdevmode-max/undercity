@@ -20,6 +20,8 @@ export let idempotencyCleanupQueue!: Queue;
 export let emailQueue!: Queue;
 export let gameTickQueue!: Queue;
 export let paymentWebhookQueue!: Queue;
+export let headhuntExpiryQueue!: Queue;
+export let notificationDeliveryQueue!: Queue;
 
 let queuesInitialized = false;
 let queueEvents: QueueEvents | null = null;
@@ -93,6 +95,24 @@ export function initQueues(): void {
       attempts: 1,
       removeOnComplete: { count: 10 },
       removeOnFail: { count: 100 },
+    },
+  });
+
+  headhuntExpiryQueue = makeQueue("headhunt-expiry", {
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 5_000 },
+      removeOnComplete: { count: 100, age: 86_400 },
+      removeOnFail: { count: 200, age: 86_400 * 7 },
+    },
+  });
+
+  notificationDeliveryQueue = makeQueue("notification-delivery", {
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: "exponential", delay: 3_000 },
+      removeOnComplete: { count: 200, age: 86_400 },
+      removeOnFail: { count: 500, age: 86_400 * 7 },
     },
   });
 
