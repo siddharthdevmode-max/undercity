@@ -12,6 +12,8 @@ export default tseslint.config(
       'node_modules/**',
       '*.config.js',
       '*.config.ts',
+      'playwright.config.ts',
+      'src/e2e/**',
     ]
   },
   {

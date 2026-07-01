@@ -48,6 +48,22 @@ export default defineConfig({
         functions:  65,
         statements: 65,
         branches:   55,
+        perFile: false,
+        'src/config/database.ts': {
+          lines: 80, functions: 80, statements: 80, branches: 70,
+        },
+        'src/config/redis.ts': {
+          lines: 80, functions: 80, statements: 80, branches: 70,
+        },
+        'src/services/gameTick.ts': {
+          lines: 70, functions: 75, statements: 70, branches: 50,
+        },
+        'src/middleware/**': {
+          lines: 75, functions: 75, statements: 75, branches: 65,
+        },
+        'src/utils/**': {
+          lines: 80, functions: 80, statements: 80, branches: 70,
+        },
       },
     },
     setupFiles: [],

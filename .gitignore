@@ -74,3 +74,11 @@ backend/dist/
 
 # Test environment
 backend/.env.test.integration
+
+# Local dev credentials
+LOCAL_CREDENTIALS.md
+frontend/playwright-report/
+frontend/test-results/
+# Editor
+# Local dev files
+INFRASTRUCTURE.md

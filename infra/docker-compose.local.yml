@@ -110,6 +110,7 @@ services:
       - ../backend/package.json:/app/package.json:ro
       - ../backend/package-lock.json:/app/package-lock.json:ro
       - ../backend/tsconfig.json:/app/tsconfig.json:ro
+      - ../backend/firebase-service-account.json:/app/firebase-service-account.json:ro
       - backend_backups:/app/backups
     depends_on:
       db:
