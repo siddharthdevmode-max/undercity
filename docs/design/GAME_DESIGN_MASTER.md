@@ -313,3 +313,82 @@ Undercity uses CARDS — perishable, tradeable, stockpileable items.
 - [ ] Merits list (contract standing rewards)?
 - [ ] Gang upgrades list?
 - [ ] Education system?
+
+---
+
+## TRAVEL SYSTEM (DEEP DIVE)
+
+### Core Concept
+
+40 cities worldwide. 10 available each week (fixed published rotation). Multiple transport modes tied to player progression. Trade goods for profit. Auto-return on Monday 00:00 GMT.
+
+### 40 Cities (to be designed)
+
+- Each city has unique features
+- 4 have overseas banks
+- 4 have rehab centers
+- 1 has honeymoon (Hawaii)
+- All have a gym (train abroad)
+- Some have cheap goods for trade profit
+
+### Transport — Air
+
+| Transport    | Ticket Cost | Speed     | Carry    | Requirement                           | When         |
+| :----------- | :---------- | :-------- | :------- | :------------------------------------ | :----------- |
+| Economy      | full price  | base      | 5 items  | none                                  | every 30 min |
+| Airstrip     | -25% ticket | -10% time | 8 items  | own airstrip property                 | anytime      |
+| Private Jet  | free        | -20% time | 12 items | own from stock market                 | anytime      |
+| Airstrip+Jet | free        | -30% time | 15 items | own both                              | anytime      |
+| Business     | free        | -40% time | 20 items | company perks                         | anytime      |
+| Super VIP    | free        | -50% time | 30 items | jet+airstrip+contributor+gang respect | anytime      |
+
+Economy flights depart every 30 minutes. Players buy tickets in advance and wait for departure.
+
+### Transport — Sea
+
+| Transport | Cost | Speed     | Carry    | Requirement              |
+| :-------- | :--- | :-------- | :------- | :----------------------- |
+| Yacht     | free | -10% time | 10 items | own property upgrade     |
+| Big Yacht | free | -25% time | 20 items | higher property upgrade  |
+| Cruise    | free | -40% time | 30 items | highest property upgrade |
+
+### Weekly Rotation
+
+- 10 cities available per week (fixed published schedule)
+- Week starts Monday 00:00 GMT
+- Published in wiki for player planning
+- Auto-return when week ends
+- If player in active fight → return after fight ends
+
+### City Features
+
+- **Gym:** Same stat gains as Undercity. Use energy abroad.
+- **Trade goods:** Buy cheap in city, sell at home for profit. Regular items + special trade items.
+- **Overseas banks:** 4 cities (already built)
+- **Rehab centers:** 4 cities. Pay money to recover from drug addiction.
+- **Honeymoon:** Hawaii. Marriage feature.
+
+### Drug Addiction
+
+- Taking too many drugs = addiction stat increases
+- High addiction = battle stat debuff
+- Very high addiction = kicked from job + education
+- Recovery: visit rehab center in specific cities, pay money
+
+### Carrying Capacity
+
+- Measured in item count
+- Economy: 5 items
+- Scales up with transport tier
+- Super VIP / Cruise: 30 items
+
+### Super VIP Access
+
+- Requires: private jet (stock market) + airstrip (property) + contributor tier + gang respect threshold
+- Gang respect unlock = tied to gang benefits system
+
+### Rules
+
+- No inter-city travel (must return home first)
+- Future update: inter-city routes
+- Trade creates economy (buy low, sell high)
