@@ -1,7 +1,6 @@
 // ============================================================
 // AUTH ROUTES — UNDERCITY
-// Production-grade. All endpoints for auth, registration,
-// onboarding, account management.
+// All auth endpoints: register, login, logout, delete, verify.
 // ============================================================
 
 import { Router } from "express";
@@ -184,7 +183,7 @@ router.post(
         ],
       );
 
-    let newUser;
+    let newUser: Awaited<ReturnType<typeof insertUser>>;
     let usernameUsed = resolvedUsername;
 
     try {
@@ -215,7 +214,13 @@ router.post(
 
     // Process referral if provided
     if (referral) {
-      void processReferral(newUserId, referral, uid).catch(() => {});
+      void processReferral(newUserId, referral, uid).catch((err) => {
+        log.warn("Referral processing failed", {
+          uid: uid.substring(0, 8),
+          referralCode: referral,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
     }
 
     // Audit log
