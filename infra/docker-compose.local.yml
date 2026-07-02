@@ -179,7 +179,7 @@ services:
           memory: 512M
 
   pgadmin:
-    image: dpage/pgadmin4:8
+    image: dpage/pgadmin4:8.14
     container_name: undercity_pgadmin
     networks:
       - undercity_net
@@ -248,7 +248,7 @@ services:
           memory: 128M
 
   mailhog:
-    image: mailhog/mailhog:latest
+    image: mailhog/mailhog:v1.0.1
     container_name: undercity_mailhog
     networks:
       - undercity_net

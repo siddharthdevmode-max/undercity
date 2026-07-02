@@ -1,10 +1,10 @@
 {
   "name": "undercity-backend",
   "version": "1.0.0",
-  "description": "Undercity — browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
+  "description": "Undercity \u2014 browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
   "private": true,
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=22.0.0",
     "npm": ">=10.0.0"
   },
   "scripts": {
