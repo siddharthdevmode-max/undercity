@@ -1,6 +1,7 @@
 import http from "http";
 import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
+import compression from "compression";
 import morgan from "morgan";
 
 import { Sentry } from "./config/sentry";
@@ -123,6 +124,7 @@ app.use(globalLimiter);
 
 app.use(cors(corsOptions));
 app.options("*", cors(corsOptions));
+app.use(compression());
 
 app.use(
   morgan("combined", {
