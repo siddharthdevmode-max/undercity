@@ -382,3 +382,32 @@ Step 9:   Edge Cases        ✅ Rate limiting verified, CORS verified
 Step 10:  Security          ✅ No secrets committed, no hardcoded keys
 Step 11:  Queues/Real-time  ✅ 8/8 BullMQ queues registered
 Step 12:  Finalized         ✅ Committed and declared
+
+
+═══════════════════════════════════════════════════
+INFRASTRUCTURE RE-AUDIT — 2026-07-02
+═══════════════════════════════════════════════════
+
+All 14 infrastructure parts re-audited from clean state.
+
+Changes applied during re-audit:
+  - Node.js 20 → 22 (both Dockerfiles + local nvm)
+  - Compression middleware wired into app.ts
+  - Nginx gzip compression added
+  - Nginx client_max_body_size 10m added
+  - pgAdmin pinned to 8.14
+  - MailHog pinned to v1.0.1
+  - @testing-library/dom added (Node 22 peer dep fix)
+  - posthog-js moved to runtime deps (was in devDeps)
+  - Other AI's changes reverted (7 files restored to known-good)
+
+Re-verified (all pass):
+  - 62/62 automated verification checks
+  - 1028 backend + 180 frontend tests
+  - 8/8 Docker services healthy
+  - All security headers present
+  - CORS working
+  - Rate limiting working
+  - Game tick advancing (#709)
+  - Prometheus scraping backend (UP)
+  - All 9 docs exist
