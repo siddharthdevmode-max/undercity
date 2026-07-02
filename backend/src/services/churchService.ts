@@ -978,7 +978,12 @@ export async function proposeMarriage(
       [recipient.id],
     );
     if (recipFirebaseR.rows[0]) {
-      // TODO: proposalReceived( { userId: recipient.id, firebaseUid: recipFirebaseR.rows[0].firebase_uid }, { username: proposer.username }, { name: ring.name } );
+      void notifyUser(recipient.id, recipFirebaseR.rows[0]?.firebase_uid ?? "", {
+        type: "proposal_received",
+        title: "Marriage Proposal",
+        message: `${proposer.username} proposed to you!`,
+        link: "/church",
+      });
     }
 
     return {
@@ -1064,7 +1069,12 @@ export async function respondToProposal(
       );
 
       if (proposerFb) {
-        // TODO: proposalRejected( { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid }, { username: recipientName } );
+        void notifyUser(proposal.proposer_id, proposerFb?.firebase_uid ?? "", {
+          type: "proposal_rejected",
+          title: "Proposal Rejected",
+          message: "Your proposal was rejected. Ring refunded.",
+          link: "/church",
+        });
       }
       return {
         message: "Proposal rejected. The ring has been returned. Proposer has a 1-day cooldown.",
@@ -1073,7 +1083,12 @@ export async function respondToProposal(
 
     if (response === ("delayed" as string)) {
       if (proposerFb) {
-        // TODO: proposalDelayed( { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid }, { username: recipientName } );
+        void notifyUser(proposal.proposer_id, proposerFb?.firebase_uid ?? "", {
+          type: "proposal_delayed",
+          title: "Proposal Delayed",
+          message: "Your proposal response has been delayed.",
+          link: "/church",
+        });
       }
     }
 
@@ -1089,7 +1104,12 @@ export async function respondToProposal(
       ]);
 
       if (proposerFb) {
-        // TODO: proposalAccepted( { userId: proposal.proposer_id, firebaseUid: proposerFb.firebase_uid }, { username: recipientName } );
+        void notifyUser(proposal.proposer_id, proposerFb?.firebase_uid ?? "", {
+          type: "proposal_accepted",
+          title: "Proposal Accepted!",
+          message: "Your proposal was accepted! Visit The Pillar for the ceremony.",
+          link: "/church",
+        });
       }
     }
 
@@ -1227,8 +1247,18 @@ export async function completeCeremony(
     // const ringName = ringNameR.rows[0]?.name ?? "ring";
 
     if (p1FbR.rows[0] && p2FbR.rows[0]) {
-      // TODO: ceremonyCompleted( { userId: p1, firebaseUid: p1FbR.rows[0].firebase_uid }, { username: p2FbR.rows[0].username }, { name: ringName } );
-      // TODO: ceremonyCompleted( { userId: p2, firebaseUid: p2FbR.rows[0].firebase_uid }, { username: p1FbR.rows[0].username }, { name: ringName } );
+      void notifyUser(p1, p1FbR.rows[0]?.firebase_uid ?? "", {
+        type: "ceremony_completed",
+        title: "Wedding Complete!",
+        message: "You are now married! Congratulations!",
+        link: "/church",
+      });
+      void notifyUser(p2, p2FbR.rows[0]?.firebase_uid ?? "", {
+        type: "ceremony_completed",
+        title: "Wedding Complete!",
+        message: "You are now married! Congratulations!",
+        link: "/church",
+      });
     }
 
     return {
@@ -2225,7 +2255,12 @@ export async function agreeToSettlement(userId: number): Promise<{
         [userId],
       );
       if (spouseFbR.rows[0] && filerNameR.rows[0]) {
-        // TODO: divorced( { userId: spouseId, firebaseUid: spouseFbR.rows[0].firebase_uid }, { username: filerNameR.rows[0].username }, "0"  // no payout in settlement );
+        void notifyUser(spouseId, spouseFbR.rows[0]?.firebase_uid ?? "", {
+          type: "divorced",
+          title: "Settlement Accepted",
+          message: "Your marriage has been dissolved by mutual agreement.",
+          link: "/church",
+        });
       }
 
       logger.info("[Church] Settlement completed", { userId, spouseId, marriageId: marriage.id });
