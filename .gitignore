@@ -82,3 +82,11 @@ frontend/test-results/
 # Editor
 # Local dev files
 INFRASTRUCTURE.md
+
+# Backups (machine-generated, may contain player data)
+backend/backups/
+*.sql
+
+# repomix output
+repomix-output.txt
+repomix-runtime.txt

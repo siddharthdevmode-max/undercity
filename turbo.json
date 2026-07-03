@@ -1,0 +1,45 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "tsconfig*.json", "package.json"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "src/__tests__/**", "vitest.config.*"],
+      "outputs": ["coverage/**"],
+      "cache": false
+    },
+    "test:integration": {
+      "cache": false,
+      "inputs": ["src/**"]
+    },
+    "test:coverage": {
+      "outputs": ["coverage/**"],
+      "inputs": ["src/**"]
+    },
+    "lint": {
+      "inputs": ["src/**", "eslint.config.*", ".eslintrc*"],
+      "outputs": []
+    },
+    "lint:fix": {
+      "cache": false,
+      "inputs": ["src/**"]
+    },
+    "typecheck": {
+      "inputs": ["src/**", "tsconfig*.json"],
+      "outputs": []
+    },
+    "format:check": {
+      "inputs": ["src/**"],
+      "outputs": []
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "output": {
+    "filePath": "repomix-runtime.txt",
+    "style": "plain"
+  },
+  "include": [
+    "package.json",
+    "scripts/**",
+    "infra/**",
+    "backend/package.json",
+    "backend/Dockerfile",
+    "backend/src/**",
+    "backend/migrations/**",
+    "frontend/package.json",
+    "frontend/Dockerfile",
+    "frontend/src/**"
+  ],
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": [
+      "node_modules",
+      "dist",
+      "build",
+      "coverage",
+      "*.tsbuildinfo",
+      "*.log",
+      "backend/backups",
+      "backend/logs",
+      "frontend/playwright-report",
+      "frontend/test-results",
+      "docs",
+      "public",
+      "frontend/src/styles",
+      "frontend/src/assets",
+      "**/*.html",
+      "**/*.css",
+      "**/*.png",
+      "**/*.jpg",
+      "**/*.svg",
+      "**/*.webp",
+      "**/*.ico",
+      "lcov.info",
+      "lcov-report",
+      "repomix-output.txt",
+      "repomix-runtime.txt"
+    ]
+  }
+}

@@ -3,6 +3,10 @@ networks:
     driver: bridge
 
 volumes:
+  minio_data:
+    driver: local
+  meilisearch_data:
+    driver: local
   pgdata:
     driver: local
   redisdata:
@@ -12,6 +16,8 @@ volumes:
   pgadmin_data:
     driver: local
   prometheus_data:
+    driver: local
+  grafana_data:
     driver: local
 
 services:
@@ -188,6 +194,8 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@undercity.gg
       PGADMIN_DEFAULT_PASSWORD: undercity_admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
@@ -225,13 +233,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:8081').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
-        ]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081 || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 5
@@ -291,13 +293,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:8082/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
-        ]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/health || exit 1"]
       interval: 20s
       timeout: 10s
       retries: 5
@@ -350,6 +346,42 @@ services:
         limits:
           memory: 256M
 
+  grafana:
+    image: grafana/grafana:11.6.1
+    container_name: undercity_grafana
+    networks:
+      - undercity_net
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: undercity_admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_SERVER_ENABLE_GZIP: "true"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
   nginx:
     image: nginx:1.27-alpine
     container_name: undercity_nginx
@@ -361,6 +393,8 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       backend:
+        condition: service_healthy
+      frontend:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost/api/v1/health || exit 1"]
@@ -378,3 +412,66 @@ services:
       resources:
         limits:
           memory: 64M
+
+  minio:
+    image: minio/minio:RELEASE.2024-01-16T16-07-38Z
+    container_name: undercity_minio
+    networks:
+      - undercity_net
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-undercity_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-undercity_minio_pass}
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:9001
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.6
+    container_name: undercity_meilisearch
+    networks:
+      - undercity_net
+    ports:
+      - "7700:7700"
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-undercity_meili_master_key_dev}
+      MEILI_ENV: development
+      MEILI_LOG_LEVEL: INFO
+      MEILI_DB_PATH: /meili_data
+    volumes:
+      - meilisearch_data:/meili_data
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M

@@ -1,38 +1,42 @@
 {
   "name": "undercity-root",
   "version": "1.0.0",
-  "description": "A browser-based crime MMO monorepo.",
+  "description": "Undercity — browser-based crime MMO monorepo.",
   "private": true,
   "license": "BSL-1.1",
+  "packageManager": "npm@10.9.8",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
   "workspaces": [
     "backend",
     "frontend",
-    "infra/bullboard"
+    "infra/bullboard",
+    "packages/*"
   ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/siddharthdevmode-max/undercity.git"
-  },
-  "bugs": {
-    "url": "https://github.com/siddharthdevmode-max/undercity/issues"
-  },
-  "homepage": "https://undercity.online",
   "scripts": {
-    "prepare": "husky",
-    "dev": "docker compose -f infra/docker-compose.local.yml up -d --build",
-    "dev:stop": "docker compose -f infra/docker-compose.local.yml down",
-    "dev:reset": "docker compose -f infra/docker-compose.local.yml down -v",
-    "test": "npm --prefix backend run test && npm --prefix frontend run test && npm --prefix backend run test:integration",
-    "test:backend": "npm --prefix backend run test",
-    "test:frontend": "npm --prefix frontend run test",
+    "dev": "bash scripts/dev-start.sh",
+    "dev:stop": "bash scripts/dev-stop.sh",
+    "dev:reset": "bash scripts/dev-stop.sh --reset",
+    "dev:health": "bash scripts/dev-health.sh",
+    "dev:verify": "bash scripts/verify-localhost.sh",
+    "dev:clean": "bash scripts/dev-stop.sh --reset && rm -rf backend/node_modules frontend/node_modules node_modules && npm install",
+    "db:migrate": "npm --prefix backend run migrate",
+    "db:seed": "npm --prefix backend run seed:dev",
+    "db:reset": "bash scripts/dev-stop.sh --reset",
+    "build": "turbo run build",
+    "test": "turbo run test",
     "test:integration": "npm --prefix backend run test:integration",
-    "test:coverage": "npm --prefix backend run test:coverage && npm --prefix frontend run test:coverage",
-    "test:ci": "npm --prefix backend run test:ci && npm --prefix frontend run test:ci",
-    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "build": "npm --prefix backend run build && npm --prefix frontend run build",
-    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
-    "lint:fix": "npm --prefix backend run lint:fix && npm --prefix frontend run lint:fix",
-    "seed:dev": "npm --prefix backend run seed:dev"
+    "test:coverage": "turbo run test:coverage",
+    "test:ci": "turbo run test --concurrency=1",
+    "test:all": "turbo run test && npm run test:integration",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,yml,yaml}\" --ignore-path .gitignore",
+    "format:check": "turbo run format:check",
+    "prepare": "husky"
   },
   "lint-staged": {
     "backend/**/*.{ts,tsx}": [
@@ -52,6 +56,7 @@
     "@commitlint/config-conventional": "^21.0.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
-    "prettier": "^3.8.3"
+    "prettier": "^3.8.3",
+    "turbo": "^2.10.2"
   }
 }

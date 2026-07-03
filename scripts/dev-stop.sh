@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# ============================================================
-# UNDERCITY — DEV STOP SCRIPT
-# ============================================================
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -20,29 +17,29 @@ for arg in "$@"; do
     --reset|-r) RESET=true ;;
     --help|-h)
       echo "Usage: dev-stop.sh [--reset]"
-      echo "  --reset   Stop AND wipe all volumes (fresh DB on next start)"
+      echo "  --reset   Stop AND wipe all volumes"
       exit 0
       ;;
   esac
 done
 
 echo ""
-echo -e "${BOLD}${RED}🛑 Stopping Undercity dev stack...${NC}"
+echo -e "${BOLD}${RED}Stopping Undercity dev stack...${NC}"
 echo ""
 
 if [ "$RESET" = true ]; then
-  echo -e "${YELLOW}⚠️  RESET MODE: All volumes will be wiped. DB will be empty on next start.${NC}"
-  echo -e "${YELLOW}   Press Ctrl+C within 5 seconds to cancel...${NC}"
+  echo -e "${YELLOW}RESET MODE: All volumes will be wiped.${NC}"
+  echo -e "${YELLOW}Press Ctrl+C within 5 seconds to cancel...${NC}"
   sleep 5
   echo ""
-  $COMPOSE down --volumes --remove-orphans 2>&1
-  echo -e "${GREEN}✅ All services stopped and volumes wiped.${NC}"
-  echo -e "${CYAN}   Next start will be a completely fresh database.${NC}"
+  $COMPOSE down --volumes --remove-orphans
+  echo -e "${GREEN}All services stopped and volumes wiped.${NC}"
+  echo -e "${CYAN}Next start will be a completely fresh database.${NC}"
 else
-  $COMPOSE stop 2>&1
-  echo -e "${GREEN}✅ All services stopped. Data preserved.${NC}"
-  echo -e "${CYAN}   Run 'bash scripts/dev-start.sh' to restart.${NC}"
-  echo -e "${CYAN}   Run 'bash scripts/dev-stop.sh --reset' to wipe data.${NC}"
+  $COMPOSE down --remove-orphans
+  echo -e "${GREEN}All services stopped. Data preserved.${NC}"
+  echo -e "${CYAN}Run 'bash scripts/dev-start.sh' to restart.${NC}"
+  echo -e "${CYAN}Run 'bash scripts/dev-stop.sh --reset' to wipe data.${NC}"
 fi
 
 echo ""

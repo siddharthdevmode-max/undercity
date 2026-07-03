@@ -1,157 +1,120 @@
-import { Pool, PoolClient } from "pg";
-import { logger } from "../utils/logger";
+/**
+ * Database configuration and connection pool.
+ * Blueprint §2.3 — PostgreSQL with ACID transactions.
+ * Blueprint §6.4 — Economy operations are always atomic.
+ *
+ * Exports:
+ * - pool           → direct pool access (existing services)
+ * - tickPool       → separate pool for game tick (graceful shutdown)
+ * - db             → query + transaction wrapper (new modular code)
+ * - withTransaction → legacy transaction wrapper (existing services)
+ * - testDatabaseConnection → boot health check
+ */
+
+import { Pool, PoolClient, QueryResult } from "pg";
 import { config } from "./index";
-import { Alerts } from "../utils/alerts";
+import { logger } from "../utils/logger";
 
-const sslConfig = config.databaseSsl
-  ? { rejectUnauthorized: config.databaseSslRejectUnauthorized }
-  : false;
-
-function createPool(options: {
-  name: string;
-  max: number;
-  min: number;
-  acquireMs: number;
-  allowExitOnIdle?: boolean;
-}): Pool {
-  const pool = new Pool({
-    connectionString: config.databaseUrl,
-    ssl: sslConfig,
-    max: options.max,
-    min: options.min,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: options.acquireMs,
-    allowExitOnIdle: options.allowExitOnIdle ?? false,
-    application_name: `undercity-\${options.name}-\${config.nodeEnv}`,
-    statement_timeout: 30_000,
-    idle_in_transaction_session_timeout: 60_000,
-  });
-
-  pool.on("error", (err: Error) => {
-    logger.error(`[DB:${options.name}] Pool error`, {
-      error: err.message,
-      stack: err.stack,
-    });
-  });
-
-  pool.on("remove", () => {
-    logger.debug(`[DB:${options.name}] Connection removed from pool`);
-  });
-
-  return pool;
-}
-
-export const pool = createPool({
-  name: "main",
+// ── Main Pool ─────────────────────────────────────────────────
+export const pool = new Pool({
+  connectionString: config.databaseUrl,
   max: config.databasePool.max,
   min: config.databasePool.min,
-  acquireMs: config.databasePool.acquireMs,
-  allowExitOnIdle: config.isTest,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: config.databasePool.acquireMs,
+  ...(config.databaseSsl
+    ? {
+        ssl: {
+          rejectUnauthorized: config.databaseSslRejectUnauthorized,
+        },
+      }
+    : {}),
 });
 
-export const tickPool = createPool({
-  name: "tick",
-  max: 5,
+// ── Tick Pool (separate for graceful shutdown isolation) ───────
+export const tickPool = new Pool({
+  connectionString: config.databaseUrl,
+  max: 3,
   min: 1,
-  acquireMs: 5_000,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: config.databasePool.acquireMs,
+  ...(config.databaseSsl
+    ? {
+        ssl: {
+          rejectUnauthorized: config.databaseSslRejectUnauthorized,
+        },
+      }
+    : {}),
 });
 
-function poolStats(p: Pool) {
-  return {
-    total: p.totalCount,
-    idle: p.idleCount,
-    waiting: (p as unknown as { waitingCount: number }).waitingCount ?? 0,
-  };
+// ── Legacy Transaction Wrapper (used by existing services) ────
+export async function withTransaction<T>(callback: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await callback(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
-export function getPoolStats() {
-  return {
-    main: poolStats(pool),
-    tick: poolStats(tickPool),
-  };
-}
+// ── New DB Interface (for modular code / analytics) ───────────
+export const db = {
+  query: (text: string, params?: unknown[]): Promise<QueryResult> => pool.query(text, params),
 
-if (config.isProduction) {
-  const HIGH_WAIT_THRESHOLD = 5;
-  const HIGH_WAIT_CONSECUTIVE = 2;
-  const ALERT_COOLDOWN_MS = 300_000; // 5 minutes
+  /**
+   * Strict transaction wrapper for economy operations.
+   * Blueprint §6.4 — all currency movements are atomic.
+   */
+  async transaction<T>(callback: (client: PoolClient) => Promise<T>): Promise<T> {
+    return withTransaction(callback);
+  },
+};
 
-  let consecutiveHighWait = 0;
-  let alertCooldownActive = false;
-
-  const monitor = setInterval(() => {
-    const stats = poolStats(pool);
-    const waiting = stats.waiting;
-
-    if (waiting > HIGH_WAIT_THRESHOLD) {
-      consecutiveHighWait++;
-    } else {
-      consecutiveHighWait = 0;
-    }
-
-    if (consecutiveHighWait >= HIGH_WAIT_CONSECUTIVE && !alertCooldownActive) {
-      alertCooldownActive = true;
-      consecutiveHighWait = 0;
-
-      void Alerts.dbPoolExhausted(waiting, stats.total).catch(() => {});
-
-      setTimeout(() => {
-        alertCooldownActive = false;
-      }, ALERT_COOLDOWN_MS).unref();
-    }
-  }, 30_000);
-
-  monitor.unref();
-}
-
+// ── Boot Health Check ─────────────────────────────────────────
 export async function testDatabaseConnection(): Promise<void> {
   const client = await pool.connect();
   try {
-    const result = await client.query<{ now: Date }>("SELECT NOW() AS now");
-    logger.info("[DB] Connected", {
-      serverTime: result.rows[0]?.now,
+    await client.query("SELECT 1");
+    logger.debug("[Database] Connection test passed");
+  } finally {
+    client.release();
+  }
+}
+
+// ── Pool Event Logging ────────────────────────────────────────
+pool.on("error", (err) => {
+  logger.error("[Database] Unexpected pool error", {
+    error: err.message,
+  });
+});
+
+pool.on("connect", () => {
+  logger.debug("[Database] New client connected to pool");
+});
+
+// ── Pool Stats (used by health + admin routes) ────────────────
+export function getPoolStats() {
+  return {
+    main: {
       total: pool.totalCount,
       idle: pool.idleCount,
-    });
-  } finally {
-    client.release();
-  }
+      waiting: (pool as unknown as { waitingCount: number }).waitingCount ?? 0,
+    },
+    tick: {
+      total: tickPool.totalCount,
+      idle: tickPool.idleCount,
+      waiting: (tickPool as unknown as { waitingCount: number }).waitingCount ?? 0,
+    },
+  };
 }
 
-export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-
-  const existingTx = await client
-    .query<{ txid: string }>("SELECT txid_current_if_assigned() AS txid")
-    .then((r) => r.rows[0]?.txid)
-    .catch(() => null);
-
-  if (existingTx) {
-    logger.warn(
-      "[DB] withTransaction called inside an existing transaction. " +
-        "Use withSavepoint() for nested operations.",
-    );
-  }
-
-  try {
-    await client.query("BEGIN");
-    const result = await fn(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (err) {
-    try {
-      await client.query("ROLLBACK");
-    } catch (rollbackErr) {
-      logger.error("[DB] ROLLBACK failed — connection may be in bad state", {
-        error: rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr),
-      });
-    }
-    throw err;
-  } finally {
-    client.release();
-  }
-}
-
+// ── Nested Transaction Support (savepoints) ───────────────────
 export async function withSavepoint<T>(
   client: PoolClient,
   name: string,
