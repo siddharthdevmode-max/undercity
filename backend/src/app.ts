@@ -17,10 +17,13 @@ import { trackRequests } from "./utils/gracefulShutdown";
 import { logger } from "./utils/logger";
 import { setupApiDocs } from "./utils/apiDocs";
 import { MaintenanceError } from "./utils/errors";
+import { trackRequest } from "./monitoring";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
 const HEALTH_PATHS = ["/api/health", "/api/v1/health"] as const;
+
+const METRIC_EXCLUDED_PREFIXES = ["/api/health", "/api/v1/health", "/socket.io"] as const;
 
 const WEBHOOK_PATHS = [
   "/api/v1/payments/webhook/lemonsqueezy",
@@ -35,6 +38,10 @@ app.set("trust proxy", 1);
 
 const io = initSocket(httpServer);
 app.set("io", io);
+
+function shouldSkipRequestMetrics(path: string): boolean {
+  return METRIC_EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
 
 function requestTimeout(req: Request, res: Response, next: NextFunction): void {
   const isHealthPath = HEALTH_PATHS.some((path) => req.path.startsWith(path));
@@ -132,6 +139,22 @@ app.use(
     skip: (req) => HEALTH_PATHS.some((path) => req.path.startsWith(path)),
   }),
 );
+
+// Request metrics
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const startedAt = process.hrtime.bigint();
+
+  res.on("finish", () => {
+    if (shouldSkipRequestMetrics(req.path)) return;
+
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
+    const path = req.originalUrl.split("?")[0] || req.path;
+
+    trackRequest(req.method, path, res.statusCode, durationMs);
+  });
+
+  next();
+});
 
 for (const webhookPath of WEBHOOK_PATHS) {
   app.use(webhookPath, express.raw({ type: "*/*", limit: "512kb" }));
