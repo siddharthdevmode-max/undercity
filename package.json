@@ -34,6 +34,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint:fix",
+    "lint:boundaries": "npm --prefix backend run lint:modules",
     "format": "prettier --write \"**/*.{ts,tsx,json,md,yml,yaml}\" --ignore-path .gitignore",
     "format:check": "turbo run format:check",
     "prepare": "husky"

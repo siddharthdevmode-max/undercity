@@ -1,7 +1,7 @@
 {
   "name": "undercity-backend",
   "version": "1.0.0",
-  "description": "Undercity \u2014 browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
+  "description": "Undercity — browser-based crime MMO backend. Node.js + TypeScript + PostgreSQL + Redis.",
   "private": true,
   "engines": {
     "node": ">=22.0.0",
@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
+    "lint:modules": "eslint src/modules",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
     "test": "vitest run --config vitest.config.ts",
