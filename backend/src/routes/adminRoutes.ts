@@ -734,4 +734,54 @@ router.get(
   }),
 );
 
+// ── POST /force-logout/:uid ───────────────────────────────────
+// Force logout a user without banning them.
+// Use case: compromised account, session cleanup.
+// Blueprint §5.3 — sessions are revocable server-side instantly.
+router.post(
+  "/force-logout/:uid",
+  requireAdmin,
+  validate(adminUidParamSchema),
+  asyncHandler(async (req, res) => {
+    const uid = String(req.params["uid"]);
+    const adminUid = req.firebaseUser!.uid;
+
+    // Verify user exists
+    const userResult = await pool.query<{ id: number; username: string }>(
+      `SELECT id, username FROM users
+       WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
+      [uid],
+    );
+
+    if (userResult.rows.length === 0) throw new NotFoundError("User");
+
+    const user = userResult.rows[0]!;
+
+    // Revoke all sessions without banning
+    await revokeUserSession(uid);
+
+    // Clear all caches so next request forces fresh auth
+    await Promise.allSettled([invalidateBanCache(uid), invalidateRoleCache(uid)]);
+
+    // Audit the action
+    await auditLog(
+      adminUid,
+      "FORCE_LOGOUT",
+      { uid, username: user.username, reason: "Admin-initiated session revocation" },
+      req.ip ?? "",
+    );
+
+    logger.info("Admin force-logout issued", {
+      adminUid: adminUid.slice(0, 8),
+      targetUid: uid.slice(0, 8),
+      username: user.username,
+    });
+
+    res.json({
+      message: "User sessions revoked. They will need to re-authenticate.",
+      username: user.username,
+    });
+  }),
+);
+
 export default router;
