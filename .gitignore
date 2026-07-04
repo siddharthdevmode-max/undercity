@@ -90,3 +90,4 @@ backend/backups/
 # repomix output
 repomix-output.txt
 repomix-runtime.txt
+repomix.config.json

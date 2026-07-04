@@ -1,0 +1,16 @@
+# Gitleaks configuration for Undercity
+# Allows localhost-only dev credentials in shell scripts
+
+[[allowlist]]
+  description = "Localhost dev tool auth in shell scripts"
+  regexTarget = "line"
+  paths = [
+    '''scripts/.*\.sh$''',
+    '''infra/.*\.yml$''',
+  ]
+
+[[rules]]
+  id = "curl-auth-user"
+  description = "Allow curl -u with env var defaults in scripts"
+  regex = '''curl.*-u.*GRAFANA'''
+  allowlist = { regexTarget = "line" }
