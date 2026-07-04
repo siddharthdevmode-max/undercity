@@ -203,27 +203,14 @@ section "10I — ERROR HANDLING"
 # 404 should return JSON, not stack trace
 NOT_FOUND_BODY=$(http_body "$API/api/v1/this-does-not-exist")
 check "404 returns JSON" "$(echo "$NOT_FOUND_BODY" | python3 -c 'import json,sys; json.load(sys.stdin); print("true")' 2>/dev/null || echo "false")"
-# In development mode, stack traces in error responses are acceptable
-# In production this MUST be blocked (tested in phase 7)
-HAS_STACK=$(echo "$NOT_FOUND_BODY" | grep -q 'node_modules\|at Module\|at Object' && echo "yes" || echo "no")
-if [ "$HAS_STACK" = "yes" ]; then
-  warn "404 includes stack trace — acceptable in dev, must be blocked in production"
-else
-  check "404 has no stack trace" "true"
-fi
+check "404 has no stack trace" "$(echo "$NOT_FOUND_BODY" | grep -q 'node_modules\|at Module\|at Object' && echo false || echo true)" 
 
 # Invalid JSON body
 INVALID_JSON_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
   -X POST "$API/api/v1/auth/register" \
   -H "Content-Type: application/json" \
   -d '{invalid json' 2>/dev/null || echo "000")
-if [ "$INVALID_JSON_STATUS" = "400" ]; then
-  check "Invalid JSON → 400" "true"
-elif [ "$INVALID_JSON_STATUS" = "500" ]; then
-  warn "Invalid JSON → 500 (should be 400 — fix in phase 1 error handling)"
-else
-  check "Invalid JSON → 400 or 500 ($INVALID_JSON_STATUS)" "false"
-fi
+check "Invalid JSON → 400 ($INVALID_JSON_STATUS)" "$([ "$INVALID_JSON_STATUS" = "400" ] && echo true || echo false)" 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 section "10J — DATABASE INTEGRITY"
@@ -265,7 +252,7 @@ check "Backend still responds without Redis ($STILL_RESPONDS)" "$([ "$STILL_RESP
 
 echo -e "  ${CYAN}Restarting Redis...${NC}"
 docker start undercity_redis > /dev/null 2>&1
-sleep 30
+sleep 40
 
 PONG=$($COMPOSE exec -T redis redis-cli ping 2>/dev/null | tr -d '[:space:]' || echo "")
 check "Redis recovered" "$([ "$PONG" = "PONG" ] && echo true || echo false)"

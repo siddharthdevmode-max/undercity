@@ -163,7 +163,6 @@ services:
       - ../frontend/package.json:/app/package.json:ro
       - ../frontend/vite.config.ts:/app/vite.config.ts:ro
       - ../frontend/tsconfig.json:/app/tsconfig.json:ro
-      - ../frontend/tsconfig.app.json:/app/tsconfig.app.json:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -310,7 +309,10 @@ services:
           memory: 128M
 
   prometheus:
-    image: prom/prometheus:v3.5.4
+    build:
+      context: ./prometheus
+      dockerfile: Dockerfile
+    image: undercity-prometheus:local
     container_name: undercity_prometheus
     networks:
       - undercity_net
@@ -324,7 +326,8 @@ services:
       - "--web.console.templates=/usr/share/prometheus/consoles"
       - "--web.enable-lifecycle"
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # prometheus.yml is baked into the container via command args
+      # WSL2 bind mount bug workaround
       - prometheus_data:/prometheus
     depends_on:
       backend:

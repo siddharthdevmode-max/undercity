@@ -1,0 +1,11 @@
+{
+  "files": {
+    "backend/.turbo/turbo-typecheck.log": {
+      "size": 234,
+      "mtime_nanos": 1783144451929046076,
+      "mode": 420,
+      "is_dir": false
+    }
+  },
+  "order": ["backend/.turbo/turbo-typecheck.log"]
+}

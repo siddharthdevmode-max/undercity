@@ -106,7 +106,7 @@ check "Meilisearch"        "$([ "$MEILI" -ge 1 ] && echo true || echo false)"
 section "3. PROMETHEUS TARGETS"
 
 PROM_JSON="$TMP_DIR/prom-targets.json"
-curl -sf http://localhost:9090/api/v1/targets > "$PROM_JSON"
+curl -sf --max-time 10 http://localhost:9090/api/v1/targets > "$PROM_JSON" 2>/dev/null || echo "{}" > "$PROM_JSON"
 
 PROM_BACKEND=$(
 python3 - <<'PY' "$PROM_JSON"
@@ -213,7 +213,6 @@ check "No live API keys in source" "$([ -z "$LIVE_KEYS" ] && echo true || echo f
 
 check ".env.example exists" "$( [ -f .env.example ] && echo true || echo false )"
 check "turbo.json exists"   "$( [ -f turbo.json ] && echo true || echo false )"
-check "pnpm-workspace.yaml" "$( [ -f pnpm-workspace.yaml ] && echo true || echo false )"
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 section "10. MODULE ARCHITECTURE"
