@@ -18,7 +18,7 @@ import crimeRoutes from "./crimeRoutes";
 import gymRoutes from "./gymRoutes";
 import attackRoutes from "./attackRoutes";
 import statsRoutes from "./statsRoutes";
-import statRoutes from "./statRoutes";
+import battleStatRoutes from "./battleStatRoutes";
 import jailRoutes from "./jailRoutes";
 
 // Economy
@@ -73,7 +73,7 @@ export function registerApiRoutes(app: Application): void {
   app.use("/api/v1/gym", gymRoutes);
   app.use("/api/v1/attack", attackRoutes);
   app.use("/api/v1/stats", statsRoutes);
-  app.use("/api/v1/battle-stats", statRoutes);
+  app.use("/api/v1/battle-stats", battleStatRoutes);
   app.use("/api/v1/jail", jailRoutes);
 
   // Economy
