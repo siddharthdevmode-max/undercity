@@ -1,10 +1,13 @@
 # UNDERCITY — MERGED PRODUCTION PLAN
+
 # 20 Phases + Codebase Reality | Solo Dev | 4hr/day | Launch: Dec 15, 2026
+
 # Last Updated: June 2026
 
 ---
 
 ## DEVELOPER PROFILE
+
 - Age: 19
 - Solo developer
 - 4 hours/day available
@@ -15,31 +18,32 @@
 
 ## PHASE OVERVIEW
 
-| Phase | Name | Status | Backend | Frontend | Target |
-|-------|------|--------|---------|----------|--------|
-| 0 | Project Foundation | ✅ BUILD DONE | Complete | Complete | Jun 8-14 |
-| 1 | Database + Migrations | ✅ BUILD DONE | Complete | — | Jun 15-21 |
-| 2 | Backend Core — Auth | ✅ BUILD DONE | Complete | Complete | Jun 22-28 |
-| 3 | Backend Core — Game Engine | ✅ BUILD DONE | Complete | Complete | Jun 29 - Jul 12 |
-| 4 | Backend Core — Economy | ✅ BUILD DONE | Complete | Complete | Jul 13-19 |
-| 5 | Backend Hardening | ✅ BUILD DONE | Complete | — | Jul 20-26 |
-| 6 | Backend Testing + Lock | ✅ BUILD DONE | Complete | — | Jul 27 - Aug 2 |
-| 7 | Frontend Foundation | ✅ BUILD DONE | — | Complete | Aug 3-9 |
-| 8 | Frontend — Auth Flow | ✅ BUILD DONE | Complete | Complete | Aug 10-16 |
-| 9 | Frontend — Core Game UI | ✅ BUILD DONE | Complete | Complete | Aug 17-30 |
-| 10 | Frontend — Advanced UI | ✅ BUILD DONE | Completed | Completed | Aug 31 - Sep 13 |
-| 11 | Payments + Legal | ⚠️ NEEDS PROD SETUP | Skeleton done | Legal+Bank done | Sep 14-20 |
-| 12 | Admin Panel | ✅ BUILD DONE | Complete | Complete | Sep 21-27 |
-| 13 | Harden + Anti-Cheat | ✅ BUILD DONE | Complete | Scripts ready | Sep 28 - Oct 4 |
-| 14 | Load Testing | ✅ SCRIPTS READY | — | k6 scripts done | Oct 5-11 |
-| 15 | Security Audit | ✅ SCRIPTS READY | — | Audit script ready | Oct 12-18 |
-| 16 | VPS + Deployment | ✅ CONFIG READY | — | Deploy workflow ready | Oct 19-25 |
-| 17 | Staging + Internal QA | ✅ CHECKLIST READY | — | QA doc ready | Oct 26 - Nov 1 |
-| 18 | Beta | ✅ PLAN READY | — | Beta plan ready | Nov 2-30 |
-| 19 | Pre-Launch Polish | ✅ CHECKLIST READY | — | Launch checklist ready | Dec 1-14 |
-| 20 | PUBLIC LAUNCH 🚀 | ✅ PLAN READY | — | Launch sequence ready | Dec 15 |
+| Phase | Name                       | Status              | Backend       | Frontend               | Target          |
+| ----- | -------------------------- | ------------------- | ------------- | ---------------------- | --------------- |
+| 0     | Project Foundation         | ✅ BUILD DONE       | Complete      | Complete               | Jun 8-14        |
+| 1     | Database + Migrations      | ✅ BUILD DONE       | Complete      | —                      | Jun 15-21       |
+| 2     | Backend Core — Auth        | ✅ BUILD DONE       | Complete      | Complete               | Jun 22-28       |
+| 3     | Backend Core — Game Engine | ✅ BUILD DONE       | Complete      | Complete               | Jun 29 - Jul 12 |
+| 4     | Backend Core — Economy     | ✅ BUILD DONE       | Complete      | Complete               | Jul 13-19       |
+| 5     | Backend Hardening          | ✅ BUILD DONE       | Complete      | —                      | Jul 20-26       |
+| 6     | Backend Testing + Lock     | ✅ BUILD DONE       | Complete      | —                      | Jul 27 - Aug 2  |
+| 7     | Frontend Foundation        | ✅ BUILD DONE       | —             | Complete               | Aug 3-9         |
+| 8     | Frontend — Auth Flow       | ✅ BUILD DONE       | Complete      | Complete               | Aug 10-16       |
+| 9     | Frontend — Core Game UI    | ✅ BUILD DONE       | Complete      | Complete               | Aug 17-30       |
+| 10    | Frontend — Advanced UI     | ✅ BUILD DONE       | Completed     | Completed              | Aug 31 - Sep 13 |
+| 11    | Payments + Legal           | ⚠️ NEEDS PROD SETUP | Skeleton done | Legal+Bank done        | Sep 14-20       |
+| 12    | Admin Panel                | ✅ BUILD DONE       | Complete      | Complete               | Sep 21-27       |
+| 13    | Harden + Anti-Cheat        | ✅ BUILD DONE       | Complete      | Scripts ready          | Sep 28 - Oct 4  |
+| 14    | Load Testing               | ✅ SCRIPTS READY    | —             | k6 scripts done        | Oct 5-11        |
+| 15    | Security Audit             | ✅ SCRIPTS READY    | —             | Audit script ready     | Oct 12-18       |
+| 16    | VPS + Deployment           | ✅ CONFIG READY     | —             | Deploy workflow ready  | Oct 19-25       |
+| 17    | Staging + Internal QA      | ✅ CHECKLIST READY  | —             | QA doc ready           | Oct 26 - Nov 1  |
+| 18    | Beta                       | ✅ PLAN READY       | —             | Beta plan ready        | Nov 2-30        |
+| 19    | Pre-Launch Polish          | ✅ CHECKLIST READY  | —             | Launch checklist ready | Dec 1-14        |
+| 20    | PUBLIC LAUNCH 🚀           | ✅ PLAN READY       | —             | Launch sequence ready  | Dec 15          |
 
 **Current codebase state:**
+
 - Backend: 786 tests (41 files), 0 TS errors, 0 ESLint warnings — **LOCKED**
 - Frontend: 147 tests (13 files), builds in 0.9s — **IN PROGRESS**
 - 36 frontend pages exist (20 real, 16 stubs)
@@ -50,6 +54,7 @@
 ---
 
 ## DONE SIGNAL SYSTEM
+
 Every phase has one DONE SIGNAL.
 You do not move to the next phase until it passes.
 For phases 0-6: the DONE SIGNAL is an AUDIT.
@@ -58,9 +63,13 @@ For phases 7-20: the DONE SIGNAL is a BUILD.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 0 — Project Foundation
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jun 8-14, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -69,6 +78,7 @@ git initialized, CI/CD green on push, Docker compose valid.
 **AUDIT: verify the existing codebase against this spec.**
 
 ### Reference Files
+
 - `backend/src/server.ts` — Express server entry
 - `backend/src/app.ts` — Express app factory (no boot logic)
 - `backend/src/config/index.ts` — Env-driven config loader
@@ -82,6 +92,7 @@ git initialized, CI/CD green on push, Docker compose valid.
 ### Audit Checklist
 
 #### Repo + Structure ✅
+
 - [x] GitHub repo exists (private, will go public at launch)
 - [x] Monorepo structure: `backend/`, `frontend/`, `docs/`, `scripts/`
 - [x] `.gitignore` configured (node_modules, .env, dist, coverage)
@@ -89,6 +100,7 @@ git initialized, CI/CD green on push, Docker compose valid.
 - [x] `LICENSE` file (BSL 1.1)
 
 #### Backend Scaffold ✅
+
 - [x] npm init in `backend/`
 - [x] TypeScript + tsconfig.json (`strict: true`)
 - [x] Express installed
@@ -100,6 +112,7 @@ git initialized, CI/CD green on push, Docker compose valid.
 - [x] `.env.example` with all variable names
 
 #### Frontend Scaffold 🔲 (not yet built — Phase 7)
+
 - [ ] Vite + React + TypeScript in `frontend/`
 - [ ] Folder structure
 - [ ] React Router v6
@@ -107,28 +120,36 @@ git initialized, CI/CD green on push, Docker compose valid.
 - [ ] Tailwind CSS
 
 #### Environment ✅
+
 - [x] `.env` with all variables
 - [x] Config loader validates all required vars on startup (`config/index.ts` + `envValidator.ts`)
 
 #### Docker (Local) ✅
+
 - [x] `docker-compose.yml` for local dev: PostgreSQL 16 + Redis 7
 - [x] Both containers start with `docker-compose up`
 - [x] `.dockerignore` configured
 
 #### CI/CD ✅
+
 - [x] GitHub Actions workflow (`.github/workflows/ci.yml`)
 - [x] Runs on push to main: build, tsc --noEmit, test, ESLint
 
 ### Gaps to Fill
+
 - [ ] Create `frontend/` scaffold (moved to Phase 7)
 - [ ] Make repo public before launch (Phase 19)
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 1 — Database + Migrations
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jun 15-21, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -137,6 +158,7 @@ All seeds applied. Rollback works on every migration.
 **AUDIT: verify our 23 migrations against this 30-table spec.**
 
 ### Reference Files
+
 - `backend/migrations/*` — 23 files (append-only, never modify existing)
 - `backend/src/config/database.ts` — Pool config + `withTransaction` helper
 - `backend/docs/database.md` — Schema documentation
@@ -147,73 +169,82 @@ All seeds applied. Rollback works on every migration.
 
 Our actual schema vs their spec:
 
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 001: users | `users` table | ✅ Fields differ (we have firebase_uid, nerve, life, jail/hospital timestamps, trust fields, etc.) |
-| Migration 002: user_stats | Fields merged into `users` | ✅ our `users` table has all stat fields inline |
-| Migration 003: user_status | State managed via `jail_until`, `hospital_until` columns on `users` | ✅ Equivalent |
-| Migration 004: user_settings | Merged into `users` (tier, notification prefs) | ✅ |
-| Migration 005: user_onboarding | Referral fields on `users` | ✅ |
+| Their Table                    | Our Equivalent                                                      | Status                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Migration 001: users           | `users` table                                                       | ✅ Fields differ (we have firebase_uid, nerve, life, jail/hospital timestamps, trust fields, etc.) |
+| Migration 002: user_stats      | Fields merged into `users`                                          | ✅ our `users` table has all stat fields inline                                                    |
+| Migration 003: user_status     | State managed via `jail_until`, `hospital_until` columns on `users` | ✅ Equivalent                                                                                      |
+| Migration 004: user_settings   | Merged into `users` (tier, notification prefs)                      | ✅                                                                                                 |
+| Migration 005: user_onboarding | Referral fields on `users`                                          | ✅                                                                                                 |
 
 #### Auth + Security Tables ✅
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 006: auth_access_log | `auth_access_log` | ✅ |
-| Migration 007: idempotency_keys | `idempotency_keys` | ✅ (key length 128, nullable user_id) |
-| Migration 008: banned_users | Ban flags on `users` (is_hard_banned, is_shadow_banned) | ✅ |
-| Migration 009: trust_scores | Trust fields on `users` (trust_score, trust_regen_streak, last_flag_at) | ✅ |
-| Migration 010: fingerprints | `device_fingerprints` | ✅ |
+
+| Their Table                     | Our Equivalent                                                          | Status                                |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------- |
+| Migration 006: auth_access_log  | `auth_access_log`                                                       | ✅                                    |
+| Migration 007: idempotency_keys | `idempotency_keys`                                                      | ✅ (key length 128, nullable user_id) |
+| Migration 008: banned_users     | Ban flags on `users` (is_hard_banned, is_shadow_banned)                 | ✅                                    |
+| Migration 009: trust_scores     | Trust fields on `users` (trust_score, trust_regen_streak, last_flag_at) | ✅                                    |
+| Migration 010: fingerprints     | `device_fingerprints`                                                   | ✅                                    |
 
 #### Game Tables ✅
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 011: crimes | `crimes` table | ✅ (more fields: is_federal, outcome_weights, energy_cost, etc.) |
-| Migration 012: crime_log | Crime logged via analytics, no separate table | ⚠️ We log via other mechanisms, verify adequacy |
-| Migration 013: jail_log | Managed via `jail_until` timestamp on users | ✅ |
-| Migration 014: hospital_log | Managed via `hospital_until` on users | ✅ |
+
+| Their Table                 | Our Equivalent                                | Status                                                           |
+| --------------------------- | --------------------------------------------- | ---------------------------------------------------------------- |
+| Migration 011: crimes       | `crimes` table                                | ✅ (more fields: is_federal, outcome_weights, energy_cost, etc.) |
+| Migration 012: crime_log    | Crime logged via analytics, no separate table | ⚠️ We log via other mechanisms, verify adequacy                  |
+| Migration 013: jail_log     | Managed via `jail_until` timestamp on users   | ✅                                                               |
+| Migration 014: hospital_log | Managed via `hospital_until` on users         | ✅                                                               |
 
 #### Social Tables 🔲 Not yet built
-| Their Table | Status |
-|-------------|--------|
-| Migration 015: factions | ❌ Phase 2 |
+
+| Their Table                    | Status     |
+| ------------------------------ | ---------- |
+| Migration 015: factions        | ❌ Phase 2 |
 | Migration 016: faction_members | ❌ Phase 2 |
-| Migration 017: messages | ❌ Phase 2 |
-| Migration 018: forums | ❌ Phase 2 |
-| Migration 019: forum_posts | ❌ Phase 2 |
+| Migration 017: messages        | ❌ Phase 2 |
+| Migration 018: forums          | ❌ Phase 2 |
+| Migration 019: forum_posts     | ❌ Phase 2 |
 
 #### Economy Tables ✅ (mostly)
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 020: items | Items exist, not user-inventoried yet | ⚠️ Verify item schema |
-| Migration 021: user_inventory | `user_inventory` | ✅ |
-| Migration 022: market_listings | `market_listings` | ✅ |
-| Migration 023: bank_transactions | `bank_transactions` | ✅ |
-| Migration 024: referrals | Referral fields on users | ✅ |
-| Migration 025: payment_tiers | Tier fields on users (user_tier, tier_expires_at) | ✅ |
+
+| Their Table                      | Our Equivalent                                    | Status                |
+| -------------------------------- | ------------------------------------------------- | --------------------- |
+| Migration 020: items             | Items exist, not user-inventoried yet             | ⚠️ Verify item schema |
+| Migration 021: user_inventory    | `user_inventory`                                  | ✅                    |
+| Migration 022: market_listings   | `market_listings`                                 | ✅                    |
+| Migration 023: bank_transactions | `bank_transactions`                               | ✅                    |
+| Migration 024: referrals         | Referral fields on users                          | ✅                    |
+| Migration 025: payment_tiers     | Tier fields on users (user_tier, tier_expires_at) | ✅                    |
 
 #### Admin Tables ✅
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 026: admin_audit_log | `admin_audit_log` | ✅ |
-| Migration 027: game_config | Config managed via env vars + code | ⚠️ No DB-backed game_config table yet |
-| Migration 028: announcements | No announcements table | ❌ Add in Phase 12 |
+
+| Their Table                    | Our Equivalent                     | Status                                |
+| ------------------------------ | ---------------------------------- | ------------------------------------- |
+| Migration 026: admin_audit_log | `admin_audit_log`                  | ✅                                    |
+| Migration 027: game_config     | Config managed via env vars + code | ⚠️ No DB-backed game_config table yet |
+| Migration 028: announcements   | No announcements table             | ❌ Add in Phase 12                    |
 
 #### Tick + Queue Tables
-| Their Table | Our Equivalent | Status |
-|-------------|---------------|--------|
-| Migration 029: game_tick_log | Tick log via logger | ⚠️ No dedicated DB table |
+
+| Their Table                   | Our Equivalent              | Status                               |
+| ----------------------------- | --------------------------- | ------------------------------------ |
+| Migration 029: game_tick_log  | Tick log via logger         | ⚠️ No dedicated DB table             |
 | Migration 030: scheduled_jobs | Managed via BullMQ in Redis | ⚠️ No DB table needed (Redis-backed) |
 
 ### Actual vs Spec: 23 of ~30 tables built
+
 **7 tables missing:** social tables (factions, faction_members, messages, forums, forum_posts) + game_config + announcements
 **Status:** These belong in Phases 2 and 12 — not blocking Phase 1.
 
 ### Seeds ✅
+
 - [x] 25 crimes (5 tiers × 5) — seeded via `seedCrimes.ts`
 - [x] Crime specials — seeded via `seedSpecials.ts`
 - [x] Default config — managed in code + `.env`
 
 ### Gaps to Fill
+
 - [ ] Add game_tick_log table (moved to Phase 14 monitoring)
 - [ ] Add announcements table (Phase 12)
 - [ ] Add game_config table (Phase 12)
@@ -221,9 +252,13 @@ Our actual schema vs their spec:
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 2 — Backend Core — Auth
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jun 22-28, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -232,6 +267,7 @@ All in Postman. All edge cases return correct error codes.
 **AUDIT: verify our auth system against this spec.**
 
 ### Reference Files
+
 - `backend/src/routes/authRoutes.ts` — Auth endpoints
 - `backend/src/middleware/firebaseAuth.ts` — Firebase token verification
 - `backend/src/middleware/requireAdmin.ts` — Admin role check
@@ -241,38 +277,44 @@ All in Postman. All edge cases return correct error codes.
 ### Audit Checklist
 
 #### Firebase Setup ✅
+
 - [x] Firebase project created
 - [x] Email/password + Google SSO enabled
 - [x] Service account JSON loaded (env var or file)
 - [x] Firebase Admin SDK initialized
 
 #### Auth Middleware ✅
+
 - [x] `verifyFirebaseToken` — checks token signature, not revoked, email verified
 - [x] `requireAdmin` — checks admin flag, logs all admin access
 - [x] `checkBanStatus` — middleware between auth and routes
 
 #### Auth Routes ✅
-| Their Route | Our Status |
-|-------------|-----------|
-| POST /auth/register | ✅ via `/sync` (Firebase-first, creates user if new) |
-| POST /auth/login | ✅ Firebase managed (frontend calls Firebase Auth, sends token to us) |
-| POST /auth/logout | ✅ |
-| POST /auth/refresh | ✅ Firebase handles token refresh |
-| POST /auth/verify-email | ✅ Firebase handles |
-| POST /auth/resend-verification | ✅ Firebase handles |
-| POST /auth/forgot-password | ✅ Firebase handles |
-| POST /auth/reset-password | ✅ Firebase handles |
-| DELETE /auth/delete-account | ✅ GDPR delete |
-| GET /auth/export-data | ✅ GDPR export |
+
+| Their Route                    | Our Status                                                            |
+| ------------------------------ | --------------------------------------------------------------------- |
+| POST /auth/register            | ✅ via `/sync` (Firebase-first, creates user if new)                  |
+| POST /auth/login               | ✅ Firebase managed (frontend calls Firebase Auth, sends token to us) |
+| POST /auth/logout              | ✅                                                                    |
+| POST /auth/refresh             | ✅ Firebase handles token refresh                                     |
+| POST /auth/verify-email        | ✅ Firebase handles                                                   |
+| POST /auth/resend-verification | ✅ Firebase handles                                                   |
+| POST /auth/forgot-password     | ✅ Firebase handles                                                   |
+| POST /auth/reset-password      | ✅ Firebase handles                                                   |
+| DELETE /auth/delete-account    | ✅ GDPR delete                                                        |
+| GET /auth/export-data          | ✅ GDPR export                                                        |
 
 #### Rate Limiting on Auth ✅
+
 - [x] `/auth/register`: separate limiter (10 per 15 min per IP)
 - [x] `/auth/login`: authSyncLimiter
 - [x] `/auth/forgot-password`: covered by authSyncLimiter
 - [x] `/auth/resend-verification`: covered by authSyncLimiter
 
 #### Tests ✅
+
 Our test suite covers all these scenarios across:
+
 - `banCheck.test.ts` — 11 tests
 - `requireAdmin.test.ts` — 14 tests
 - `errorHandler.test.ts` — 9 tests
@@ -280,15 +322,20 @@ Our test suite covers all these scenarios across:
 - `schemas.test.ts` — 27 tests (all Zod schemas)
 
 ### Gaps to Fill
+
 - [ ] Add explicit rate limiter tests for each auth endpoint
 - [ ] Verify Google SSO auto-verify flow works end-to-end
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 3 — Backend Core — Game Engine
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jun 29 - Jul 12, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -298,6 +345,7 @@ auto-release → regen stats. 700+ tests passing.
 **AUDIT: verify our game engine against this spec.**
 
 ### Reference Files
+
 - `backend/src/services/crimeService.ts` — Crime execution + pre-flight checks
 - `backend/src/services/crimeEngine.ts` — Outcome resolution, XP calculations
 - `backend/src/services/nerveService.ts` — Nerve regen (tier-aware)
@@ -312,6 +360,7 @@ auto-release → regen stats. 700+ tests passing.
 #### Week 1 — Crime + Jail + Hospital ✅
 
 **Crime Service**
+
 - [x] `getCrimes()` — list by tier/level (via `GET /crimes`)
 - [x] `attemptCrime()` — full flow with pre-flight checks
 - [x] Pre-flight: check not jailed, not hospitalized, check nerve, check level
@@ -323,6 +372,7 @@ auto-release → regen stats. 700+ tests passing.
 - [x] Crime stats — success rate, total earned
 
 **Crime Engine**
+
 - [x] Weighted outcome roller
 - [x] Reward calculator per tier
 - [x] Crit fail calculator (can go negative for tiers 3-5)
@@ -330,11 +380,13 @@ auto-release → regen stats. 700+ tests passing.
 - [x] Debt mechanic (negative cash allowed for high-tier crimes)
 
 **Jail Service**
+
 - [x] `assertCanAttempt` — check jail_until, federal_jail_until
 - [x] JailError thrown with seconds remaining
 - [x] Auto-release via game tick (checks state_until)
 
 **Hospital Service**
+
 - [x] `assertCanAttempt` — check hospital_until
 - [x] HospitalError thrown with seconds remaining
 - [x] Auto-release via game tick
@@ -342,18 +394,21 @@ auto-release → regen stats. 700+ tests passing.
 #### Week 2 — Stats + Tick + Nerve ✅
 
 **Stat Service** (merged into userModels + crimeService)
+
 - [x] `getUserStats` — full stat block
 - [x] `buildUpdatedStats` — atomic stat update after crime
 - [x] Level-up — XP threshold check (via calcCrimeLevel)
 - [ ] Stat point allocation (`allocateStatPoints`) — ❌ NOT BUILT
 
 **Nerve Service**
+
 - [x] `getNerveStatus()`
 - [x] `deductNerve()`
 - [x] `regenNerveByTier()` — tier-aware regen rates
 - [x] Per-user timestamp tracking (`last_nerve_update`)
 
 **Game Tick**
+
 - [x] Runs every 60s (configurable via `GAME_TICK_MS`)
 - [x] 7 parallel sub-tasks: energy regen, nerve regen, life regen, happiness decay, online count, tier expiry, market expiry
 - [x] Circuit breaker: 3 failures → 5 min pause + alert
@@ -364,6 +419,7 @@ auto-release → regen stats. 700+ tests passing.
 - [x] Dedicated tick pool (5 conns, separate from main pool)
 
 **BullMQ Queues**
+
 - [x] trust-recovery queue (daily)
 - [x] database-backup queue (daily)
 - [x] idempotency-cleanup queue (hourly)
@@ -371,6 +427,7 @@ auto-release → regen stats. 700+ tests passing.
 - [x] payment-webhook queue
 
 **WebSocket Service**
+
 - [x] Socket.io server initialized
 - [x] Auth handshake (verify Firebase token on connect)
 - [x] Rooms by user ID
@@ -381,6 +438,7 @@ auto-release → regen stats. 700+ tests passing.
 - [x] Online count broadcast (debounced)
 
 ### Gaps to Fill
+
 - [ ] Build `allocateStatPoints()` — stat point allocation on level-up
 - [ ] Add crime_log table for queryable history (currently logged via analytics)
 - [ ] Verify bust-out-of-jail stub exists for post-launch
@@ -389,9 +447,13 @@ auto-release → regen stats. 700+ tests passing.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 4 — Backend Core — Economy
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jul 13-19, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -400,6 +462,7 @@ Money flows correctly. All transactions logged.
 **AUDIT: verify our economy systems against this spec.**
 
 ### Reference Files
+
 - `backend/src/services/bankService.ts` — Deposit, withdraw, transfer
 - `backend/src/services/marketService.ts` — List, buy, cancel, expire
 - `backend/src/services/inventoryService.ts` — Use, drop items
@@ -412,6 +475,7 @@ Money flows correctly. All transactions logged.
 ### Audit Checklist
 
 #### Bank Service ✅
+
 - [x] `deposit()` — atomic, logs to bank_transactions
 - [x] `withdraw()` — atomic, checks balance
 - [x] `transfer()` — both sides logged, tax applied (5% default), cannot transfer while jailed
@@ -419,6 +483,7 @@ Money flows correctly. All transactions logged.
 - [x] `getTransactionHistory()` — paginated
 
 **Bank Routes**
+
 - [x] POST /bank/deposit — validated, rate-limited, idempotent
 - [x] POST /bank/withdraw — validated, rate-limited, idempotent
 - [x] POST /bank/transfer — validated, rate-limited, idempotent
@@ -426,6 +491,7 @@ Money flows correctly. All transactions logged.
 - [x] GET /bank/history — paginated
 
 #### Market Service ✅
+
 - [x] `listItem()` — takes from inventory, creates listing
 - [x] `buyItem()` — atomic: transfer cash + item, tax applied
 - [x] `cancelListing()` — returns item to inventory
@@ -434,6 +500,7 @@ Money flows correctly. All transactions logged.
 - [x] `getMyListings()` — seller view
 
 **Market Routes**
+
 - [x] POST /market/list — validated, idempotent
 - [x] POST /market/buy/:listingId — validated, idempotent
 - [x] DELETE /market/listing/:listingId — validated
@@ -441,25 +508,32 @@ Money flows correctly. All transactions logged.
 - [x] GET /market/my-listings
 
 #### Inventory Service ✅
+
 - [x] `getInventory()` — paginated
 - [x] `useItem()` — consume item, apply effects
 - [x] `dropItem()` — remove from inventory
 
 #### Referral Service ✅
+
 - [x] `generateReferralCode()` — unique per user
 - [x] `applyReferralCode()` — links users, awards bonus, one use, no self-refer
 - [x] `getReferralStats()` — count, reward tracking
 
 ### Gaps to Fill
+
 - [ ] Add frontend pages for all economy features (Phase 9-10)
 - [ ] Verify manual market expiry listing cleanup (currently on game tick)
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 5 — Backend Hardening
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jul 20-26, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -468,6 +542,7 @@ All anti-cheat systems active. Security middleware on every route.
 **AUDIT: verify our 14 middleware files against this spec.**
 
 ### Reference Files
+
 - `backend/src/middleware/` — All 14 files
 - `backend/src/services/trustEngine.ts` — Trust scoring
 - `backend/src/services/behaviorEngine.ts` — Behavior analysis
@@ -485,6 +560,7 @@ All anti-cheat systems active. Security middleware on every route.
 ### Audit Checklist
 
 #### Security Middleware ✅
+
 - [x] Rate limiting (Redis-backed, memory fallback):
   - Global: 100 req/min per IP (configurable)
   - Auth routes: 10 per 15 min per IP
@@ -499,6 +575,7 @@ All anti-cheat systems active. Security middleware on every route.
 - [x] Honeypot routes — any hit flagged and logged
 
 #### Anti-Cheat Systems ✅
+
 - [x] Trust engine: score per user, dedup cooldown, factors (timing, success rate, earnings velocity)
 - [x] Behavior analysis: flag suspicious timing, unusual earnings, 24/7 activity, abnormal success rates
 - [x] Browser fingerprinting: SHA256 dual-hash, link to accounts, multi-account detection
@@ -508,14 +585,17 @@ All anti-cheat systems active. Security middleware on every route.
 - [x] Idempotency: SETNX distributed lock, 30s TTL, applied to all mutating endpoints, nullable user_id
 
 #### Error Handling ✅
+
 - [x] Global error handler — PG error mapping, Zod formatting, Sentry capture, no stack leaks
 - [x] Consistent error shape: `{ error, code, details?, requestId? }`
 - [x] Custom error classes for every scenario
 
 #### Graceful Shutdown ✅
+
 - [x] SIGTERM handler: drain requests (30s), close DB pool, close Redis, stop workers, exit 0
 
 #### Nginx Config ✅
+
 - [x] Rate limit zones in http{}
 - [x] proxy_pass to backend
 - [x] Bot blocking (scanner user-agents)
@@ -524,14 +604,19 @@ All anti-cheat systems active. Security middleware on every route.
 - [x] Security headers
 
 ### Gaps to Fill
+
 - [ ] None — Phase 5 is our most complete phase. All systems built and tested.
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 6 — Backend Testing + Lock
+
 ## Codebase Status: ✅ AUDIT PASSED
+
 ## Original Target: Jul 27 - Aug 2, 2026
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -540,12 +625,14 @@ All backend files locked. CI/CD green on every push.
 **AUDIT: verify our test coverage and lock status against this spec.**
 
 ### Reference Files
+
 - `backend/src/__tests__/*` — 41 test files
 - `backend/docs/COMPLETED.md` — Phase 0-1 locked entries
 
 ### Audit Checklist
 
 #### Audit ✅
+
 - [x] Every route has input validation (Zod) — verified in Phase 1
 - [x] Every route has auth middleware — verified
 - [x] Every route has rate limiting — verified
@@ -559,6 +646,7 @@ All backend files locked. CI/CD green on every push.
 - [x] All external calls have timeout + fallback — verified
 
 #### Test Coverage ✅ (EXCEEDS TARGET)
+
 - [x] Auth: covered across middleware tests
 - [x] Crime engine: crimeEngine.test.ts (26 tests) + crimeService.test.ts (11 tests) + crimeModels.test.ts (28 tests)
 - [x] Jail/Hospital: tested through crimeService pre-flight checks
@@ -571,19 +659,25 @@ All backend files locked. CI/CD green on every push.
 - [x] Overall: 786 tests across 41 files (target was 600, exceeded by 31%)
 
 #### Lock Procedure ✅
+
 - [x] Backend files locked per COMPLETED.md convention
 - [x] Rule: New features = new files. Never reopen locked files unless critical security vulnerability.
 
 ### Gaps to Fill
+
 - [ ] Add explicit test for `allocateStatPoints()` when built (Phase 3 gap)
 - [ ] Add game_tick_log table + query (Phase 14)
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 7 — Frontend Foundation
+
 ## Status: ✅ AUDIT PASSED (already built)
+
 ## Target: Aug 3-9, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -592,6 +686,7 @@ Firebase connected. AuthContext exists. Dark theme applied.
 **AUDIT: verify existing frontend against this spec.**
 
 ### Reference Files
+
 - `frontend/src/App.tsx` — All routes, lazy loading, error boundary
 - `frontend/src/components/Shell.tsx` — Main layout (381 lines, sidebar nav + bottom mobile nav)
 - `frontend/src/components/Header.tsx` — Top bar
@@ -617,6 +712,7 @@ Firebase connected. AuthContext exists. Dark theme applied.
 ### Audit Checklist
 
 #### Design System ✅
+
 - [x] Dark theme (crime aesthetic)
 - [x] UI component library: Button, Modal, Toast, Skeleton, PageTransition, Icon, ConfirmModal, EmptyState
 - [x] StatCard component
@@ -624,22 +720,26 @@ Firebase connected. AuthContext exists. Dark theme applied.
 - [x] OdometerNumber (animated counter)
 
 #### Routing ✅
+
 - [x] React Router v7 (installed and configured)
 - [x] All 30+ routes defined with lazy loading
 - [x] ProtectedRoute + AdminRoute components
 - [x] 404 NotFound page
 
 #### API Client ✅
+
 - [x] Axios instance (`api.ts`) with base URL, token interceptor
 - [x] Typed service modules: admin.ts, crimes.ts, stats.ts, news.ts
 - [x] Timeout configured
 
 #### Auth Context ✅
+
 - [x] AuthContext + AuthProvider wrapping entire app
 - [x] useAuth() hook with currentUser, loading, login/logout/register
 - [x] Firebase Auth integration
 
 #### WebSocket ✅
+
 - [x] Socket.io client (`socket.ts`)
 - [x] useSocket() hook with auto-reconnect
 - [x] useNotifications() — real-time crime results, alerts
@@ -647,6 +747,7 @@ Firebase connected. AuthContext exists. Dark theme applied.
 - [x] `notification:new` handled in Shell.tsx
 
 #### Layout ✅
+
 - [x] Shell.tsx: sidebar (desktop) + bottom nav (mobile)
 - [x] Sections: MAIN, ECONOMY, CONTRACTS, SOCIAL, INFO
 - [x] Top bar with cash balance, nerve bar
@@ -654,14 +755,19 @@ Firebase connected. AuthContext exists. Dark theme applied.
 - [x] ErrorBoundary wrapping entire app
 
 ### Gaps to Fill
+
 - [ ] None — Phase 7 is complete and exceeds spec
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 8 — Frontend — Auth Flow
+
 ## Status: ✅ AUDIT PASSED (already built)
+
 ## Target: Aug 10-16, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -670,6 +776,7 @@ All in browser. Mobile works. No errors.
 **AUDIT: verify existing auth pages against this spec.**
 
 ### Reference Files
+
 - `frontend/src/pages/Landing.tsx` — 214 lines (hero, features, CTA, stats section)
 - `frontend/src/pages/Login.tsx` — 392 lines (email/password, Google SSO, forgot password link)
 - `frontend/src/pages/Register.tsx` — 656 lines (username, email, password, terms, age gate)
@@ -686,6 +793,7 @@ All in browser. Mobile works. No errors.
 ### Audit Checklist
 
 #### Landing Page ✅
+
 - [x] Hero section ("Build your empire" — or similar)
 - [x] Feature highlights (FeaturesSection + FeatureTile)
 - [x] Crime tier preview
@@ -695,6 +803,7 @@ All in browser. Mobile works. No errors.
 - [x] Mobile responsive (via Shell layout)
 
 #### Register Page ✅
+
 - [x] Username input with validation
 - [x] Email input
 - [x] Password input (min 8 chars)
@@ -707,6 +816,7 @@ All in browser. Mobile works. No errors.
 - [x] 656 lines — comprehensive
 
 #### Login Page ✅
+
 - [x] Email + password
 - [x] Google Sign-In button
 - [x] Forgot password link
@@ -715,6 +825,7 @@ All in browser. Mobile works. No errors.
 - [x] 392 lines — comprehensive
 
 #### Onboarding Flow ✅
+
 - [x] Step 1: Welcome (introduction)
 - [x] Step 2: Rules (no cheating, no multi-accounting)
 - [x] Step 3: Privacy + Terms (with links to full docs)
@@ -724,18 +835,24 @@ All in browser. Mobile works. No errors.
 - [x] 197 lines
 
 #### Additional ✅
+
 - [x] Cookie consent banner (CookieBanner.tsx)
 - [x] Legal page (318 lines covering TOS, Privacy, Cookies, Refund, Rules)
 
 ### Gaps to Fill
+
 - [ ] None — Phase 8 is complete
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 9 — Frontend — Core Game UI
+
 ## Status: ⚠️ AUDIT + FILL (60% built, stubs remain)
+
 ## Target: Aug 17-30, 2026 (2 weeks)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -744,6 +861,7 @@ Crimes → jail → hospital → regen → repeat.
 All real-time. Mobile responsive.
 
 ### Reference Files (Real Pages)
+
 - `frontend/src/pages/Home.tsx` — 188 lines (dashboard with stat bars, quick stats, activity)
 - `frontend/src/pages/Crimes.tsx` — 462 lines (tier grouping, crime cards, attempt + result modal)
 - `frontend/src/pages/Jail.tsx` — 161 lines (countdown timer, crime info, auto-redirect)
@@ -759,6 +877,7 @@ All real-time. Mobile responsive.
 ### Audit Checklist
 
 #### Dashboard ✅ (Home.tsx)
+
 - [x] Stat bars (nerve, energy, life, happiness) — real-time via WebSocket
 - [x] Quick stats (level, XP, cash, bank)
 - [x] Current status (active / jailed / hospitalized)
@@ -767,6 +886,7 @@ All real-time. Mobile responsive.
 - [x] Announcement banner
 
 #### Crimes Page ✅ (Crimes.tsx — 462 lines)
+
 - [x] Crime list grouped by tier
 - [x] Crime cards: name, description, nerve cost, reward range, success rate
 - [x] Tier tabs
@@ -777,6 +897,7 @@ All real-time. Mobile responsive.
 - [x] Insufficient nerve = button disabled
 
 #### Jail Page ✅ (Jail.tsx — 161 lines)
+
 - [x] "You are in jail" state
 - [x] Crime committed shown
 - [x] Countdown timer (real-time via WebSocket)
@@ -784,16 +905,19 @@ All real-time. Mobile responsive.
 - [x] All actions disabled
 
 #### Hospital Page ✅ (Hospital.tsx — 161 lines)
+
 - [x] "You are in the hospital" state
 - [x] Reason shown
 - [x] Countdown timer
 - [x] Auto-redirect on release
 
 #### Profile Page ❌ Not built
+
 - [ ] No Profile page exists
 - [ ] Needs to be built
 
 #### Settings Page ✅ (Settings.tsx — 237 lines)
+
 - [x] Account section
 - [x] Notifications section
 - [x] Privacy section
@@ -801,15 +925,17 @@ All real-time. Mobile responsive.
 - [x] Confirm dialog for delete
 
 ### Stub Pages to Fill
+
 These are 5-line placeholders that need real implementations when their backend exists:
 
-| Page | Lines | Priority | Backend Ready? |
-|------|-------|----------|---------------|
-| Gym.tsx | 5 | ⚠️ Fill | Needs backend |
-| Job.tsx | 5 | ⚠️ Fill | Needs backend |
-| City.tsx | 5 | Low | Needs backend |
+| Page     | Lines | Priority | Backend Ready? |
+| -------- | ----- | -------- | -------------- |
+| Gym.tsx  | 5     | ⚠️ Fill  | Needs backend  |
+| Job.tsx  | 5     | ⚠️ Fill  | Needs backend  |
+| City.tsx | 5     | Low      | Needs backend  |
 
 ### Gaps to Fill
+
 - [ ] Build Profile page (`/profile/:username`)
 - [ ] Fill Gym.tsx stub (when backend ready — Phase 3 gap)
 - [ ] Fill Job.tsx stub (when backend ready — Phase 3 gap)
@@ -820,9 +946,13 @@ These are 5-line placeholders that need real implementations when their backend 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 10 — Frontend — Advanced UI
+
 ## Status: ⚠️ AUDIT + FILL (stubs only, backends partially exist)
+
 ## Target: Aug 31 - Sep 13, 2026 (2 weeks)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -831,6 +961,7 @@ Leaderboards load fast. Pagination, search, sort all working.
 **AUDIT: 14 stub pages at 5 lines each need to be built.**
 
 ### Reference Files (All Stubs — 5 Lines Each)
+
 - `frontend/src/pages/BlackMarket.tsx` — 5 line placeholder
 - `frontend/src/pages/Properties.tsx` — 5 line placeholder
 - `frontend/src/pages/Travel.tsx` — 5 line placeholder
@@ -847,6 +978,7 @@ Leaderboards load fast. Pagination, search, sort all working.
 - `frontend/src/pages/Inventory.tsx` — 5 line placeholder
 
 ### Routes in Shell.tsx pointing to these stubs
+
 `/black-market` → BlackMarket.tsx stub
 `/properties` → Properties.tsx stub
 `/travel` → Travel.tsx stub
@@ -867,6 +999,7 @@ Leaderboards load fast. Pagination, search, sort all working.
 ### Audit Checklist
 
 #### Economy Pages ❌ (all stubs)
+
 - [ ] Bank — No stub, not wired in Shell
 - [ ] Black Market — Stub only
 - [ ] Properties — Stub only
@@ -875,6 +1008,7 @@ Leaderboards load fast. Pagination, search, sort all working.
 - [ ] Inventory — Stub only
 
 #### Social + Competitive ❌ (all stubs)
+
 - [ ] Leaderboards — No stub
 - [ ] Newspaper — Stub only
 - [ ] Calendar — Stub only
@@ -887,23 +1021,25 @@ Leaderboards load fast. Pagination, search, sort all working.
 - [ ] Events — Stub only
 
 ### Backend Dependency Map
-| Page | Backend Exists? | Backend References |
-|------|----------------|--------------------|
-| Black Market | ✅ Phase 4 | `routes/economy.ts`, `controllers/economy.ts` |
-| Properties | ✅ Phase 4 | `routes/economy.ts` |
-| Travel | ❌ Not built | — |
-| Inventory | ❌ Not built | — |
-| Company | ❌ Not built | — |
-| Missions | ❌ Not built | — |
-| Events | ❌ Not built | — |
-| Casino | ⚠️ Partial | `routes/casino.ts` exists |
-| Gang | ❌ Not built | — |
-| Forum | ❌ Not built | — |
-| Newspaper | ❌ Not built | — |
-| Leaderboards | ✅ Phase 3 | `routes/leaderboard.ts` |
-| Bank | ⚠️ Partial | `routes/payment.ts` (Phase 11) |
+
+| Page         | Backend Exists? | Backend References                            |
+| ------------ | --------------- | --------------------------------------------- |
+| Black Market | ✅ Phase 4      | `routes/economy.ts`, `controllers/economy.ts` |
+| Properties   | ✅ Phase 4      | `routes/economy.ts`                           |
+| Travel       | ❌ Not built    | —                                             |
+| Inventory    | ❌ Not built    | —                                             |
+| Company      | ❌ Not built    | —                                             |
+| Missions     | ❌ Not built    | —                                             |
+| Events       | ❌ Not built    | —                                             |
+| Casino       | ⚠️ Partial      | `routes/casino.ts` exists                     |
+| Gang         | ❌ Not built    | —                                             |
+| Forum        | ❌ Not built    | —                                             |
+| Newspaper    | ❌ Not built    | —                                             |
+| Leaderboards | ✅ Phase 3      | `routes/leaderboard.ts`                       |
+| Bank         | ⚠️ Partial      | `routes/payment.ts` (Phase 11)                |
 
 ### Action Plan (Priority Order)
+
 1. **Leaderboards** — backend exists, quick win
 2. **Black Market** — backend exists (economy routes), medium effort
 3. **Properties** — backend exists, medium effort
@@ -914,15 +1050,20 @@ Leaderboards load fast. Pagination, search, sort all working.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 11 — Payments + Legal
+
 ## Status: ⚠️ PARTIAL (Legal done, payments in skeleton)
+
 ## Target: Sep 14-20, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
 Can take real money safely. All legal pages live. GDPR implemented.
 
 ### Reference Files
+
 - `backend/src/workers.ts` — `paymentWebhookWorker` skeleton
 - `backend/src/routes/paymentRoutes.ts` — Payment routes
 - `backend/src/services/paymentService.ts` — Payment service
@@ -936,6 +1077,7 @@ Can take real money safely. All legal pages live. GDPR implemented.
 ### Audit Checklist
 
 #### Already Built ✅
+
 - [x] Lemon Squeezy webhook skeleton (`paymentWebhookWorker`)
 - [x] Payment routes (`paymentRoutes.ts`)
 - [x] Payment service (`paymentService.ts`)
@@ -950,9 +1092,10 @@ Can take real money safely. All legal pages live. GDPR implemented.
 - [x] Compliance roadmap (`backend/docs/compliance-roadmap.md`)
 
 ### Still to Build
+
 - [ ] Lemon Squeezy products created in dashboard (Contributor $7.99/mo, Black Card $4.99)
 - [ ] Checkout links wired to frontend
-- [ ] Webhook fully implemented: handle subscription_created, _renewed, _cancelled, order_created
+- [ ] Webhook fully implemented: handle subscription_created, \_renewed, \_cancelled, order_created
 - [ ] Upgrade page (`/upgrade`) with tier comparison table, live in Shell nav
 - [ ] Bank page (withdraw/deposit functionality) — this is the player-facing bank UI
 - [ ] Test payment flow end-to-end (sandbox → production)
@@ -960,9 +1103,13 @@ Can take real money safely. All legal pages live. GDPR implemented.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 12 — Admin Panel
+
 ## Status: ⚠️ PARTIAL (frontend page exists, route gaps remain)
+
 ## Target: Sep 21-27, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -971,6 +1118,7 @@ All admin actions logged.
 **AUDIT: Admin.tsx is 549 lines — comprehensive, but needs backend route parity.**
 
 ### Reference Files
+
 - `backend/src/routes/admin.ts` — Admin backend routes
 - `backend/src/middleware/requireAdmin.ts` — Admin auth middleware
 - `backend/src/services/shadowPunish.ts` — Shadow ban tiers
@@ -981,6 +1129,7 @@ All admin actions logged.
 ### Audit Checklist
 
 #### Backend Routes ✅
+
 - [x] `POST /admin/cheaters` — auto-detect cheating patterns
 - [x] `POST /admin/hard-ban` — permanent ban
 - [x] `POST /admin/shadow-ban` — stealth punishment
@@ -993,6 +1142,7 @@ All admin actions logged.
 - [x] Rate-limited admin routes
 
 #### Frontend Page ⚠️ (Admin.tsx — 549 lines, assessed as partial)
+
 - [x] Admin dashboard layout exists
 - [x] Admin API service exists
 - [ ] May not cover all backend routes (needs verification)
@@ -1001,6 +1151,7 @@ All admin actions logged.
 - [ ] Missing: monitoring views (tick log, error log, auth log, queue status)
 
 ### Gaps to Fill
+
 - [ ] Audit Admin.tsx against all admin backend routes for parity
 - [ ] Build game config editor (requires `game_config` table — post-launch)
 - [ ] Build announcements UI (requires `announcements` table — post-launch)
@@ -1009,9 +1160,13 @@ All admin actions logged.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 13 — Harden + Anti-Cheat Verify
+
 ## Status: ⚠️ RE-VERIFY (backend done, frontend partially hard)
+
 ## Target: Sep 28 - Oct 4, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -1019,6 +1174,7 @@ Game survives an angry player trying to break it.
 All abuse scenarios tested manually. Lighthouse > 80 on core pages.
 
 ### Reference Files
+
 - `backend/src/middleware/` — All 14 middleware files (anti-cheat, security, rate limiting)
 - `backend/src/services/trustEngine.ts` — Trust scoring engine
 - `backend/src/services/behaviorEngine.ts` — Behavior flagging
@@ -1037,6 +1193,7 @@ All abuse scenarios tested manually. Lighthouse > 80 on core pages.
 ### Audit Checklist
 
 #### Anti-Cheat Backend ✅ (Already verified in Phase 5)
+
 - [x] Trust engine: scored per user, dedup cooldown, factors (timing, success rate, earnings velocity)
 - [x] Behavior analysis: suspicious timing, unusual earnings, 24/7 activity, abnormal success rates
 - [x] Browser fingerprinting: SHA256 dual-hash, multi-account linking
@@ -1048,6 +1205,7 @@ All abuse scenarios tested manually. Lighthouse > 80 on core pages.
 - [x] Error handling: PG error mapping, Zod formatting, Sentry capture, no stack leaks
 
 #### Frontend Hardening ⚠️
+
 - [x] Error boundaries on every page (ErrorBoundary.tsx)
 - [x] Loading states (Skeleton.tsx, Spinner)
 - [x] Form validation in auth pages (Login, Register)
@@ -1058,6 +1216,7 @@ All abuse scenarios tested manually. Lighthouse > 80 on core pages.
 - [ ] Optimization: bundle size monitoring (need baseline)
 
 ### Still to Do (Phase 13 Work)
+
 - [ ] Manual abuse testing (13 scenarios):
   - [ ] Rapid-fire crime requests (rate limit test)
   - [ ] Negative/zero values in transactions
@@ -1081,15 +1240,20 @@ All abuse scenarios tested manually. Lighthouse > 80 on core pages.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 14 — Load Testing
+
 ## Status: 📋 BUILD
+
 ## Target: Oct 5-11, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
 Server handles simulated day-1 traffic. No crashes. DB pool never exhausts.
 
 ### Tasks
+
 - [ ] Install k6 + Artillery + clinic.js
 - [ ] Run ramp-up test (0→500 users)
 - [ ] Run crime spike test (100 concurrent /attempt)
@@ -1099,6 +1263,7 @@ Server handles simulated day-1 traffic. No crashes. DB pool never exhausts.
 - [ ] Document every change
 
 ### Pass Criteria
+
 - p95 < 500ms under 500 users
 - Error rate < 0.1%
 - DB pool never exhausts
@@ -1108,15 +1273,20 @@ Server handles simulated day-1 traffic. No crashes. DB pool never exhausts.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 15 — Security Audit
+
 ## Status: 📋 BUILD
+
 ## Target: Oct 12-18, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
 OWASP ZAP clean. All critical + high findings fixed.
 
 ### Tasks
+
 - [ ] OWASP ZAP full active scan on all routes
 - [ ] Fix all Critical + High findings
 - [ ] npm audit — fix all critical/high CVEs
@@ -1126,9 +1296,13 @@ OWASP ZAP clean. All critical + high findings fixed.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 16 — VPS + Deployment
+
 ## Status: 📋 BUILD (BLOCKED: need credit card)
+
 ## Target: Oct 19-25, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -1136,6 +1310,7 @@ undercity.online is live on Hetzner VPS. HTTPS working.
 CI/CD auto-deploys. Rollback tested.
 
 ### Tasks
+
 - [ ] Get credit card (blocker for this phase)
 - [ ] Buy Hetzner CX22 (€5/mo)
 - [ ] Server hardening: non-root user, UFW, fail2ban, unattended upgrades, Docker
@@ -1150,9 +1325,13 @@ CI/CD auto-deploys. Rollback tested.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 17 — Staging + Internal QA
+
 ## Status: 📋 BUILD
+
 ## Target: Oct 26 - Nov 1, 2026 (1 week)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -1160,6 +1339,7 @@ You personally complete the full game loop on live VPS.
 Every page loads. Every action works. No P0/P1 bugs.
 
 ### QA Checklist
+
 - [ ] Full auth flow: register, verify, login, logout, Google SSO, forgot password
 - [ ] Core game loop: view crimes, commit (success/failure/crit fail), get jailed, serve time, regen
 - [ ] Economy: deposit, withdraw, transfer, list on market, buy, cancel, verify transaction history
@@ -1168,6 +1348,7 @@ Every page loads. Every action works. No P0/P1 bugs.
 - [ ] Mobile: all above at 375px, navigation, forms usable
 
 ### Bug Triage
+
 - P0: fix before beta opens
 - P1: fix in first week of beta
 - P2/P3: log, fix after launch
@@ -1175,9 +1356,13 @@ Every page loads. Every action works. No P0/P1 bugs.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 18 — Beta
+
 ## Status: 📋 BUILD
+
 ## Target: Nov 2-30, 2026 (4 weeks)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
@@ -1185,35 +1370,42 @@ Every page loads. Every action works. No P0/P1 bugs.
 < 5 P1 bugs by end of week 2. Retention > 40% day 1→2.
 
 ### Schedule
-| Week | Dates | Players | Focus |
-|------|-------|---------|-------|
-| 1 | Nov 2-8 | 50 | Monitor + fix P0 in < 2h |
-| 2 | Nov 9-15 | 200 | Upgrade VPS to CX32, daily bug fixes |
-| 3 | Nov 16-22 | 500 | Economy balance pass |
-| 4 | Nov 23-30 | Close | Fix remaining P1s, final backup, prep launch content |
+
+| Week | Dates     | Players | Focus                                                |
+| ---- | --------- | ------- | ---------------------------------------------------- |
+| 1    | Nov 2-8   | 50      | Monitor + fix P0 in < 2h                             |
+| 2    | Nov 9-15  | 200     | Upgrade VPS to CX32, daily bug fixes                 |
+| 3    | Nov 16-22 | 500     | Economy balance pass                                 |
+| 4    | Nov 23-30 | Close   | Fix remaining P1s, final backup, prep launch content |
 
 ### Success Metrics
-| Metric | Target |
-|--------|--------|
-| Onboarding completion | > 80% |
-| First crime | > 70% |
-| Day 2 retention | > 40% |
-| Day 7 retention | > 20% |
-| P0 bugs after day 3 | 0 |
-| P1 bugs end of beta | < 5 open |
+
+| Metric                | Target   |
+| --------------------- | -------- |
+| Onboarding completion | > 80%    |
+| First crime           | > 70%    |
+| Day 2 retention       | > 40%    |
+| Day 7 retention       | > 20%    |
+| P0 bugs after day 3   | 0        |
+| P1 bugs end of beta   | < 5 open |
 
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 19 — Pre-Launch Polish
+
 ## Status: 📋 BUILD
+
 ## Target: Dec 1-14, 2026 (2 weeks)
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
 Everything is green. Dry run passes. Ready to press the button.
 
 ### Week 1 (Dec 1-7): Bug Fixes + Polish
+
 - [ ] Fix all remaining P1 bugs from beta
 - [ ] Final Lighthouse audit (all pages > 80)
 - [ ] Final mobile audit (375px)
@@ -1225,6 +1417,7 @@ Everything is green. Dry run passes. Ready to press the button.
 - [ ] Final backup tested
 
 ### Week 2 (Dec 8-14): Soft Launch + Final Checks
+
 - [ ] Dec 8-10: Discord soft launch
 - [ ] Dec 11: All systems check (VPS, Redis, PG, queues, tick, CI/CD, backups, UptimeRobot, Sentry, PostHog)
 - [ ] Dec 12-13: Prepare launch content (Reddit posts, Twitter thread, email blast, ProductHunt blurb)
@@ -1233,15 +1426,20 @@ Everything is green. Dry run passes. Ready to press the button.
 ---
 
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 ## PHASE 20 — PUBLIC LAUNCH 🚀
+
 ## Status: 📋 BUILD
+
 ## Target: December 15, 2026 00:00 UTC
+
 ## ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 **DONE SIGNAL:**
 5,000 registered players by end of day.
 
 ### Launch Sequence
+
 - [ ] 00:00 — Remove beta restrictions
 - [ ] 00:01 — ProductHunt goes live
 - [ ] 00:05 — Twitter launch thread
@@ -1251,52 +1449,58 @@ Everything is green. Dry run passes. Ready to press the button.
 - [ ] 00:30 — Discord watch party starts
 
 ### Day 1 Priorities
+
 - Monitor Sentry + VPS every 30 min
 - Fix P0 bugs immediately (no features)
 - Post milestone updates (500, 1k, 2k players)
 
 ### Day 1 Targets
-| Metric | Target |
-|--------|--------|
-| Registered | 5,000 |
-| ProductHunt ranking | Top 5 |
-| Uptime | > 99% |
-| P0 bugs | 0 |
+
+| Metric              | Target |
+| ------------------- | ------ |
+| Registered          | 5,000  |
+| ProductHunt ranking | Top 5  |
+| Uptime              | > 99%  |
+| P0 bugs             | 0      |
 
 ---
 
 ## GAME ECONOMY — LOCKED
 
 ### Crime Reward Ladder
-| Tier | Name | Crimes | Nerve | Reward Range | Crit Fail |
-|------|------|--------|-------|-------------|-----------|
-| 1 | Street | 5 | 2-6 | $0 → $5k | 5-25% cash, cap $2k |
-| 2 | Hustle | 5 | 7-11 | $5k → $50k | 10-35% cash, cap $30k |
-| 3 | Organized | 5 | 12-16 | $50k → $500k | CAN go negative |
-| 4 | Serious | 5 | 17-21 | $500k → $2.5M | CAN go negative |
-| 5 | Elite | 5 | 22-26 | $2.5M → $10M | CAN go negative |
+
+| Tier | Name      | Crimes | Nerve | Reward Range  | Crit Fail             |
+| ---- | --------- | ------ | ----- | ------------- | --------------------- |
+| 1    | Street    | 5      | 2-6   | $0 → $5k      | 5-25% cash, cap $2k   |
+| 2    | Hustle    | 5      | 7-11  | $5k → $50k    | 10-35% cash, cap $30k |
+| 3    | Organized | 5      | 12-16 | $50k → $500k  | CAN go negative       |
+| 4    | Serious   | 5      | 17-21 | $500k → $2.5M | CAN go negative       |
+| 5    | Elite     | 5      | 22-26 | $2.5M → $10M  | CAN go negative       |
 
 ### Tier Unlocks
+
 | Tier | Unlock Level |
-|------|-------------|
-| 1 | Level 1 |
-| 2 | Level 5 |
-| 3 | Level 10 |
-| 4 | Level 15 |
-| 5 | Level 20 |
+| ---- | ------------ |
+| 1    | Level 1      |
+| 2    | Level 5      |
+| 3    | Level 10     |
+| 4    | Level 15     |
+| 5    | Level 20     |
 
 ### Payment Tier Perks
-| Tier | Price | Nerve Regen | Badge |
-|------|-------|-------------|-------|
-| Free | $0 | 1.0x | None |
-| Contributor | $7.99/mo | 1.25x | ✓ |
-| Black Card | $4.99 once | 1.5x | ✓ |
+
+| Tier        | Price      | Nerve Regen | Badge |
+| ----------- | ---------- | ----------- | ----- |
+| Free        | $0         | 1.0x        | None  |
+| Contributor | $7.99/mo   | 1.25x       | ✓     |
+| Black Card  | $4.99 once | 1.5x        | ✓     |
 
 ---
 
 ## POST-LAUNCH BACKLOG
 
 ### Near-term (Jan-Mar 2027)
+
 - Player reporting system
 - Action timing analysis
 - Crime specials / subdivided outcomes
@@ -1305,12 +1509,14 @@ Everything is green. Dry run passes. Ready to press the button.
 - Hospital from PvP attacks
 
 ### Mid-term (Apr-Jun 2027)
+
 - Gang Wars (faction vs faction)
 - Properties (passive income)
 - Travel system (cities)
 - Back Alley (underground market)
 
 ### Long-term (Jul 2027+)
+
 - Casino
 - Company system
 - Newspaper (player-run)
@@ -1322,28 +1528,33 @@ Everything is green. Dry run passes. Ready to press the button.
 ## CURRENT SNAPSHOT (June 2026)
 
 ### Test Suite
-| Layer | Test Files | Tests | Status |
-|-------|-----------|-------|--------|
-| Backend (Vitest) | 41 | 786 | ✅ All passing |
-| Frontend (Vitest) | 13 | 147 | ✅ All passing |
-| **Total** | **54** | **933** | **All green** |
+
+| Layer             | Test Files | Tests   | Status         |
+| ----------------- | ---------- | ------- | -------------- |
+| Backend (Vitest)  | 41         | 786     | ✅ All passing |
+| Frontend (Vitest) | 13         | 147     | ✅ All passing |
+| **Total**         | **54**     | **933** | **All green**  |
 
 ### Frontend Build
+
 `npm run build` → 1.2s. Zero TypeScript errors, zero ESLint warnings.
 
 ### What's Real vs What's Stub
-| Type | Count | List |
-|------|-------|------|
-| Real pages (100+ lines) | 20 | Home, Crimes, Jail, Hospital, Landing, Login, Register, Onboarding, Settings, Legal, Admin, Bank, BlackMarket, Inventory, Leaderboard, Profile, NotFound, DevOnboardingPreview, FederalJail |
-| Stub pages (5 lines) | 16 | Calendar, Casino, City, Company, Events, Forum, Gang, GangWars, Gym, Job, LinkedGangs, Missions, Newspaper, Properties, Travel, Support |
-| Not wired | 0 | All pages have routes |
+
+| Type                    | Count | List                                                                                                                                                                                        |
+| ----------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Real pages (100+ lines) | 20    | Home, Crimes, Jail, Hospital, Landing, Login, Register, Onboarding, Settings, Legal, Admin, Bank, BlackMarket, Inventory, Leaderboard, Profile, NotFound, DevOnboardingPreview, FederalJail |
+| Stub pages (5 lines)    | 16    | Calendar, Casino, City, Company, Events, Forum, Gang, GangWars, Gym, Job, LinkedGangs, Missions, Newspaper, Properties, Travel, Support                                                     |
+| Not wired               | 0     | All pages have routes                                                                                                                                                                       |
 
 ### New Backend Routes (unlocked, new files)
+
 - `backend/src/routes/leaderboardRoutes.ts` — GET /leaderboard/:type (level/money/crimes/points)
 - `backend/src/routes/profileRoutes.ts` — GET /profile/:username (public player profile + crime stats)
 - `backend/src/services/leaderboardService.ts` — Leaderboard queries
 
 ### New Frontend Services
+
 - `frontend/src/services/bank.ts` — Balance, deposit, withdraw, transfer, history
 - `frontend/src/services/market.ts` — Browse, buy, list, cancel, my-listings
 - `frontend/src/services/inventory.ts` — Get inventory, use, drop
@@ -1351,6 +1562,7 @@ Everything is green. Dry run passes. Ready to press the button.
 - `frontend/src/services/profile.ts` — Get player profile
 
 ### New Frontend Pages
+
 - `frontend/src/pages/Bank.tsx` + `Bank.css` — 5 tabs (balance/deposit/withdraw/transfer/history)
 - `frontend/src/pages/BlackMarket.tsx` + `BlackMarket.css` — Browse + My Listings tabs, search, filter, buy, list items
 - `frontend/src/pages/Inventory.tsx` + `Inventory.css` — Category filter, use/drop with quantity modal
@@ -1358,6 +1570,7 @@ Everything is green. Dry run passes. Ready to press the button.
 - `frontend/src/pages/Profile.tsx` + `Profile.css` — Player stats, crime stats, activity
 
 ### Ops Scripts Ready (phases 13-20)
+
 - `tests/load/ramp-up.js` — k6 ramp 0→500 users
 - `tests/load/crime-spike.js` — k6 crime endpoint spike
 - `tests/load/websocket-test.js` — k6 500 concurrent WS connections
@@ -1371,25 +1584,27 @@ Everything is green. Dry run passes. Ready to press the button.
 - `docs/LAUNCH_CHECKLIST.md` — Launch sequence + monitoring
 
 ### Backend Lock Status
+
 All files in: `middleware/`, `services/`, `controllers/`, `routes/`, `utils/`, `config/`, `models/`, `queues/`, `scripts/` are **LOCKED**. New features = new files (leaderboard, profile routes created as new files).
 
 ---
 
 ## COST BREAKDOWN
 
-| Item | Cost |
-|------|------|
-| Hetzner CX32 (after Beta wk2) | €15/mo |
-| Domain (annual ÷ 12) | ~€1.25/mo |
-| Hetzner Snapshots | €2/mo |
-| Resend (if > 3k emails) | $0-20/mo |
-| Sentry (if > 5k errors) | $0-26/mo |
-| Firebase (if > 10k MAU) | $0-25/mo |
-| **Total at launch** | **€18-65/mo** |
+| Item                          | Cost          |
+| ----------------------------- | ------------- |
+| Hetzner CX32 (after Beta wk2) | €15/mo        |
+| Domain (annual ÷ 12)          | ~€1.25/mo     |
+| Hetzner Snapshots             | €2/mo         |
+| Resend (if > 3k emails)       | $0-20/mo      |
+| Sentry (if > 5k errors)       | $0-26/mo      |
+| Firebase (if > 10k MAU)       | $0-25/mo      |
+| **Total at launch**           | **€18-65/mo** |
 
 ### Break-Even
-| Source | Needed |
-|--------|--------|
-| Contributor ($7.99/mo sub) | 3 subscribers |
-| Black Card ($4.99 one-time) | 5 sales |
-| **Break even** | **< 10 paying players** |
+
+| Source                      | Needed                  |
+| --------------------------- | ----------------------- |
+| Contributor ($7.99/mo sub)  | 3 subscribers           |
+| Black Card ($4.99 one-time) | 5 sales                 |
+| **Break even**              | **< 10 paying players** |

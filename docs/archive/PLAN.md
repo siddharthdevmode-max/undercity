@@ -9,20 +9,20 @@
 
 ## PHASE SUMMARY
 
-| Phase | Theme | Status | Tests |
-|-------|-------|--------|-------|
-| **0** | Project Foundation | ✅ COMPLETE | 558/558 |
-| **1** | Core Backend (Auth, Crime, Economy) | ✅ COMPLETE | 786/786 |
-| **1.5** | Production Scaling (1000 users) | ✅ COMPLETE | 786/786 |
-| **2** | Social & Communication | 🔜 Next | — |
-| **3** | Player Progression | 📋 Planned | — |
-| **4** | PvP & Combat | 📋 Planned | — |
-| **5** | Properties & Economy | 📋 Planned | — |
-| **6** | Events & Community | 📋 Planned | — |
-| **7** | Frontend & Mobile | 📋 Planned | — |
-| **8** | Monetization & Payments | 📋 Planned | — |
-| **9** | Global Launch & Compliance | 📋 Planned | — |
-| **10** | Post-Launch Operations | 📋 Planned | — |
+| Phase   | Theme                               | Status      | Tests   |
+| ------- | ----------------------------------- | ----------- | ------- |
+| **0**   | Project Foundation                  | ✅ COMPLETE | 558/558 |
+| **1**   | Core Backend (Auth, Crime, Economy) | ✅ COMPLETE | 786/786 |
+| **1.5** | Production Scaling (1000 users)     | ✅ COMPLETE | 786/786 |
+| **2**   | Social & Communication              | 🔜 Next     | —       |
+| **3**   | Player Progression                  | 📋 Planned  | —       |
+| **4**   | PvP & Combat                        | 📋 Planned  | —       |
+| **5**   | Properties & Economy                | 📋 Planned  | —       |
+| **6**   | Events & Community                  | 📋 Planned  | —       |
+| **7**   | Frontend & Mobile                   | 📋 Planned  | —       |
+| **8**   | Monetization & Payments             | 📋 Planned  | —       |
+| **9**   | Global Launch & Compliance          | 📋 Planned  | —       |
+| **10**  | Post-Launch Operations              | 📋 Planned  | —       |
 
 ---
 
@@ -31,6 +31,7 @@
 **Goal:** Buildable, testable, deployable project skeleton.
 
 ### Backend
+
 - Node.js + Express + TypeScript project initialized
 - PostgreSQL connection with pg.Pool (tunable: 75 conns default)
 - Redis connection with ioredis (lazy connect + retry strategy)
@@ -57,11 +58,13 @@
 - Cluster mode support (multi-core)
 
 ### Frontend
+
 - React + TypeScript + Vite project initialized
 - Basic routing structure
 - Landing page
 
 ### Infrastructure
+
 - Docker Compose (dev + prod)
 - Nginx config (dev + prod)
 - ESLint + Prettier + Commitlint
@@ -69,6 +72,7 @@
 - DEPLOYMENT.md, RUNBOOK.md, BCP.md, COST.md
 
 ### DONE SIGNAL
+
 - `npm run build` → 0 errors
 - `npx tsc --noEmit` → 0 errors
 - `npm test` → 558/558 passing
@@ -82,26 +86,28 @@
 **Goal:** All core game routes, services, and models fully hardened — validated, idempotent, rate-limited, tested.
 
 ### Routes (15) — All Wired
-| Route | Validation | Idempotency | Rate Limit | Auth |
-|-------|-----------|-------------|------------|------|
-| `auth/sync` | ✅ | — | ✅ authSyncLimiter | Firebase |
-| `auth/me` | ✅ | — | ✅ authMeLimiter | Firebase |
-| `auth/username-check` | ✅ | — | ✅ usernameCheckLimiter | IP |
-| `crimes` GET | ✅ | — | — | Firebase |
-| `crimes/attempt` POST | ✅ | ✅ | ✅ crimeLimiter | Firebase + Turnstile + Challenge |
-| `stats` | ✅ | — | ✅ statsLimiter | Firebase |
-| `challenge` | ✅ | — | ✅ challengeLimiter | Firebase |
-| `admin/*` | ✅ | — | ✅ adminLimiter | Firebase + Admin |
-| `gdpr/*` | ✅ | — | ✅ gdprLimiter | Firebase |
-| `mfa/*` | ✅ | — | ✅ mfaLimiter | Firebase |
-| `support/*` | ✅ | — | ✅ supportLimiter | Firebase |
-| `payments/*` | ✅ | — | ✅ paymentLimiter | Firebase |
-| `bank/*` | ✅ | ✅ | ✅ bankLimiter | Firebase |
-| `market/*` | ✅ | ✅ | ✅ marketLimiter | Firebase |
-| `inventory/*` | ✅ | ✅ | ✅ inventoryLimiter | Firebase |
-| `referral/*` | ✅ | ✅ | ✅ referralLimiter | Firebase |
+
+| Route                 | Validation | Idempotency | Rate Limit              | Auth                             |
+| --------------------- | ---------- | ----------- | ----------------------- | -------------------------------- |
+| `auth/sync`           | ✅         | —           | ✅ authSyncLimiter      | Firebase                         |
+| `auth/me`             | ✅         | —           | ✅ authMeLimiter        | Firebase                         |
+| `auth/username-check` | ✅         | —           | ✅ usernameCheckLimiter | IP                               |
+| `crimes` GET          | ✅         | —           | —                       | Firebase                         |
+| `crimes/attempt` POST | ✅         | ✅          | ✅ crimeLimiter         | Firebase + Turnstile + Challenge |
+| `stats`               | ✅         | —           | ✅ statsLimiter         | Firebase                         |
+| `challenge`           | ✅         | —           | ✅ challengeLimiter     | Firebase                         |
+| `admin/*`             | ✅         | —           | ✅ adminLimiter         | Firebase + Admin                 |
+| `gdpr/*`              | ✅         | —           | ✅ gdprLimiter          | Firebase                         |
+| `mfa/*`               | ✅         | —           | ✅ mfaLimiter           | Firebase                         |
+| `support/*`           | ✅         | —           | ✅ supportLimiter       | Firebase                         |
+| `payments/*`          | ✅         | —           | ✅ paymentLimiter       | Firebase                         |
+| `bank/*`              | ✅         | ✅          | ✅ bankLimiter          | Firebase                         |
+| `market/*`            | ✅         | ✅          | ✅ marketLimiter        | Firebase                         |
+| `inventory/*`         | ✅         | ✅          | ✅ inventoryLimiter     | Firebase                         |
+| `referral/*`          | ✅         | ✅          | ✅ referralLimiter      | Firebase                         |
 
 ### Services (12) — All Tested
+
 - crimeEngine, crimeService
 - trustEngine, trustRecovery
 - nerveService, bankService
@@ -112,6 +118,7 @@
 - immunityCheck, gameTick
 
 ### Middleware (14) — All Tested
+
 - firebaseAuth, banCheck, rateLimiter
 - idempotency, validate, cacheHeaders
 - errorHandler, securityMiddleware
@@ -120,6 +127,7 @@
 - requestId, internalOnly
 
 ### Migrations (23) — All Rollback-Safe
+
 - Users, crimes, crime_specials, user_crime_progress, user_crime_specials
 - Auth logs, device fingerprints, UAC violations
 - Bank transactions, market listings, user inventory
@@ -129,6 +137,7 @@
 - Tiers (user_tier_enum, tier columns, nerve regen timestamp)
 
 ### DONE SIGNAL
+
 - All routes validated, idempotent, rate-limited
 - 0 raw Error throws in route handlers
 - 786/786 tests passing
@@ -142,6 +151,7 @@
 **Goal:** Handle 1000 concurrent users without degradation.
 
 ### Changes
+
 - DB pool: 20 → 75 connections (env-configurable)
 - Dedicated game tick pool (5 conns, never starves user requests)
 - Redis user cache (15s TTL, reduces redundant SELECTs by ~80%)
@@ -150,6 +160,7 @@
 - Both pools exposed in health metrics + Prometheus
 
 ### Capacity Estimate
+
 - 75 conns × 4 cluster workers = 300 total connections
 - ~3,800 crimes/sec theoretical throughput
 - Tick pool isolated — never competes with user requests
@@ -161,6 +172,7 @@
 **Goal:** Players can form groups, chat, and communicate.
 
 ### Backend
+
 - **Factions system**
   - CRUD: create, disband, leave
   - Membership: invite, accept, kick, rank management
@@ -186,6 +198,7 @@
   - Page views tracked for ad revenue (future)
 
 ### Database
+
 - `factions` table
 - `faction_members` table
 - `faction_bank_transactions` table
@@ -194,18 +207,21 @@
 - `notifications` table
 
 ### Frontend
+
 - Faction management page
 - Chat panel (collapsible sidebar)
 - Notification dropdown/bell icon
 - Newspaper page
 
 ### Security
+
 - Chat rate limiting per-user (Redis)
 - Anti-spam: max 10 messages per 10 seconds
 - /report creates support ticket automatically
 - Faction invite spam prevention (5 invites/hr per user)
 
 ### DONE SIGNAL
+
 - Create/disband/join/leave faction works
 - Chat messages delivered via Socket.io in <200ms
 - Newspaper generates 5+ headlines daily
@@ -218,6 +234,7 @@
 **Goal:** Players can work, train, study, and grow their character.
 
 ### Backend
+
 - **Job system**
   - List available jobs (unlocked by level + stats)
   - Work action: 1x per day, reward = salary + bonus based on stats
@@ -240,6 +257,7 @@
   - Skill levels unlock special crime variants
 
 ### Database
+
 - `jobs` table (with tiers, requirements, bonuses)
 - `user_jobs` table (current job, start date, promotions)
 - `gym_sessions` table (log with stat gains)
@@ -249,12 +267,14 @@
 - `user_skills` table (levels, XP)
 
 ### Frontend
+
 - Job page (list jobs, work button, promotion progress)
 - Gym page (select stat, train button, energy cost display)
 - Education page (course catalog, enrollment, progress timer)
 - Skills page (tree/grid view, XP bars)
 
 ### DONE SIGNAL
+
 - 6+ jobs across 3 tiers working end-to-end
 - Gym training correctly deducts energy and grants stats
 - 5+ education courses with real-time completion
@@ -267,6 +287,7 @@
 **Goal:** Players can attack each other, steal, and fight for reputation.
 
 ### Backend
+
 - **Attack system**
   - Nerve cost per attack (15 nerve default)
   - Target must be online OR last seen < 60 min
@@ -289,6 +310,7 @@
   - Winner gets temporary territory bonus (5% more money from crimes)
 
 ### Database
+
 - `pvp_attacks` table
 - `pvp_rankings` table (seasonal leaderboard)
 - `hospital_records` table
@@ -296,6 +318,7 @@
 - `war_attacks` table
 
 ### Frontend
+
 - Attack page (target search, stat comparison, execute)
 - Attack log (incoming/outgoing)
 - Hospital page (recovery timer, revive button)
@@ -303,6 +326,7 @@
 - War status dashboard
 
 ### Security
+
 - Cooldown: cannot attack same target within 15 min
 - Hospital: cannot be attacked
 - Jail: cannot be attacked
@@ -311,6 +335,7 @@
 - Max attacks per day: 100 (prevent botting)
 
 ### DONE SIGNAL
+
 - Full attack cycle works: select target → attack → result → loot/hospital
 - Hospital recovery with revive works
 - Faction wars with scoring work
@@ -323,6 +348,7 @@
 **Goal:** Players can own property, invest, and build wealth.
 
 ### Backend
+
 - **Properties system**
   - Types: shack, apartment, house, mansion, penthouse
   - Pricing: 50k to 50M
@@ -345,6 +371,7 @@
   - Dividend payments
 
 ### Database
+
 - `properties` table with upgrade tracking
 - `property_types` table (definitions)
 - `rental_contracts` table
@@ -352,11 +379,13 @@
 - `stock_portfolios` table
 
 ### Frontend
+
 - Property page (buy, view, upgrade, set rent)
 - Rental market listings
 - Stock page (watchlist, buy/sell, portfolio)
 
 ### DONE SIGNAL
+
 - 5 property types purchasable with correct benefits
 - Rental contracts work (income + expiry)
 - Money sink/funnel ratio within 0.9-1.1 range
@@ -369,6 +398,7 @@
 **Goal:** Daily/weekly events, competitions, and community features.
 
 ### Backend
+
 - **Event system**
   - Scheduled events (calendar)
   - Recurring: daily bonuses, weekly tournaments
@@ -393,6 +423,7 @@
   - Privacy controls
 
 ### Database
+
 - `calendar_events` table
 - `leaderboard_snapshots` table (historical)
 - `achievements` table (definitions)
@@ -400,12 +431,14 @@
 - `activity_feed` table
 
 ### Frontend
+
 - Calendar page with event list
 - Leaderboard page (filterable by category + season)
 - Achievements page (grid with progress bars)
 - Activity feed on profile page
 
 ### DONE SIGNAL
+
 - Calendar displays events + sends reminders
 - Leaderboards update in real-time, season reset works
 - 20+ achievements across 5 categories
@@ -418,6 +451,7 @@
 **Goal:** Polished frontend experience, responsive across devices.
 
 ### Frontend Architecture
+
 - Migrate from demo/Vite scaffold to production React app
 - Implement proper state management (Zustand)
 - Implement React Query for API caching
@@ -425,28 +459,30 @@
 - Dark theme (matching crime MMO aesthetic)
 
 ### Pages (18 total)
-| Page | Priority | Notes |
-|------|----------|-------|
-| Landing | P0 | Marketing page, login/register |
-| Home | P0 | Dashboard with stats, quick actions |
-| City | P0 | Location map (Phase 1-2) |
-| Crimes | P0 | Crime list + execute (existing) |
-| Job | P1 | Work + promotion |
-| Gym | P1 | Training interface |
-| Education | P2 | Course catalog + progress |
-| Hospital | P1 | Recovery + revive |
-| Jail | P2 | Bail + prison labor |
-| Casino | P3 | Mini-games (gated by compliance) |
-| Properties | P2 | Own + rental market |
-| Faction | P2 | Management + roster |
-| Newspaper | P1 | Headlines + classifieds |
-| Calendar | P2 | Events |
-| Profile | P0 | Stats, achievements, activity |
-| Attack Log | P1 | PvP history |
-| Settings | P0 | Preferences, MFA, GDPR |
-| Hall of Fame | P2 | Leaderboards |
+
+| Page         | Priority | Notes                               |
+| ------------ | -------- | ----------------------------------- |
+| Landing      | P0       | Marketing page, login/register      |
+| Home         | P0       | Dashboard with stats, quick actions |
+| City         | P0       | Location map (Phase 1-2)            |
+| Crimes       | P0       | Crime list + execute (existing)     |
+| Job          | P1       | Work + promotion                    |
+| Gym          | P1       | Training interface                  |
+| Education    | P2       | Course catalog + progress           |
+| Hospital     | P1       | Recovery + revive                   |
+| Jail         | P2       | Bail + prison labor                 |
+| Casino       | P3       | Mini-games (gated by compliance)    |
+| Properties   | P2       | Own + rental market                 |
+| Faction      | P2       | Management + roster                 |
+| Newspaper    | P1       | Headlines + classifieds             |
+| Calendar     | P2       | Events                              |
+| Profile      | P0       | Stats, achievements, activity       |
+| Attack Log   | P1       | PvP history                         |
+| Settings     | P0       | Preferences, MFA, GDPR              |
+| Hall of Fame | P2       | Leaderboards                        |
 
 ### Mobile
+
 - Responsive design for all pages
 - Touch-friendly interactions
 - PWA support (offline fallback, install prompt)
@@ -454,12 +490,14 @@
 - Reduced data mode (compress images, lazy load)
 
 ### Performance Targets
+
 - First Contentful Paint: <1.5s
 - Time to Interactive: <3s
 - Lighthouse score: >85 all categories
 - Bundle size: <200KB initial JS
 
 ### DONE SIGNAL
+
 - All 18 pages built and responsive
 - Lighthouse score >85
 - PWA installable with push notifications
@@ -472,6 +510,7 @@
 **Goal:** Generate revenue while keeping the game fair.
 
 ### Payment System (Lemon Squeezy — existing skeleton)
+
 - **Black Card (Citizen tier)**: $4.99 one-time, 31 days
   - Perks: faster energy regen, exclusive crime line
 - **Contributor**: $7.99/month subscription
@@ -483,6 +522,7 @@
   - No exclusive weapons/stats from paid tiers
 
 ### Implementation
+
 - Complete Lemon Squeezy webhook handling (existing skeleton)
 - Webhook worker: process subscription lifecycle
 - Tier grant/expiry ties into existing game tick
@@ -490,6 +530,7 @@
 - Refund handling: revoke tier, log in admin audit
 
 ### Economy Guardrails
+
 - Daily purchase cap: $50/user/day
 - No direct purchase of in-game currency
 - Black Card is one-time — cannot stack
@@ -498,17 +539,20 @@
 - Children (under 18) cannot purchase — gated by DOB
 
 ### Accounting
+
 - Payment logs table (existing)
 - Monthly revenue reports
 - Failed payment retry logic (3 attempts)
 - Grace period: 7 days after payment failure before tier revoked
 
 ### Razorpay (India — Phase 8.5)
+
 - UPI + cards + netbanking
 - Indian pricing: ₹299 citizen, ₹499 contributor
 - Separate webhook processing
 
 ### DONE SIGNAL
+
 - Lemon Squeezy webhook processes subscriptions end-to-end
 - Tier grants auto-expire and renew
 - Purchase cap enforced
@@ -522,6 +566,7 @@
 **Goal:** Legally launch in target markets with full compliance.
 
 ### Legal
+
 - [ ] Lawyer review (India cyber-law, ₹3-5k)
 - [ ] Register proprietorship or Pvt Ltd
 - [ ] GST registration (if revenue > ₹20L/year)
@@ -534,6 +579,7 @@
 - [ ] TOS + Privacy Policy → Version 2.0 with all addendums
 
 ### Infrastructure
+
 - [ ] Move from Render to dedicated VPS (Hetzner CX22: $8.59/mo)
 - [ ] Database SSL enabled (SWAP_ON_VPS)
 - [ ] PgBouncer for connection pooling
@@ -544,6 +590,7 @@
 - [ ] Incident response drills
 
 ### Security
+
 - [ ] External pen test (recommended) or automated security scan
 - [ ] Firebase security rules audit
 - [ ] Rate limits tuned based on beta traffic
@@ -552,6 +599,7 @@
 - [ ] DDoS mitigation plan tested
 
 ### Launch Sequence
+
 1. **Closed Beta**: ≤50 invite users, 2 weeks
    - Monitor error rates, DB load, response times
    - Collect feedback through support tickets
@@ -564,6 +612,7 @@
    - War room: all alerts on high
 
 ### Soft Launch Metrics
+
 - P95 response time < 500ms
 - Error rate < 0.1%
 - DB CPU < 50%
@@ -572,6 +621,7 @@
 - D1 retention (day 1) > 40%
 
 ### DONE SIGNAL
+
 - All legal docs signed and published
 - Infrastructure hardened and tested
 - Beta run with 50+ users, all metrics green
@@ -584,12 +634,14 @@
 **Goal:** Keep the game running, growing, and financially sustainable.
 
 ### Live Operations
+
 - **Daily**: Health check, error log review, backup verification
 - **Weekly**: User growth review, economy metrics, cost tracking
 - **Monthly**: Leaderboard reset, revenue report, content update
 - **Quarterly**: Feature release, infrastructure review, security audit
 
 ### Content Pipeline
+
 - New crimes: 5 per month
 - New items: 3 per month
 - Limited-time events: 1 per month
@@ -597,29 +649,33 @@
 - Community: player-voted feature priorities
 
 ### Scaling
-| Metric | Threshold | Action |
-|--------|-----------|--------|
-| DB CPU > 70% sustained | 30 min | Upgrade Neon plan or add read replica |
-| Redis > 80% memory | Sustained | Increase maxmemory or upgrade plan |
-| P95 > 500ms | 10 min | Add backend worker or optimize query |
-| Error rate > 0.5% | 5 min | Alert → rollback or hotfix |
-| Active users > 2000 | Weekly trend | Add PgBouncer, increase pool, add VPS RAM |
+
+| Metric                 | Threshold    | Action                                    |
+| ---------------------- | ------------ | ----------------------------------------- |
+| DB CPU > 70% sustained | 30 min       | Upgrade Neon plan or add read replica     |
+| Redis > 80% memory     | Sustained    | Increase maxmemory or upgrade plan        |
+| P95 > 500ms            | 10 min       | Add backend worker or optimize query      |
+| Error rate > 0.5%      | 5 min        | Alert → rollback or hotfix                |
+| Active users > 2000    | Weekly trend | Add PgBouncer, increase pool, add VPS RAM |
 
 ### Community
+
 - Discord server for announcements + support
 - Bug bounty program (in-game rewards)
 - Player council (top 10 by level — monthly feedback)
 - Content creator program (revenue share)
 
 ### Revenue Goals
-| Month | Target | Burn Rate | Margin |
-|-------|--------|-----------|--------|
-| 1-3 | $200/mo | $80 | 60% |
-| 4-6 | $500/mo | $150 | 70% |
-| 7-12 | $1,000/mo | $300 | 70% |
-| Year 2 | $3,000/mo | $500 | 83% |
+
+| Month  | Target    | Burn Rate | Margin |
+| ------ | --------- | --------- | ------ |
+| 1-3    | $200/mo   | $80       | 60%    |
+| 4-6    | $500/mo   | $150      | 70%    |
+| 7-12   | $1,000/mo | $300      | 70%    |
+| Year 2 | $3,000/mo | $500      | 83%    |
 
 ### Exit / Wind-Down Plan
+
 - If revenue < cost for 6 consecutive months:
   1. Reduce infrastructure to minimum
   2. Offer all paid users pro-rata refunds
@@ -629,6 +685,7 @@
   6. Archive codebase as open-source (if viable)
 
 ### DONE SIGNAL
+
 - 3 months post-launch, revenue > 2x costs
 - Monthly content updates shipping
 - Player retention > 30% at 30 days
@@ -637,24 +694,24 @@
 
 ## COST ROADMAP
 
-| Phase | Monthly Cost | Cumulative |
-|-------|-------------|------------|
-| Dev (0-1.5) | $0 | $0 |
-| Beta (2-6) | $7-30 | $140 |
-| Launch (7-8) | $30-80 | $380 |
-| Growth (9-10) | $80-300 | $2,300 |
+| Phase         | Monthly Cost | Cumulative |
+| ------------- | ------------ | ---------- |
+| Dev (0-1.5)   | $0           | $0         |
+| Beta (2-6)    | $7-30        | $140       |
+| Launch (7-8)  | $30-80       | $380       |
+| Growth (9-10) | $80-300      | $2,300     |
 
 ## KEY DATES
 
-| Milestone | Date |
-|-----------|------|
-| Phase 0-1 Locked | June 2026 |
-| Phase 1.5 Complete | June 2026 |
-| Closed Beta Start | TBD |
-| Open Beta Start | TBD |
-| Launch | December 15, 2026 |
-| First Revenue Report | January 2027 |
+| Milestone            | Date              |
+| -------------------- | ----------------- |
+| Phase 0-1 Locked     | June 2026         |
+| Phase 1.5 Complete   | June 2026         |
+| Closed Beta Start    | TBD               |
+| Open Beta Start      | TBD               |
+| Launch               | December 15, 2026 |
+| First Revenue Report | January 2027      |
 
 ---
 
-*This plan is a living document. Update as priorities shift.*
+_This plan is a living document. Update as priorities shift._

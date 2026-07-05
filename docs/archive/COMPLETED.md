@@ -1,4 +1,5 @@
 # UNDERCITY — COMPLETED LOG
+
 # Last Updated: June 2026
 
 ---
@@ -11,6 +12,7 @@
 ## Phase 0 — Project Foundation ✅ LOCKED June 2026
 
 **DONE SIGNAL passed:**
+
 - npm run build → 0 errors (backend + frontend)
 - npx tsc --noEmit → 0 errors
 - npm test → 558/558 passing
@@ -24,22 +26,24 @@
 **ESLint warnings:** 0
 
 **What was hardened:**
+
 - Root: package.json, docker-compose (all 3), .gitignore,
-        commitlint, nginx.conf, nginx.prod.conf
+  commitlint, nginx.conf, nginx.prod.conf
 - Backend config: database, redis, firebase, socket,
-                  tiers, payments, index, envValidator
+  tiers, payments, index, envValidator
 - Backend middleware: all 14 files audited and verified
 - Backend services: trustEngine, behaviorEngine,
-                    fingerprintEngine, shadowPunish,
-                    vpnDetection, immunityCheck,
-                    crimeEngine, crimeService, nerveService,
-                    gameTick, trustRecovery, emailService
+  fingerprintEngine, shadowPunish,
+  vpnDetection, immunityCheck,
+  crimeEngine, crimeService, nerveService,
+  gameTick, trustRecovery, emailService
 - Backend queues: index, workers, scheduler
 - Backend models: userModels, crimeModels
 - Backend utils: errors, gracefulShutdown, schemas,
-                 envValidator, sanitize
+  envValidator, sanitize
 
 **Critical fixes applied:**
+
 - docker-compose.prod.yml Redis healthcheck missing AUTH
 - nginx.prod.conf limit_req_zone inside server{} block
 - nginx.prod.conf backslash before semicolons in proxy_pass
@@ -54,33 +58,34 @@
 - emailService.ts hardcoded URLs → APP_URL env var
 
 **Locked files:**
-backend/src/middleware/*     — all 14 files
-backend/src/services/*       — all 12 files
-backend/src/controllers/*    — locked
-backend/src/routes/*         — all 11 files
-backend/src/utils/*          — all 12 files
-backend/src/config/*         — all 8 files
-backend/src/models/*         — both files
-backend/src/queues/*         — all 3 files
-backend/src/scripts/*        — all 7 files
-nginx.conf                   — locked
-nginx.prod.conf              — locked
-docker-compose.yml           — locked
-docker-compose.dev.yml       — locked
-docker-compose.prod.yml      — locked
+backend/src/middleware/_ — all 14 files
+backend/src/services/_ — all 12 files
+backend/src/controllers/_ — locked
+backend/src/routes/_ — all 11 files
+backend/src/utils/_ — all 12 files
+backend/src/config/_ — all 8 files
+backend/src/models/_ — both files
+backend/src/queues/_ — all 3 files
+backend/src/scripts/\* — all 7 files
+nginx.conf — locked
+nginx.prod.conf — locked
+docker-compose.yml — locked
+docker-compose.dev.yml — locked
+docker-compose.prod.yml — locked
 
 **Rule: New features = new files.
 Never reopen locked files unless critical security vulnerability.**
 
 ---
 
-*Next entry: Phase 1 — Database + Migrations*
+_Next entry: Phase 1 — Database + Migrations_
 
 ---
 
 ## Phase 1 — Database + Migrations ✅ LOCKED June 2026
 
 **DONE SIGNAL passed:**
+
 - 23 migrations, all with exports.down (rollback safe)
 - No duplicate timestamps
 - 0 TypeScript errors
@@ -92,6 +97,7 @@ Never reopen locked files unless critical security vulnerability.**
 **Migrations at lock:** 23
 
 **What was audited:**
+
 - Initial schema: users, crimes, crime_specials,
   user_crime_progress, user_crime_specials,
   uac_violations, device_fingerprints
@@ -105,16 +111,19 @@ Never reopen locked files unless critical security vulnerability.**
 - Recovery: trust_recovery_log, trust_regen_streak
 
 **New migrations added during audit:**
+
 - 1700000020000: idempotency_key varchar(64) → varchar(128)
 - 1700000021000: payment_logs ON DELETE CASCADE → SET NULL
 
 **Critical bugs found and fixed:**
+
 - idempotency_key column too narrow (64 chars) for middleware
   MAX_KEY_LENGTH (128 chars) — would cause PG 22001 errors
 - payment_logs CASCADE deletes financial records on user
   deletion — violates audit/legal requirements
 
 **Locked:**
-- backend/migrations/* — 23 files (append only, never modify)
 
-*Next entry: Phase 2 — Backend Core — Auth*
+- backend/migrations/\* — 23 files (append only, never modify)
+
+_Next entry: Phase 2 — Backend Core — Auth_

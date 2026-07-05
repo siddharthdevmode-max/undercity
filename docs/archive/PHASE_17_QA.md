@@ -3,6 +3,7 @@
 ## Full Game Loop (personal test on live VPS)
 
 ### Auth
+
 - [ ] Register new account
 - [ ] Verify email
 - [ ] Login (email/password)
@@ -13,6 +14,7 @@
 - [ ] Delete account → Confirm cannot re-register same email
 
 ### Core Game
+
 - [ ] View crimes (all tiers)
 - [ ] Commit crime (success) → see reward
 - [ ] Commit crime (failure) → see penalty
@@ -24,6 +26,7 @@
 - [ ] Check Crime XP progress
 
 ### Economy
+
 - [ ] View bank balance
 - [ ] Deposit cash → balance updates
 - [ ] Withdraw cash → cash increases
@@ -39,11 +42,13 @@
 - [ ] Drop item from inventory
 
 ### Social
+
 - [ ] View leaderboard (level, wealth, crimes, honor)
 - [ ] View player profile (click username from leaderboard)
 - [ ] Verify profile shows correct stats
 
 ### Admin
+
 - [ ] View admin dashboard
 - [ ] View cheaters list
 - [ ] Search for a user
@@ -56,6 +61,7 @@
 - [ ] View DB health
 
 ### Mobile (375px, 390px, 768px)
+
 - [ ] Navigation works (sidebar slides, bottom tabs)
 - [ ] All forms usable (inputs not zoomed)
 - [ ] Touch targets ≥ 44px
@@ -65,6 +71,7 @@
 - [ ] Inventory grid collapses to single column
 
 ### P0 Bugs (fix before beta)
+
 - [ ] No server crashes
 - [ ] No data loss
 - [ ] No auth bypass
@@ -72,6 +79,7 @@
 - [ ] No infinite loops
 
 ### P1 Bugs (fix in first week of beta)
+
 - [ ] No broken pages
 - [ ] No incorrect calculations
 - [ ] No confusing UI states
