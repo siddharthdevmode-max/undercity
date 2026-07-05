@@ -142,6 +142,7 @@ export async function subscribeToGym(
       special_stat: string | null;
       invite_only: boolean;
       energy_threshold: number;
+      stat_threshold: bigint | number;
       subscription_cost: bigint;
       energy_per_train: number;
     };
