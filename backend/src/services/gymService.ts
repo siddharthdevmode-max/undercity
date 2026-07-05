@@ -151,6 +151,22 @@ export async function subscribeToGym(
       throw new ValidationError("This gym is invite-only. You cannot subscribe directly.");
     }
 
+    // The Nexus (gym 49) — requires owning any 48 gyms
+    if (gym.id === 49) {
+      const ownedCount = await client.query(
+        `SELECT COUNT(*) as count
+         FROM gym_subscriptions
+         WHERE user_id = $1 AND active = TRUE`,
+        [userId],
+      );
+      const count = Number((ownedCount.rows[0] as { count: string }).count);
+      if (count < 48) {
+        throw new ValidationError(
+          `The Nexus requires owning 48 gym memberships. You own ${count}.`,
+        );
+      }
+    }
+
     // Get user stats + money
     const userR = await client.query(
       `SELECT id, money, strength, speed, defense, dexterity
