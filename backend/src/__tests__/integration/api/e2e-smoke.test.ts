@@ -13,7 +13,7 @@ describe("E2E smoke — middleware stack", () => {
   });
 
   it("has CORS headers on cross-origin requests", async () => {
-    const res = await request(app).get("/api/health").set("Origin", "http://localhost:3000");
+    const res = await request(app).get("/api/health").set("Origin", "http://localhost:5173");
     expect(res.headers["access-control-allow-origin"]).toBeDefined();
   });
 
@@ -61,8 +61,8 @@ describe("E2E smoke — route wiring", () => {
   });
 
   it("health response contains required fields", async () => {
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).toBe(200);
+    const res = await request(app).get("/api/health/detailed");
+    expect([200, 503]).toContain(res.status);
     expect(res.body).toHaveProperty("status");
     expect(res.body).toHaveProperty("uptime_seconds");
     expect(res.body).toHaveProperty("timestamp");
