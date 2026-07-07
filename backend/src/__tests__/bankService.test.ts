@@ -2,9 +2,9 @@
 // BANK SERVICE — UNIT TESTS
 // Tests the dual bank system:
 //   Bank 1: The Vault (locked investment, manual claim)
-//   Bank 2: City Vault (dead storage, 0.75% fee)
+//   Bank 2: City Vault (dead storage, 0.5% fee)
 //   Banks 3-6: Overseas (half rates, economic pressure)
-//   Wallet: transfer with 5% tax
+//   Wallet: transfer with 0.5% wire fee
 // ============================================================
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -13,10 +13,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const mockClientQuery = vi.fn();
-  const mockClient      = { query: mockClientQuery };
-  const mockPoolQuery   = vi.fn();
+  const mockClient = { query: mockClientQuery };
+  const mockPoolQuery = vi.fn();
   const mockPoolConnect = vi.fn();
-  const mockTx          = vi.fn(async (fn: (c: unknown) => Promise<unknown>) => fn(mockClient));
+  const mockTx = vi.fn(async (fn: (c: unknown) => Promise<unknown>) => fn(mockClient));
 
   return { mockClientQuery, mockClient, mockPoolQuery, mockPoolConnect, mockTx };
 });
@@ -52,30 +52,35 @@ import {
   applyMoneyChange,
 } from "../services/bankService";
 
-import {
-  ValidationError,
-  NotFoundError,
-  InsufficientFundsError,
-} from "../utils/errors";
+import { ValidationError, NotFoundError, InsufficientFundsError } from "../utils/errors";
 
 // ── Fixtures ─────────────────────────────────────────────────
 
 const USER_ROW = {
-  id: 1, username: "testuser", money: "10000", points: 100,
+  id: 1,
+  username: "testuser",
+  money: "10000",
+  points: 100,
 };
 
 const USER_RICH = {
-  id: 1, username: "richuser", money: "5000000000", points: 0,
+  id: 1,
+  username: "richuser",
+  money: "5000000000",
+  points: 0,
 };
 
 const RECIP_ROW = {
-  id: 2, username: "recipient", money: "1000", points: 0,
+  id: 2,
+  username: "recipient",
+  money: "1000",
+  points: 0,
 };
 
 const GLOBAL_STATS_ROW = {
-  total_vault_locked:      "0",
-  total_overseas_locked:   "0",
-  vault_rate_multiplier:   "1.0000",
+  total_vault_locked: "0",
+  total_overseas_locked: "0",
+  vault_rate_multiplier: "1.0000",
   overseas_rate_multiplier: "1.0000",
 };
 
@@ -91,12 +96,12 @@ function resetMocks() {
 
 describe("VAULT_BASE_RATES", () => {
   it("has correct exponential curve from 1% to 6%", () => {
-    expect(VAULT_BASE_RATES[1]).toBe(0.0100);
+    expect(VAULT_BASE_RATES[1]).toBe(0.01);
     expect(VAULT_BASE_RATES[2]).toBe(0.0126);
     expect(VAULT_BASE_RATES[4]).toBe(0.0159);
-    expect(VAULT_BASE_RATES[8]).toBe(0.0200);
+    expect(VAULT_BASE_RATES[8]).toBe(0.02);
     expect(VAULT_BASE_RATES[16]).toBe(0.0317);
-    expect(VAULT_BASE_RATES[32]).toBe(0.0600);
+    expect(VAULT_BASE_RATES[32]).toBe(0.06);
   });
 
   it("rates increase with lock period", () => {
@@ -110,16 +115,13 @@ describe("VAULT_BASE_RATES", () => {
 describe("OVERSEAS_BASE_RATES", () => {
   it("is exactly half of VAULT_BASE_RATES", () => {
     for (const w of VAULT_LOCK_WEEKS) {
-      expect(OVERSEAS_BASE_RATES[w]).toBeCloseTo(
-        VAULT_BASE_RATES[w] / 2,
-        3
-      );
+      expect(OVERSEAS_BASE_RATES[w]).toBeCloseTo(VAULT_BASE_RATES[w] / 2, 3);
     }
   });
 
   it("has correct values", () => {
-    expect(OVERSEAS_BASE_RATES[1]).toBe(0.0050);
-    expect(OVERSEAS_BASE_RATES[32]).toBe(0.0300);
+    expect(OVERSEAS_BASE_RATES[1]).toBe(0.005);
+    expect(OVERSEAS_BASE_RATES[32]).toBe(0.03);
   });
 });
 
@@ -147,7 +149,8 @@ describe("getWalletBalance", () => {
 
   it("returns money and points for existing user", async () => {
     mocks.mockPoolQuery.mockResolvedValueOnce({
-      rows: [{ money: "5000", points: 50 }], rowCount: 1,
+      rows: [{ money: "5000", points: 50 }],
+      rowCount: 1,
     });
     const result = await getWalletBalance(1);
     expect(result.money).toBe("5000");
@@ -161,12 +164,13 @@ describe("getWalletBalance", () => {
 
   it("queries with deleted_at IS NULL filter", async () => {
     mocks.mockPoolQuery.mockResolvedValueOnce({
-      rows: [{ money: "100", points: 0 }], rowCount: 1,
+      rows: [{ money: "100", points: 0 }],
+      rowCount: 1,
     });
     await getWalletBalance(42);
     expect(mocks.mockPoolQuery).toHaveBeenCalledWith(
       expect.stringContaining("deleted_at IS NULL"),
-      [42]
+      [42],
     );
   });
 });
@@ -184,7 +188,8 @@ describe("transferCash", () => {
 
   it("throws InsufficientFundsError when wallet too low", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{ ...USER_ROW, money: "50" }], rowCount: 1,
+      rows: [{ ...USER_ROW, money: "50" }],
+      rowCount: 1,
     });
     await expect(transferCash(1, "recipient", 100)).rejects.toThrow(InsufficientFundsError);
   });
@@ -203,22 +208,22 @@ describe("transferCash", () => {
     await expect(transferCash(1, "testuser", 100)).rejects.toThrow(ValidationError);
   });
 
-  it("applies 5% tax and returns correct amounts", async () => {
+  it("applies 0.5% wire fee and returns correct amounts", async () => {
     // amount=2000, tax=20, net=1980
     mocks.mockClientQuery
-      .mockResolvedValueOnce({ rows: [USER_ROW], rowCount: 1 })         // sender
-      .mockResolvedValueOnce({ rows: [RECIP_ROW], rowCount: 1 })        // recipient lookup
+      .mockResolvedValueOnce({ rows: [USER_ROW], rowCount: 1 }) // sender
+      .mockResolvedValueOnce({ rows: [RECIP_ROW], rowCount: 1 }) // recipient lookup
       .mockResolvedValueOnce({ rows: [{ money: "8000", points: 100 }], rowCount: 1 }) // sender after deduct
-      .mockResolvedValueOnce({ rowCount: 1 })                           // recipient update
-      .mockResolvedValueOnce({ rowCount: 1 })                           // log sender tx
-      .mockResolvedValueOnce({ rowCount: 1 })                           // log recipient tx
-      .mockResolvedValueOnce({ rowCount: 1 });                          // log tax tx
+      .mockResolvedValueOnce({ rowCount: 1 }) // recipient update
+      .mockResolvedValueOnce({ rowCount: 1 }) // log sender tx
+      .mockResolvedValueOnce({ rowCount: 1 }) // log recipient tx
+      .mockResolvedValueOnce({ rowCount: 1 }); // log tax tx
 
     const result = await transferCash(1, "recipient", 2000);
-    expect(result.taxPaid).toBe(20);
+    expect(result.taxPaid).toBe(10);
     expect(result.sender.money).toBe("8000");
     // recipient gets net 1900
-    const recipMoney = BigInt(RECIP_ROW.money) + BigInt(2000 - 20);
+    const recipMoney = BigInt(RECIP_ROW.money) + BigInt(2000 - 10);
     expect(result.recipient.money).toBe(recipMoney.toString());
   });
 
@@ -235,11 +240,11 @@ describe("transferCash", () => {
     await transferCash(1, "RECIPIENT", 100);
     expect(mocks.mockClientQuery).toHaveBeenCalledWith(
       expect.stringContaining("LOWER(username) = LOWER($1)"),
-      ["RECIPIENT"]
+      ["RECIPIENT"],
     );
   });
 
-  it("logs tax transaction when tax > 0", async () => {
+  it("logs wire fee transaction when fee > 0", async () => {
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [USER_ROW], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [RECIP_ROW], rowCount: 1 })
@@ -252,10 +257,11 @@ describe("transferCash", () => {
     await transferCash(1, "recipient", 100);
 
     const insertCalls = mocks.mockClientQuery.mock.calls.filter(
-      (c: unknown[]) => typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions")
+      (c: unknown[]) =>
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions"),
     );
     const taxCall = insertCalls.find(
-      (c: unknown[]) => Array.isArray(c[1]) && (c[1] as unknown[]).includes("tax")
+      (c: unknown[]) => Array.isArray(c[1]) && (c[1] as unknown[]).includes("tax"),
     );
     expect(taxCall).toBeDefined();
   });
@@ -283,7 +289,7 @@ describe("applyMoneyChange", () => {
     await applyMoneyChange(1, -99999, "crime_penalty");
     expect(mocks.mockClientQuery).toHaveBeenCalledWith(
       expect.stringContaining("GREATEST(money + $2, 0)"),
-      expect.anything()
+      expect.anything(),
     );
   });
 
@@ -295,12 +301,13 @@ describe("applyMoneyChange", () => {
 
     await applyMoneyChange(1, 2000, "crime_reward", {
       referenceType: "crime",
-      referenceId:   "42",
-      description:   "Shoplift payout",
+      referenceId: "42",
+      description: "Shoplift payout",
     });
 
     const insertCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions")
+      (c: unknown[]) =>
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions"),
     );
     expect(insertCall).toBeDefined();
     expect(insertCall![1]).toContain("crime");
@@ -328,7 +335,8 @@ describe("vaultDeposit", () => {
 
   it("throws InsufficientFundsError when wallet too low", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{ ...USER_ROW, money: "500" }], rowCount: 1,
+      rows: [{ ...USER_ROW, money: "500" }],
+      rowCount: 1,
     });
     await expect(vaultDeposit(1, 1000, 1)).rejects.toThrow(InsufficientFundsError);
   });
@@ -343,17 +351,17 @@ describe("vaultDeposit", () => {
   });
 
   it("calculates correct payout using base rate", async () => {
-    const amount    = 100000;
-    const rate      = VAULT_BASE_RATES[4]; // 1.59%
-    const expected  = Math.floor(amount * (1 + rate));
+    const amount = 100000;
+    const rate = VAULT_BASE_RATES[4]; // 1.59%
+    const expected = Math.floor(amount * (1 + rate));
 
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [{ ...USER_ROW, money: "10000000" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ total: "0" }], rowCount: 1 })
-      .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 })  // global stats
-      .mockResolvedValueOnce({ rows: [{ money: "9900000" }], rowCount: 1 })  // wallet after
-      .mockResolvedValueOnce({ rows: [{ id: 1, status: "active" }], rowCount: 1 })  // deposit row
-      .mockResolvedValueOnce({ rowCount: 1 })  // update global stats
+      .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 }) // global stats
+      .mockResolvedValueOnce({ rows: [{ money: "9900000" }], rowCount: 1 }) // wallet after
+      .mockResolvedValueOnce({ rows: [{ id: 1, status: "active" }], rowCount: 1 }) // deposit row
+      .mockResolvedValueOnce({ rowCount: 1 }) // update global stats
       .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 }); // recalculate
 
     const result = await vaultDeposit(1, amount, 4);
@@ -376,16 +384,17 @@ describe("vaultDeposit", () => {
 
     // Should have called UPDATE users to deduct money
     const deductCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" &&
+      (c: unknown[]) =>
+        typeof c[0] === "string" &&
         (c[0] as string).includes("UPDATE users") &&
-        (c[0] as string).includes("money = money - $2")
+        (c[0] as string).includes("money = money - $2"),
     );
     expect(deductCall).toBeDefined();
 
     // Should have inserted into vault_deposits
     const insertCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" &&
-        (c[0] as string).includes("INSERT INTO vault_deposits")
+      (c: unknown[]) =>
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO vault_deposits"),
     );
     expect(insertCall).toBeDefined();
   });
@@ -401,11 +410,16 @@ describe("vaultClaim", () => {
 
   it("throws ValidationError for already claimed deposit", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{
-        id: 1, user_id: 1, amount: "1000", payout_amount: "1010",
-        matures_at: new Date(Date.now() - 1000).toISOString(),
-        status: "claimed",
-      }],
+      rows: [
+        {
+          id: 1,
+          user_id: 1,
+          amount: "1000",
+          payout_amount: "1010",
+          matures_at: new Date(Date.now() - 1000).toISOString(),
+          status: "claimed",
+        },
+      ],
       rowCount: 1,
     });
     await expect(vaultClaim(1, 1)).rejects.toThrow(ValidationError);
@@ -413,11 +427,16 @@ describe("vaultClaim", () => {
 
   it("throws ValidationError for cancelled deposit", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{
-        id: 1, user_id: 1, amount: "1000", payout_amount: "1010",
-        matures_at: new Date(Date.now() - 1000).toISOString(),
-        status: "cancelled",
-      }],
+      rows: [
+        {
+          id: 1,
+          user_id: 1,
+          amount: "1000",
+          payout_amount: "1010",
+          matures_at: new Date(Date.now() - 1000).toISOString(),
+          status: "cancelled",
+        },
+      ],
       rowCount: 1,
     });
     await expect(vaultClaim(1, 1)).rejects.toThrow(ValidationError);
@@ -425,11 +444,16 @@ describe("vaultClaim", () => {
 
   it("throws ValidationError when deposit not yet matured", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{
-        id: 1, user_id: 1, amount: "1000", payout_amount: "1010",
-        matures_at: new Date(Date.now() + 86400000).toISOString(), // future
-        status: "active",
-      }],
+      rows: [
+        {
+          id: 1,
+          user_id: 1,
+          amount: "1000",
+          payout_amount: "1010",
+          matures_at: new Date(Date.now() + 86400000).toISOString(), // future
+          status: "active",
+        },
+      ],
       rowCount: 1,
     });
     await expect(vaultClaim(1, 1)).rejects.toThrow(ValidationError);
@@ -439,17 +463,22 @@ describe("vaultClaim", () => {
     const payout = 1010;
     mocks.mockClientQuery
       .mockResolvedValueOnce({
-        rows: [{
-          id: 1, user_id: 1, amount: "1000", payout_amount: String(payout),
-          matures_at: new Date(Date.now() - 1000).toISOString(), // past
-          status: "active",
-        }],
+        rows: [
+          {
+            id: 1,
+            user_id: 1,
+            amount: "1000",
+            payout_amount: String(payout),
+            matures_at: new Date(Date.now() - 1000).toISOString(), // past
+            status: "active",
+          },
+        ],
         rowCount: 1,
       })
-      .mockResolvedValueOnce({ rows: [{ money: "11010" }], rowCount: 1 })  // wallet credit
-      .mockResolvedValueOnce({ rowCount: 1 })                               // mark claimed
-      .mockResolvedValueOnce({ rowCount: 1 })                               // update global
-      .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 });   // recalculate
+      .mockResolvedValueOnce({ rows: [{ money: "11010" }], rowCount: 1 }) // wallet credit
+      .mockResolvedValueOnce({ rowCount: 1 }) // mark claimed
+      .mockResolvedValueOnce({ rowCount: 1 }) // update global
+      .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 }); // recalculate
 
     const result = await vaultClaim(1, 1);
     expect(result.payout).toBe(String(payout));
@@ -457,16 +486,16 @@ describe("vaultClaim", () => {
 
     // Verify UPDATE users money + payout
     const creditCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" &&
+      (c: unknown[]) =>
+        typeof c[0] === "string" &&
         (c[0] as string).includes("UPDATE users") &&
-        (c[0] as string).includes("money = money + $2")
+        (c[0] as string).includes("money = money + $2"),
     );
     expect(creditCall).toBeDefined();
 
     // Verify status update to 'claimed'
     const statusCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" &&
-        (c[0] as string).includes("status = 'claimed'")
+      (c: unknown[]) => typeof c[0] === "string" && (c[0] as string).includes("status = 'claimed'"),
     );
     expect(statusCall).toBeDefined();
   });
@@ -487,10 +516,18 @@ describe("cityVaultDeposit", () => {
   it("throws InsufficientFundsError when wallet too low", async () => {
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [{ ...USER_ROW, money: "100" }], rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 0 })  // upsert city vault
+      .mockResolvedValueOnce({ rowCount: 0 }) // upsert city vault
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "0", balance_cap: "10000000000",
-          total_deposited: "0", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "0",
+            balance_cap: "10000000000",
+            total_deposited: "0",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       });
     await expect(cityVaultDeposit(1, 1000)).rejects.toThrow(InsufficientFundsError);
@@ -501,8 +538,16 @@ describe("cityVaultDeposit", () => {
       .mockResolvedValueOnce({ rows: [USER_RICH], rowCount: 1 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "9999000000", balance_cap: "10000000000",
-          total_deposited: "0", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "9999000000",
+            balance_cap: "10000000000",
+            total_deposited: "0",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       });
     await expect(cityVaultDeposit(1, 5000000000)).rejects.toThrow(ValidationError);
@@ -511,15 +556,23 @@ describe("cityVaultDeposit", () => {
   it("deducts from wallet and credits city vault", async () => {
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [{ ...USER_ROW, money: "10000000" }], rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 0 })  // upsert
+      .mockResolvedValueOnce({ rowCount: 0 }) // upsert
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "0", balance_cap: "10000000000",
-          total_deposited: "0", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "0",
+            balance_cap: "10000000000",
+            total_deposited: "0",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       })
-      .mockResolvedValueOnce({ rows: [{ money: "9990000" }], rowCount: 1 })  // wallet deduct
-      .mockResolvedValueOnce({ rowCount: 1 })  // city vault credit
-      .mockResolvedValueOnce({ rowCount: 1 })  // log tx
+      .mockResolvedValueOnce({ rows: [{ money: "9990000" }], rowCount: 1 }) // wallet deduct
+      .mockResolvedValueOnce({ rowCount: 1 }) // city vault credit
+      .mockResolvedValueOnce({ rowCount: 1 }) // log tx
       .mockResolvedValueOnce({ rowCount: 1 }); // update global
 
     const result = await cityVaultDeposit(1, 10000);
@@ -535,8 +588,16 @@ describe("cityVaultDeposit", () => {
       .mockResolvedValueOnce({ rows: [{ ...USER_ROW, money: "10000000" }], rowCount: 1 })
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "0", balance_cap: "10000000000",
-          total_deposited: "0", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "0",
+            balance_cap: "10000000000",
+            total_deposited: "0",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       })
       .mockResolvedValueOnce({ rows: [{ money: "9990000" }], rowCount: 1 })
@@ -548,8 +609,8 @@ describe("cityVaultDeposit", () => {
 
     // Should NOT call any interest-related queries
     const interestCalls = mocks.mockClientQuery.mock.calls.filter(
-      (c: unknown[]) => typeof c[0] === "string" &&
-        (c[0] as string).toLowerCase().includes("interest")
+      (c: unknown[]) =>
+        typeof c[0] === "string" && (c[0] as string).toLowerCase().includes("interest"),
     );
     expect(interestCalls).toHaveLength(0);
   });
@@ -565,56 +626,80 @@ describe("cityVaultWithdraw", () => {
 
   it("throws ValidationError when city vault balance too low", async () => {
     mocks.mockClientQuery
-      .mockResolvedValueOnce({ rowCount: 0 })  // upsert
+      .mockResolvedValueOnce({ rowCount: 0 }) // upsert
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "500", balance_cap: "10000000000",
-          total_deposited: "500", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "500",
+            balance_cap: "10000000000",
+            total_deposited: "500",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       });
     await expect(cityVaultWithdraw(1, 1000)).rejects.toThrow(ValidationError);
   });
 
-  it("charges 0.75% withdrawal fee", async () => {
+  it("charges 0.5% withdrawal fee", async () => {
     // amount=10000, fee=75, net=9925
     mocks.mockClientQuery
-      .mockResolvedValueOnce({ rowCount: 0 })  // upsert
+      .mockResolvedValueOnce({ rowCount: 0 }) // upsert
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "100000", balance_cap: "10000000000",
-          total_deposited: "100000", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "100000",
+            balance_cap: "10000000000",
+            total_deposited: "100000",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       })
-      .mockResolvedValueOnce({ rowCount: 1 })  // city vault deduct
-      .mockResolvedValueOnce({ rows: [{ money: "9925" }], rowCount: 1 })  // wallet credit
-      .mockResolvedValueOnce({ rowCount: 1 })  // log
+      .mockResolvedValueOnce({ rowCount: 1 }) // city vault deduct
+      .mockResolvedValueOnce({ rows: [{ money: "9950" }], rowCount: 1 }) // wallet credit
+      .mockResolvedValueOnce({ rowCount: 1 }) // log
       .mockResolvedValueOnce({ rowCount: 1 }); // update global
 
     const result = await cityVaultWithdraw(1, 10000);
-    expect(result.feePaid).toBe("75");
-    expect(result.walletMoney).toBe("9925");
+    expect(result.feePaid).toBe("50");
+    expect(result.walletMoney).toBe("9950");
     expect(result.balance).toBe("90000"); // 100000 - 10000
   });
 
   it("calculates fee correctly for various amounts", () => {
     const cases = [
-      { amount: 1000,  fee: 8  },   // ceil(1000 * 0.0075) = 8
-      { amount: 10000, fee: 75 },
-      { amount: 100,   fee: 1  },   // ceil(100 * 0.0075) = 1
+      { amount: 1000, fee: 5 }, // ceil(1000 * 0.005) = 5
+      { amount: 10000, fee: 50 },
+      { amount: 100, fee: 1 }, // ceil(100 * 0.005) = 1
     ];
     for (const { amount, fee } of cases) {
-      expect(Math.ceil(amount * 0.0075)).toBe(fee);
+      expect(Math.ceil(amount * 0.005)).toBe(fee);
     }
   });
 
   it("gives player net amount after fee", async () => {
     const amount = 20000;
-    const fee    = Math.ceil(amount * 0.0075); // 150
-    const net    = amount - fee;               // 19850
+    const fee = Math.ceil(amount * 0.005); // 100
+    const net = amount - fee; // 19900
 
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rowCount: 0 })
       .mockResolvedValueOnce({
-        rows: [{ id: 1, balance: "100000", balance_cap: "10000000000",
-          total_deposited: "100000", total_withdrawn: "0", total_fees_paid: "0" }],
+        rows: [
+          {
+            id: 1,
+            balance: "100000",
+            balance_cap: "10000000000",
+            total_deposited: "100000",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       })
       .mockResolvedValueOnce({ rowCount: 1 })
@@ -645,7 +730,8 @@ describe("overseasDeposit", () => {
 
   it("throws InsufficientFundsError when wallet too low", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{ ...USER_ROW, money: "50" }], rowCount: 1,
+      rows: [{ ...USER_ROW, money: "50" }],
+      rowCount: 1,
     });
     await expect(overseasDeposit(1, 1, 100, 1)).rejects.toThrow(InsufficientFundsError);
   });
@@ -653,7 +739,7 @@ describe("overseasDeposit", () => {
   it("throws NotFoundError for non-existent or inactive bank", async () => {
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [USER_ROW], rowCount: 1 })
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 });  // bank not found
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }); // bank not found
     await expect(overseasDeposit(1, 99, 1000, 1)).rejects.toThrow(NotFoundError);
   });
 
@@ -664,23 +750,24 @@ describe("overseasDeposit", () => {
     mocks.mockClientQuery
       .mockResolvedValueOnce({ rows: [{ ...USER_ROW, money: "10000000" }], rowCount: 1 })
       .mockResolvedValueOnce({
-        rows: [{ id: 1, name: "Test Bank", total_locked: "0" }], rowCount: 1,
+        rows: [{ id: 1, name: "Test Bank", total_locked: "0" }],
+        rowCount: 1,
       })
       .mockResolvedValueOnce({ rows: [{ total: "0" }], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 })
       .mockResolvedValueOnce({ rows: [{ money: "9990000" }], rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 1 })  // insert deposit
-      .mockResolvedValueOnce({ rowCount: 1 })  // upsert account
-      .mockResolvedValueOnce({ rowCount: 1 })  // update global
-      .mockResolvedValueOnce({ rowCount: 1 })  // update bank total
+      .mockResolvedValueOnce({ rowCount: 1 }) // insert deposit
+      .mockResolvedValueOnce({ rowCount: 1 }) // upsert account
+      .mockResolvedValueOnce({ rowCount: 1 }) // update global
+      .mockResolvedValueOnce({ rowCount: 1 }) // update bank total
       .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 }); // recalculate
 
     await overseasDeposit(1, 1, 10000, lockWeeks);
 
     // Find the INSERT INTO overseas_deposits call
     const insertCall = mocks.mockClientQuery.mock.calls.find(
-      (c: unknown[]) => typeof c[0] === "string" &&
-        (c[0] as string).includes("INSERT INTO overseas_deposits")
+      (c: unknown[]) =>
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO overseas_deposits"),
     );
     expect(insertCall).toBeDefined();
     // Interest rate should be the overseas rate (with multiplier 1.0)
@@ -689,7 +776,7 @@ describe("overseasDeposit", () => {
 
   it("overseas rate is exactly half of vault rate", () => {
     for (const w of VAULT_LOCK_WEEKS) {
-      const vaultRate    = VAULT_BASE_RATES[w];
+      const vaultRate = VAULT_BASE_RATES[w];
       const overseasRate = OVERSEAS_BASE_RATES[w];
       expect(overseasRate).toBeCloseTo(vaultRate / 2, 3);
     }
@@ -706,11 +793,17 @@ describe("overseasClaim", () => {
 
   it("throws ValidationError for already claimed deposit", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{
-        id: 1, user_id: 1, bank_id: 1, amount: "1000", payout_amount: "1005",
-        matures_at: new Date(Date.now() - 1000).toISOString(),
-        status: "claimed",
-      }],
+      rows: [
+        {
+          id: 1,
+          user_id: 1,
+          bank_id: 1,
+          amount: "1000",
+          payout_amount: "1005",
+          matures_at: new Date(Date.now() - 1000).toISOString(),
+          status: "claimed",
+        },
+      ],
       rowCount: 1,
     });
     await expect(overseasClaim(1, 1, 1)).rejects.toThrow(ValidationError);
@@ -718,11 +811,17 @@ describe("overseasClaim", () => {
 
   it("throws ValidationError when deposit not yet matured", async () => {
     mocks.mockClientQuery.mockResolvedValueOnce({
-      rows: [{
-        id: 1, user_id: 1, bank_id: 1, amount: "1000", payout_amount: "1005",
-        matures_at: new Date(Date.now() + 86400000).toISOString(),
-        status: "active",
-      }],
+      rows: [
+        {
+          id: 1,
+          user_id: 1,
+          bank_id: 1,
+          amount: "1000",
+          payout_amount: "1005",
+          matures_at: new Date(Date.now() + 86400000).toISOString(),
+          status: "active",
+        },
+      ],
       rowCount: 1,
     });
     await expect(overseasClaim(1, 1, 1)).rejects.toThrow(ValidationError);
@@ -732,18 +831,24 @@ describe("overseasClaim", () => {
     const payout = 1005;
     mocks.mockClientQuery
       .mockResolvedValueOnce({
-        rows: [{
-          id: 1, user_id: 1, bank_id: 1, amount: "1000", payout_amount: String(payout),
-          matures_at: new Date(Date.now() - 1000).toISOString(),
-          status: "active",
-        }],
+        rows: [
+          {
+            id: 1,
+            user_id: 1,
+            bank_id: 1,
+            amount: "1000",
+            payout_amount: String(payout),
+            matures_at: new Date(Date.now() - 1000).toISOString(),
+            status: "active",
+          },
+        ],
         rowCount: 1,
       })
       .mockResolvedValueOnce({ rows: [{ money: String(payout) }], rowCount: 1 })
-      .mockResolvedValueOnce({ rowCount: 1 })  // mark claimed
-      .mockResolvedValueOnce({ rowCount: 1 })  // update account
-      .mockResolvedValueOnce({ rowCount: 1 })  // update global
-      .mockResolvedValueOnce({ rowCount: 1 })  // update bank total
+      .mockResolvedValueOnce({ rowCount: 1 }) // mark claimed
+      .mockResolvedValueOnce({ rowCount: 1 }) // update account
+      .mockResolvedValueOnce({ rowCount: 1 }) // update global
+      .mockResolvedValueOnce({ rowCount: 1 }) // update bank total
       .mockResolvedValueOnce({ rows: [GLOBAL_STATS_ROW], rowCount: 1 }); // recalculate
 
     const result = await overseasClaim(1, 1, 1);
@@ -766,53 +871,53 @@ describe("economic pressure calculations", () => {
 
     const STEP = 500_000_000_000n;
     const DROP = 0.05;
-    const FLOOR = 0.50;
+    const FLOOR = 0.5;
 
     const cases = [
-      { locked: 0n,          expected: 1.00 },
-      { locked: STEP,        expected: 0.95 },
-      { locked: STEP * 2n,   expected: 0.90 },
-      { locked: STEP * 10n,  expected: 0.50 }, // hits floor
-      { locked: STEP * 100n, expected: 0.50 }, // stays at floor
+      { locked: 0n, expected: 1.0 },
+      { locked: STEP, expected: 0.95 },
+      { locked: STEP * 2n, expected: 0.9 },
+      { locked: STEP * 10n, expected: 0.5 }, // hits floor
+      { locked: STEP * 100n, expected: 0.5 }, // stays at floor
     ];
 
     for (const { locked, expected } of cases) {
-      const steps      = Number(locked / STEP);
+      const steps = Number(locked / STEP);
       const multiplier = Math.max(FLOOR, 1.0 - steps * DROP);
       expect(multiplier).toBeCloseTo(expected, 2);
     }
   });
 
   it("overseas rate multiplier drops 10% per 1T locked", () => {
-    const STEP  = 1_000_000_000_000n;
-    const DROP  = 0.10;
-    const FLOOR = 0.00;
+    const STEP = 1_000_000_000_000n;
+    const DROP = 0.1;
+    const FLOOR = 0.0;
 
     const cases = [
-      { locked: 0n,         expected: 1.00 },
-      { locked: STEP,       expected: 0.90 },
-      { locked: STEP * 5n,  expected: 0.50 },
-      { locked: STEP * 10n, expected: 0.00 }, // hits floor
+      { locked: 0n, expected: 1.0 },
+      { locked: STEP, expected: 0.9 },
+      { locked: STEP * 5n, expected: 0.5 },
+      { locked: STEP * 10n, expected: 0.0 }, // hits floor
     ];
 
     for (const { locked, expected } of cases) {
-      const steps      = Number(locked / STEP);
+      const steps = Number(locked / STEP);
       const multiplier = Math.max(FLOOR, 1.0 - steps * DROP);
       expect(multiplier).toBeCloseTo(expected, 2);
     }
   });
 
   it("effective vault rate with pressure applied", () => {
-    const baseRate   = VAULT_BASE_RATES[32]; // 6.00%
-    const multiplier = 0.50;                 // half pressure
-    const effective  = baseRate * multiplier;
-    expect(effective).toBeCloseTo(0.03, 4);  // 3.00%
+    const baseRate = VAULT_BASE_RATES[32]; // 6.00%
+    const multiplier = 0.5; // half pressure
+    const effective = baseRate * multiplier;
+    expect(effective).toBeCloseTo(0.03, 4); // 3.00%
   });
 
   it("effective overseas rate with pressure applied", () => {
-    const baseRate   = OVERSEAS_BASE_RATES[32]; // 3.00%
-    const multiplier = 0.50;
-    const effective  = baseRate * multiplier;
+    const baseRate = OVERSEAS_BASE_RATES[32]; // 3.00%
+    const multiplier = 0.5;
+    const effective = baseRate * multiplier;
     expect(effective).toBeCloseTo(0.015, 4); // 1.50%
   });
 
@@ -833,10 +938,11 @@ describe("vaultGetInfo", () => {
 
   it("returns deposits, rates and caps", async () => {
     mocks.mockPoolQuery
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // deposits
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // deposits
       .mockResolvedValueOnce({
-        rows: [{ vault_rate_multiplier: "1.0" }], rowCount: 1,
-      });  // global stats
+        rows: [{ vault_rate_multiplier: "1.0" }],
+        rowCount: 1,
+      }); // global stats
 
     const result = await vaultGetInfo(1);
     expect(result.deposits).toEqual([]);
@@ -846,11 +952,10 @@ describe("vaultGetInfo", () => {
 
   it("applies rate multiplier to all vault rates", async () => {
     const multiplier = "0.5";
-    mocks.mockPoolQuery
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
-      .mockResolvedValueOnce({
-        rows: [{ vault_rate_multiplier: multiplier }], rowCount: 1,
-      });
+    mocks.mockPoolQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 }).mockResolvedValueOnce({
+      rows: [{ vault_rate_multiplier: multiplier }],
+      rowCount: 1,
+    });
 
     const result = await vaultGetInfo(1);
     for (const rateInfo of result.rates) {
@@ -861,14 +966,13 @@ describe("vaultGetInfo", () => {
   });
 
   it("rate labels are human readable", async () => {
-    mocks.mockPoolQuery
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })
-      .mockResolvedValueOnce({
-        rows: [{ vault_rate_multiplier: "1.0" }], rowCount: 1,
-      });
+    mocks.mockPoolQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 }).mockResolvedValueOnce({
+      rows: [{ vault_rate_multiplier: "1.0" }],
+      rowCount: 1,
+    });
 
     const result = await vaultGetInfo(1);
-    const labels  = result.rates.map((r) => r.label);
+    const labels = result.rates.map((r) => r.label);
     expect(labels).toContain("1 Week");
     expect(labels).toContain("2 Weeks");
     expect(labels).toContain("32 Weeks");
@@ -890,12 +994,18 @@ describe("cityVaultGetAccount", () => {
 
   it("creates account if none exists and returns zero balance", async () => {
     mocks.mockClientQuery
-      .mockResolvedValueOnce({ rowCount: 0 })  // upsert (no conflict)
+      .mockResolvedValueOnce({ rowCount: 0 }) // upsert (no conflict)
       .mockResolvedValueOnce({
-        rows: [{
-          id: 1, balance: "0", balance_cap: "10000000000",
-          total_deposited: "0", total_withdrawn: "0", total_fees_paid: "0",
-        }],
+        rows: [
+          {
+            id: 1,
+            balance: "0",
+            balance_cap: "10000000000",
+            total_deposited: "0",
+            total_withdrawn: "0",
+            total_fees_paid: "0",
+          },
+        ],
         rowCount: 1,
       });
 
@@ -917,17 +1027,42 @@ describe("overseasGetInfo", () => {
     mocks.mockPoolQuery
       .mockResolvedValueOnce({
         rows: [
-          { id: 1, name: "Cartel Banco Norte",   region_code: "north_am", rate_reduction_steps: 0, total_locked: "0" },
-          { id: 2, name: "Black Sea Holdings",   region_code: "europe",   rate_reduction_steps: 0, total_locked: "0" },
-          { id: 3, name: "Dragon Vault Pacific", region_code: "asia_pac", rate_reduction_steps: 0, total_locked: "0" },
-          { id: 4, name: "Sahara Reserve Trust", region_code: "africa_me",rate_reduction_steps: 0, total_locked: "0" },
+          {
+            id: 1,
+            name: "Cartel Banco Norte",
+            region_code: "north_am",
+            rate_reduction_steps: 0,
+            total_locked: "0",
+          },
+          {
+            id: 2,
+            name: "Black Sea Holdings",
+            region_code: "europe",
+            rate_reduction_steps: 0,
+            total_locked: "0",
+          },
+          {
+            id: 3,
+            name: "Dragon Vault Pacific",
+            region_code: "asia_pac",
+            rate_reduction_steps: 0,
+            total_locked: "0",
+          },
+          {
+            id: 4,
+            name: "Sahara Reserve Trust",
+            region_code: "africa_me",
+            rate_reduction_steps: 0,
+            total_locked: "0",
+          },
         ],
         rowCount: 4,
       })
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // accounts
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // deposits
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // accounts
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // deposits
       .mockResolvedValueOnce({
-        rows: [{ overseas_rate_multiplier: "1.0" }], rowCount: 1,
+        rows: [{ overseas_rate_multiplier: "1.0" }],
+        rowCount: 1,
       });
 
     const result = await overseasGetInfo(1);
@@ -942,7 +1077,8 @@ describe("overseasGetInfo", () => {
       .mockResolvedValueOnce({ rows: [], rowCount: 0 })
       .mockResolvedValueOnce({ rows: [], rowCount: 0 })
       .mockResolvedValueOnce({
-        rows: [{ overseas_rate_multiplier: String(multiplier) }], rowCount: 1,
+        rows: [{ overseas_rate_multiplier: String(multiplier) }],
+        rowCount: 1,
       });
 
     const result = await overseasGetInfo(1);
@@ -955,13 +1091,22 @@ describe("overseasGetInfo", () => {
   it("includes empty account for banks with no deposits", async () => {
     mocks.mockPoolQuery
       .mockResolvedValueOnce({
-        rows: [{ id: 1, name: "Cartel Banco Norte", region_code: "north_am", rate_reduction_steps: 0, total_locked: "0" }],
+        rows: [
+          {
+            id: 1,
+            name: "Cartel Banco Norte",
+            region_code: "north_am",
+            rate_reduction_steps: 0,
+            total_locked: "0",
+          },
+        ],
         rowCount: 1,
       })
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // no accounts
-      .mockResolvedValueOnce({ rows: [], rowCount: 0 })  // no deposits
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // no accounts
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // no deposits
       .mockResolvedValueOnce({
-        rows: [{ overseas_rate_multiplier: "1.0" }], rowCount: 1,
+        rows: [{ overseas_rate_multiplier: "1.0" }],
+        rowCount: 1,
       });
 
     const result = await overseasGetInfo(1);

@@ -15,12 +15,17 @@
  *   No withdrawal fee — claim manually after maturity
  *   Economic pressure: every 1T locked globally reduces overseas rates
  *
- * Wallet transfers: 5% tax, logged to bank_transactions
+ * Wallet transfers: 0.5% wire fee (burned), logged to wallet_transactions
  */
 
 import { PoolClient } from "pg";
 import { pool, withTransaction } from "../config/database";
-import { ValidationError, NotFoundError, InsufficientFundsError } from "../utils/errors";
+import {
+  ValidationError,
+  NotFoundError,
+  InsufficientFundsError,
+  ForbiddenError,
+} from "../utils/errors";
 import { logger } from "../utils/logger";
 import { Notifications as _Notifications } from "./notificationService";
 
@@ -28,10 +33,10 @@ import { Notifications as _Notifications } from "./notificationService";
 // CONSTANTS
 // ─────────────────────────────────────────────────────────────
 
-const TRANSFER_TAX_PCT = 1;
+const TRANSFER_TAX_PCT = 0.5; // Wire fee
 const VAULT_CAP = 3_000_000_000n;
 const CITY_VAULT_CAP = 10_000_000_000n;
-const CITY_VAULT_WITHDRAW_FEE = 0.0075; // 0.75%
+const CITY_VAULT_WITHDRAW_FEE = 0.005; // 0.5%
 const OVERSEAS_CAP = 1_000_000_000_000n;
 
 // Economic pressure thresholds
@@ -1197,6 +1202,24 @@ const OVERSEAS_REGION_CITIES: Record<string, string[]> = {
   africa_me: ["dubai"],
 };
 
+// ── Physical Presence Check (overseas banks) ──────────────────
+
+export async function assertPhysicalPresence(userId: number, bankId: number): Promise<void> {
+  const r = await pool.query<{ city_name: string }>(
+    `SELECT c.name as city_name
+     FROM cities c
+     JOIN users u ON LOWER(u.current_city) = LOWER(c.name)
+     WHERE u.id = $1
+       AND c.id = ANY(SELECT unnest(city_ids) FROM overseas_banks WHERE id = $2)`,
+    [userId, bankId],
+  );
+  if (r.rows.length === 0) {
+    throw new ForbiddenError(
+      "You must be physically present in this city to use this offshore bank.",
+    );
+  }
+}
+
 export async function hasVisitedRegion(userId: number, bankId: number): Promise<boolean> {
   // Get the region for this bank
   const bankR = await pool.query<{ region_code: string }>(
@@ -1216,12 +1239,12 @@ export async function hasVisitedRegion(userId: number, bankId: number): Promise<
   // Check if user has ever traveled to any city in this region
   const r = await pool.query<{ visited: boolean }>(
     `SELECT EXISTS(
-       SELECT 1 FROM bank_transactions
-       WHERE user_id = $1
-         AND reference_type = 'travel'
-         AND description ILIKE ANY($2::text[])
+       SELECT 1 FROM travel_history th
+       JOIN cities c ON c.id = th.city_id
+       WHERE th.user_id = $1
+         AND LOWER(c.name) = ANY($2::text[])
      ) AS visited`,
-    [userId, cities.map((c) => `%${c}%`)],
+    [userId, cities.map((c) => c.toLowerCase())],
   );
 
   return r.rows[0]?.visited ?? false;
