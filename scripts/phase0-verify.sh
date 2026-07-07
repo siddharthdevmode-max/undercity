@@ -202,13 +202,13 @@ check "CORS blocks evil.com" "$([ -z "$CORS_BAD" ] && echo true || echo false)"
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 section "9. SECRETS & REPO HYGIENE"
 
-ENV_TRACKED=$(git ls-files backend/.env 2>/dev/null || echo "")
+ENV_TRACKED="$(git ls-files backend/.env 2>/dev/null)"
 check ".env not committed" "$([ -z "$ENV_TRACKED" ] && echo true || echo false)"
 
-FB_TRACKED=$(git ls-files backend/firebase-service-account.json 2>/dev/null || echo "")
+FB_TRACKED="$(git ls-files backend/firebase-service-account.json 2>/dev/null)"
 check "firebase SA not committed" "$([ -z "$FB_TRACKED" ] && echo true || echo false)"
 
-LIVE_KEYS=$(grep -rn 'sk_live_\|AIza[0-9A-Za-z_-]' backend/src frontend/src 2>/dev/null | grep -v node_modules || echo "")
+LIVE_KEYS="$(grep -rn 'sk_live_\|AIza[0-9A-Za-z_-]' backend/src frontend/src 2>/dev/null | grep -v node_modules)"
 check "No live API keys in source" "$([ -z "$LIVE_KEYS" ] && echo true || echo false)"
 
 check ".env.example exists" "$( [ -f .env.example ] && echo true || echo false )"
