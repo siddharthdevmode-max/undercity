@@ -48,6 +48,8 @@ const BlackCard = lazy(() => import("../pages/BlackCard"));
 const ForumThread = lazy(() => import("../pages/ForumThread"));
 const Messages = lazy(() => import("../pages/Messages"));
 const Upgrade = lazy(() => import("../pages/Upgrade"));
+const Notifications = lazy(() => import("../pages/Notifications"));
+const Headhunt = lazy(() => import("../pages/Headhunt"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 const DevOnboardingPreview = lazy(
   () => import("../pages/DevOnboardingPreview"),
@@ -103,6 +105,8 @@ export default function AppRoutes() {
       <Route path="/settings" element={Protected(<Settings />)} />
       <Route path="/upgrade" element={Protected(<Upgrade />)} />
       <Route path="/onboarding" element={Protected(<Onboarding />)} />
+      <Route path="/notifications" element={Protected(<Notifications />)} />
+      <Route path="/headhunt" element={Protected(<Headhunt />)} />
 
       {import.meta.env.DEV && (
         <Route path="/dev/onboarding" element={<DevOnboardingPreview />} />
