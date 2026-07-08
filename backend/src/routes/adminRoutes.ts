@@ -24,6 +24,7 @@ import { getQueueStats } from "../queues/index";
 import { getWorkerStatuses } from "../queues/workers";
 import { getTickInfo } from "../services/gameTick";
 import { getPagination, buildPaginatedResponse } from "../utils/pagination";
+import { applyMoneyChange } from "../services/bankService";
 import { ValidationError, NotFoundError } from "../utils/errors";
 import { Alerts } from "../utils/alerts";
 
@@ -37,13 +38,16 @@ async function auditLog(
   action: string,
   details: Record<string, unknown>,
   ip: string,
+  targetUid?: string,
+  targetUsername?: string,
 ): Promise<void> {
   await pool
     .query(
       `INSERT INTO admin_audit_log
-       (admin_firebase_uid, action_type, details, ip_address)
-     VALUES ($1, $2, $3, $4)`,
-      [adminUid, action, JSON.stringify(details), ip],
+       (admin_firebase_uid, action_type, details, ip_address,
+        target_firebase_uid, target_username)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+      [adminUid, action, JSON.stringify(details), ip, targetUid ?? null, targetUsername ?? null],
     )
     .catch((err: Error) => {
       logger.error("Failed to write audit log", { action, error: err.message });
@@ -185,7 +189,14 @@ router.post(
       invalidateBanCache(uid),
       invalidateImmunityCache(uid),
       invalidateRoleCache(uid),
-      auditLog(adminUid, "UNBAN", { uid, username: user.username }, req.ip ?? ""),
+      auditLog(
+        adminUid,
+        "UNBAN",
+        { uid, username: user.username },
+        req.ip ?? "",
+        uid,
+        user.username,
+      ),
     ]);
 
     res.json({ message: "User unbanned and trust restored", user: result.rows[0] });
@@ -248,6 +259,8 @@ router.post(
           days: body.durationDays,
         },
         req.ip ?? "",
+        uid,
+        user.username,
       ),
     ]);
 
@@ -329,6 +342,8 @@ router.post(
           ipsBlacklisted: ips.length,
         },
         req.ip ?? "",
+        uid,
+        user.username,
       ),
       Alerts.systemError(
         "Hard Ban Issued",
@@ -341,6 +356,73 @@ router.post(
       message: "User hard-banned, session revoked, IPs blacklisted",
       user: result.rows[0],
       ips_blacklisted: ips.length,
+    });
+  }),
+);
+
+router.post(
+  "/soft-ban/:uid",
+  requireAdmin,
+  validate(adminBanSchema),
+  asyncHandler(async (req, res) => {
+    const uid = String(req.params["uid"]);
+    const adminUid = req.firebaseUser!.uid;
+    const body = req.body as {
+      banType: string;
+      reason: string;
+      durationDays?: number;
+    };
+
+    if (uid === adminUid) {
+      throw new ValidationError("You cannot ban yourself");
+    }
+
+    const result = await pool.query(
+      `UPDATE users
+       SET    is_shadow_banned = FALSE,
+              is_hard_banned   = FALSE,
+              ban_type         = 'soft',
+              ban_reason       = $2,
+              ban_expires_at   = CASE
+                                   WHEN $3::int IS NOT NULL
+                                   THEN NOW() + ($3 * INTERVAL '1 day')
+                                   ELSE NULL
+                                 END,
+              last_flag_reason = $2,
+              last_flag_at     = NOW(),
+              updated_at       = NOW()
+       WHERE  firebase_uid = $1
+         AND  deleted_at   IS NULL
+       RETURNING id, username, firebase_uid,
+                 ban_type, ban_reason, ban_expires_at`,
+      [uid, body.reason, body.durationDays ?? null],
+    );
+
+    if (result.rows.length === 0) throw new NotFoundError("User");
+    const user = result.rows[0] as { id: number; username: string };
+
+    await Promise.allSettled([
+      invalidateBanCache(uid),
+      auditLog(
+        adminUid,
+        "SOFT_BAN",
+        {
+          uid,
+          username: user.username,
+          reason: body.reason,
+          days: body.durationDays ?? "indefinite",
+        },
+        req.ip ?? "",
+        uid,
+        user.username,
+      ),
+    ]);
+
+    res.json({
+      message: body.durationDays
+        ? `User soft-banned for ${body.durationDays} days`
+        : "User soft-banned indefinitely",
+      user: result.rows[0],
     });
   }),
 );
@@ -399,19 +481,17 @@ router.post(
     const adminUid = req.firebaseUser!.uid;
     const body = req.body as { amount: number; reason: string };
 
-    const result = await pool.query(
-      `UPDATE users
-       SET    money      = money + $2,
-              updated_at = NOW()
-       WHERE  firebase_uid = $1
-         AND  deleted_at   IS NULL
-       RETURNING id, username, money`,
-      [uid, body.amount],
+    const userR = await pool.query<{ id: number; username: string }>(
+      `SELECT id, username FROM users WHERE firebase_uid = $1 AND deleted_at IS NULL LIMIT 1`,
+      [uid],
     );
 
-    if (result.rows.length === 0) throw new NotFoundError("User");
+    if (userR.rows.length === 0) throw new NotFoundError("User");
+    const user = userR.rows[0]!;
 
-    const user = result.rows[0] as { id: number; username: string; money: bigint };
+    const result = await applyMoneyChange(user.id, body.amount, "admin_adjust", {
+      description: `Admin adjustment: ${body.reason}`,
+    });
 
     await auditLog(
       adminUid,
@@ -421,12 +501,14 @@ router.post(
         username: user.username,
         amount: body.amount,
         reason: body.reason,
-        newBalance: user.money.toString(),
+        newBalance: result.money,
       },
       req.ip ?? "",
+      uid,
+      user.username,
     );
 
-    res.json({ message: `Money adjusted by ${body.amount}`, user: result.rows[0] });
+    res.json({ message: `Money adjusted by ${body.amount}`, newBalance: result.money });
   }),
 );
 
@@ -769,6 +851,8 @@ router.post(
       "FORCE_LOGOUT",
       { uid, username: user.username, reason: "Admin-initiated session revocation" },
       req.ip ?? "",
+      uid,
+      user.username,
     );
 
     logger.info("Admin force-logout issued", {
