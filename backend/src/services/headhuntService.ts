@@ -159,8 +159,8 @@ export async function placeHeadhunt(
 
     const colour = await determineColour(client, placerId, target.id);
 
-    // Relationship colours auto-anonymous; red may optionally be anonymous
-    const isAnonymous = colour === "red" ? anonymous : colour !== "black";
+    // All colours allow optional anonymity. BLACK (NPC) is never anonymous.
+    const isAnonymous = colour === "black" ? false : anonymous;
 
     const serviceFee = Math.ceil(amount * 0.5);
     const subtotal = amount + serviceFee;
@@ -286,9 +286,9 @@ export async function claimHeadhunt(
   await client.query(
     `INSERT INTO bank_transactions
        (user_id, type, amount, balance_before, balance_after, description)
-     SELECT id, 'admin_adjust', $2,
+     SELECT id, 'deposit', $2,
             money - $2, money,
-            'Headhunt claimed'
+            'Headhunt bounty claimed'
      FROM users WHERE id = $1`,
     [attackerId, payout.toString()],
   );
@@ -551,7 +551,7 @@ export async function getPublicBoard(
          h.id, h.amount::text, h.total_cost::text,
          h.expires_at, h.created_at,
          CASE
-           WHEN h.is_anonymous AND NOT h.revealed THEN 'Anonymous'
+           WHEN h.is_anonymous THEN 'Anonymous'
            ELSE u_placer.username
          END AS placer_name,
          u_target.username  AS target_name,
@@ -584,7 +584,7 @@ export async function getUnderworldBoard(
        h.colour, h.is_anonymous, h.is_npc, h.npc_name,
        h.expires_at, h.created_at,
        CASE
-         WHEN h.is_anonymous AND NOT h.revealed THEN 'Anonymous'
+         WHEN h.is_anonymous THEN 'Anonymous'
          ELSE u_placer.username
        END AS placer_name,
        u_target.username AS target_name,
