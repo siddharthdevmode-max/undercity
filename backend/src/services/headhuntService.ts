@@ -185,9 +185,9 @@ export async function placeHeadhunt(
     );
 
     await client.query(
-      `INSERT INTO bank_transactions
+      `INSERT INTO wallet_transactions
          (user_id, type, amount, balance_before, balance_after, description)
-       VALUES ($1, 'item_use', $2, $3, $4, $5)`,
+       VALUES ($1, 'headhunt_place', $2, $3, $4, $5)`,
       [
         placerId,
         totalCost.toString(),
@@ -284,9 +284,9 @@ export async function claimHeadhunt(
   ]);
 
   await client.query(
-    `INSERT INTO bank_transactions
+    `INSERT INTO wallet_transactions
        (user_id, type, amount, balance_before, balance_after, description)
-     SELECT id, 'deposit', $2,
+     SELECT id, 'headhunt_claim', $2,
             money - $2, money,
             'Headhunt bounty claimed'
      FROM users WHERE id = $1`,
