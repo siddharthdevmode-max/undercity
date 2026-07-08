@@ -94,7 +94,7 @@ export type BankTxType =
   | "referral_bonus"
   | "admin_adjust"
   | "item_use"
-  | "tax";
+  | "wire_fee";
 
 export interface RateInfo {
   weeks: number;
@@ -137,7 +137,7 @@ async function logWalletTx(
   refId?: string,
 ): Promise<void> {
   await client.query(
-    `INSERT INTO bank_transactions
+    `INSERT INTO wallet_transactions
        (user_id, type, amount, balance_before, balance_after,
         reference_type, reference_id, description)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -276,14 +276,14 @@ export async function getWalletHistory(
 ): Promise<{ transactions: unknown[]; total: number }> {
   const [countR, rowsR] = await Promise.all([
     pool.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM bank_transactions WHERE user_id = $1`,
+      `SELECT COUNT(*)::int AS total FROM wallet_transactions WHERE user_id = $1`,
       [userId],
     ),
     pool.query(
       `SELECT id, user_id, type,
               amount::text, balance_before::text, balance_after::text,
               reference_type, reference_id, description, created_at
-       FROM bank_transactions WHERE user_id = $1
+       FROM wallet_transactions WHERE user_id = $1
        ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
       [userId, limit, offset],
     ),
@@ -366,11 +366,11 @@ export async function transferCash(
       await logWalletTx(
         client,
         senderId,
-        "tax",
+        "wire_fee",
         tax,
         senderAfter,
         senderAfter,
-        `Transfer tax (${TRANSFER_TAX_PCT}%)`,
+        `Wire fee (${TRANSFER_TAX_PCT}%)`,
       );
     }
 

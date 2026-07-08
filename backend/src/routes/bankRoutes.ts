@@ -46,7 +46,7 @@ import {
   VAULT_LOCK_WEEKS,
   type VaultLockWeeks,
   getGlobalRateInfo,
-  hasVisitedRegion,
+  assertPhysicalPresence,
 } from "../services/bankService";
 
 const router = Router();
@@ -249,15 +249,8 @@ router.post(
     if (isNaN(bankId)) throw new NotFoundError("Bank");
     const { amount, lockWeeks } = req.body as { amount: number; lockWeeks: VaultLockWeeks };
 
-    // Check if user has traveled to this bank's region
-    const visited = await hasVisitedRegion(userId, bankId);
-    if (!visited) {
-      res.status(403).json({
-        error: "You must travel to a city in this region before using this overseas bank.",
-        code: "REGION_NOT_VISITED",
-      });
-      return;
-    }
+    // Must be physically in the city to deposit
+    await assertPhysicalPresence(userId, bankId);
 
     const result = await overseasDeposit(userId, bankId, amount, lockWeeks);
     res.status(201).json(result);
@@ -272,6 +265,8 @@ router.post(
     const bankId = parseInt(req.params["bankId"]!, 10);
     const depositId = parseInt(req.params["depositId"]!, 10);
     if (isNaN(bankId) || isNaN(depositId)) throw new NotFoundError("Deposit");
+    // Must be physically in the city to claim
+    await assertPhysicalPresence(userId, bankId);
     const result = await overseasClaim(userId, bankId, depositId);
     res.json(result);
   }),

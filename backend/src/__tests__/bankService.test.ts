@@ -258,10 +258,10 @@ describe("transferCash", () => {
 
     const insertCalls = mocks.mockClientQuery.mock.calls.filter(
       (c: unknown[]) =>
-        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions"),
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO wallet_transactions"),
     );
     const taxCall = insertCalls.find(
-      (c: unknown[]) => Array.isArray(c[1]) && (c[1] as unknown[]).includes("tax"),
+      (c: unknown[]) => Array.isArray(c[1]) && (c[1] as unknown[]).includes("wire_fee"),
     );
     expect(taxCall).toBeDefined();
   });
@@ -307,7 +307,7 @@ describe("applyMoneyChange", () => {
 
     const insertCall = mocks.mockClientQuery.mock.calls.find(
       (c: unknown[]) =>
-        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO bank_transactions"),
+        typeof c[0] === "string" && (c[0] as string).includes("INSERT INTO wallet_transactions"),
     );
     expect(insertCall).toBeDefined();
     expect(insertCall![1]).toContain("crime");
